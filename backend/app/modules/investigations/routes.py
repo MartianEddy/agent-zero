@@ -19,6 +19,7 @@ from fastapi import (
     UploadFile,
     status,
 )
+from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
@@ -76,11 +77,24 @@ def web_owner_for(client_token: str, key: str) -> UUID:
     return uuid.UUID(bytes=digest[:16], version=4)
 
 
-async def bind_web_client(request: Request) -> None:
-    """Accept only the web server, and scope cases to the browser it forwards.
+def web_identity_key(settings) -> str:
+    """The key that turns a browser identifier into a case owner."""
+    identity = getattr(settings, "web_client_identity_key", None)
+    if identity:
+        return identity.get_secret_value()
+    proxy = getattr(settings, "web_proxy_secret", None)
+    return proxy.get_secret_value() if proxy else ""
+
+
+async def bind_web_client(request: Request, session: Session = Depends(get_db)) -> None:
+    """Accept only the web server, and scope cases to the signed-in account or the browser.
 
     Async on purpose: it runs in the request's own context, so the owner it sets is
     visible to the sync route that FastAPI then runs in a worker thread.
+
+    A valid account session makes the account's user the owner, so the same cases show on
+    every device that person signs in on. Without one (or when accounts are off), cases
+    belong to the browser identifier the web server forwards.
     """
     settings = get_settings()
     secret = settings.web_proxy_secret.get_secret_value() if settings.web_proxy_secret else ""
@@ -93,12 +107,24 @@ async def bind_web_client(request: Request) -> None:
     token = request.headers.get("x-agent-zero-client", "")
     if not _CLIENT_TOKEN.fullmatch(token):
         raise HTTPException(status_code=401, detail="Not authorised")
-    key = (
-        settings.web_client_identity_key.get_secret_value()
-        if settings.web_client_identity_key
-        else secret
-    )
-    _web_owner.set(web_owner_for(token, key))
+    if getattr(settings, "accounts_enabled", False):
+        signed_in = request.headers.get("x-agent-zero-session", "")
+        if signed_in:
+            account = await run_in_threadpool(_account_for_session, session, settings, signed_in)
+            if account is not None:
+                _web_owner.set(account.user_id)
+                return
+    _web_owner.set(web_owner_for(token, web_identity_key(settings)))
+
+
+def _account_for_session(session: Session, settings, token: str):
+    from app.modules.accounts import service as accounts
+
+    try:
+        found = accounts.resolve_session(session, settings, token=token)
+    except accounts.AccountsUnavailable:
+        return None
+    return found[0] if found else None
 
 
 router = APIRouter(

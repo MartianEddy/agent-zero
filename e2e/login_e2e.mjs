@@ -7,7 +7,8 @@
 // Prerequisites: local Postgres at head (`alembic upgrade head`) and a frontend build made with
 //   NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA npm run build
 // Run:  cd e2e && npm run login        (CHROME_PATH overrides /usr/bin/google-chrome)
-// It leaves test rows behind only if it crashes; it deletes the accounts it creates.
+// It creates one test case per run in the local database (delete it by reference afterwards)
+// and deletes the accounts it creates (deleted accounts remain as disabled rows).
 
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -105,6 +106,16 @@ try {
   check("header offers Sign in", await page.waitForFunction(() => [...document.querySelectorAll("header a")].some((a) => a.innerText.includes("Sign in")), { timeout: 8000 }).then(() => true, () => false));
   check("Send code is disabled with no number", await buttonDisabled("Send code"));
 
+  // 1b. A case made before signing in, as an anonymous visitor.
+  const makeCase = () => page.evaluate(async () => {
+    const r = await fetch("/api/investigations", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ input_type: "TEXT", content: "Nairobi is the capital of Kenya." }) });
+    return r.status;
+  });
+  const historyIds = () => page.evaluate(async () => (await (await fetch("/api/investigations/history")).json()).map((c) => c.id));
+  check("an anonymous visitor can start a case", (await makeCase()) === 202);
+  const anonymousIds = await historyIds();
+  check("and sees it in their history", anonymousIds.length === 1);
+
   // 2. Number validation.
   await page.type('input[type="tel"]', "123");
   check("a short number is flagged", (await text()).includes("Enter the full number"));
@@ -143,6 +154,7 @@ try {
   check("account page shows the number hint and this device", body.includes("678") && body.includes("This device") && /Chrome on Linux/.test(body));
   check("session cookie is httpOnly and hidden from scripts", !(await page.evaluate(() => document.cookie)).includes("az_session") && (await page.cookies()).some((c) => c.name === "az_session" && c.httpOnly));
   check("header now shows Account", await page.waitForFunction(() => [...document.querySelectorAll("header a")].some((a) => a.innerText.includes("Account")), { timeout: 8000 }).then(() => true, () => false));
+  check("the earlier anonymous case now belongs to the account", JSON.stringify(await historyIds()) === JSON.stringify(anonymousIds));
   await page.setViewport({ width: 390, height: 844 });
   await page.screenshot({ path: "/tmp/e2e-account-mobile.png" });
   await page.setViewport({ width: 1100, height: 900 });
@@ -156,6 +168,7 @@ try {
   // 6. Sign out.
   await clickButton("Sign out");
   check("sign out returns to the home page", await waitPath("/"));
+  check("signed out, the browser no longer sees the account's case", (await historyIds()).length === 0);
   await page.goto(`${BASE}/account`, { waitUntil: "networkidle0" });
   check("account page now asks for sign-in", new URL(page.url()).pathname === "/login" && page.url().includes("next=%2Faccount"));
 
@@ -174,6 +187,7 @@ try {
   await sleep(500);
   await page.type('input[autocomplete="one-time-code"]', lastCode());
   check("second sign-in works", await waitPath("/account"));
+  check("the case is back after signing in again", JSON.stringify(await historyIds()) === JSON.stringify(anonymousIds));
   await clickButton("Delete my account");
   await page.type("#confirm-delete", "DELETE");
   await clickButton("Delete account");

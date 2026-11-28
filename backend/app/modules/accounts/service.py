@@ -36,7 +36,7 @@ from app.modules.accounts.models import (
     LoginCode,
     WebSession,
 )
-from app.modules.investigations.models import User
+from app.modules.investigations.models import Investigation, User
 
 # No 0, O, 1, I or L, so a code read off a phone screen is hard to mistype.
 CHAT_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -584,3 +584,19 @@ def delete_account(session: Session, *, account: Account) -> None:
     account.disabled_at = now
     account.phone_hint = None
     session.commit()
+
+
+def adopt_anonymous_cases(session: Session, *, from_owner: UUID, account: Account) -> int:
+    """Move the cases a browser made before signing in onto the account.
+
+    Cases follow the person across devices from then on. Nothing else about them changes.
+    Only the browser that just proved the sign-in is adopted, so signing in cannot pull in
+    someone else's history.
+    """
+    result = session.execute(
+        update(Investigation)
+        .where(Investigation.owner_id == from_owner)
+        .values(owner_id=account.user_id)
+    )
+    session.commit()
+    return result.rowcount or 0

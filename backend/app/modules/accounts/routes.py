@@ -24,6 +24,7 @@ from app.core.config import get_settings
 from app.db.session import get_db
 from app.modules.accounts import delivery, service, turnstile
 from app.modules.accounts.models import Account, WebSession
+from app.modules.investigations.routes import web_identity_key, web_owner_for
 
 _CLIENT_TOKEN = re.compile(r"[A-Za-z0-9_-]{32,128}")
 _IP = re.compile(r"[0-9A-Fa-f:.]{3,45}")
@@ -165,6 +166,13 @@ def verify_code(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except service.AccountsUnavailable as exc:
         raise HTTPException(status_code=503, detail="Login is not configured") from exc
+    key = web_identity_key(settings)
+    if client_token and key:
+        account = session.get(Account, issued.account_id)
+        if account is not None:
+            service.adopt_anonymous_cases(
+                session, from_owner=web_owner_for(client_token, key), account=account
+            )
     return SessionResponse(
         session_token=issued.token,
         expires_at=issued.expires_at.isoformat(),

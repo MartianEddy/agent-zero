@@ -38,7 +38,7 @@ Exit: golden journey passes, evidence recorded, health not BLOCKED.
 
 ### Phase 1: Identity and metering, no charging
 
-Progress (2026-11-28): web-first phone sign-in, account page with device management, account deletion and the WhatsApp `LOGIN` fallback are built and tested (see ADR-010 implementation notes). Remaining: Meta template and Turnstile setup, scope cases to accounts, cost recording and caps, cleanup of expired rows.
+Progress (2026-11-28): web-first phone sign-in, account page with device management, account deletion and the WhatsApp `LOGIN` fallback are built and tested (see ADR-010 implementation notes). Web cases now follow the account (adoption of earlier anonymous cases included). Remaining: show WhatsApp-made cases on the web for linked identities, cost recording and per-account caps, cleanup of expired rows, then Phase 2 credits.
 
 - Migrations: `account`, `login_code`, `investigations.account_id` (nullable first), per-investigation cost rollup, `credit_ledger` (empty).
 - Account creation on first WhatsApp contact. `LOGIN` code flow and web session.
