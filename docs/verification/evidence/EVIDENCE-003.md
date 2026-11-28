@@ -1,0 +1,22 @@
+# EVIDENCE-003: accounts and OTP login, Cloudflare Worker check
+
+Date: 2026-11-28. Scope: supporting modules only. No live model or WhatsApp traffic.
+
+## Accounts and web-first phone sign-in
+
+- Backend `tests/test_accounts_login.py` (57 tests): number normalisation (Kenyan local, international, invalid), reference matches the one conversations use, 6-digit hashed codes, account created only on redeem, repeat login reuses the account, single use, bound to the number, 5-tries-per-code, expiry, replacement, per-number/browser/address request limits, daily cap, guess throttling, sessions (resolve, expire, revoke, sign out others, cross-account protection), account deletion frees the number, identity linking, delivery (template, plain, failure), Turnstile, all HTTP routes (same answer whether or not sending works, proxy secret, dark when off, 503 unprotected or without Turnstile in production), `LOGIN` command (code not saved, links both identities, ignored when off, repeat limit).
+- Backend `tests/test_accounts_postgres.py` (4 tests, run with `TEST_DATABASE_URL`): 12 parallel redemptions give 1 winner, 12 parallel first contacts give 1 account, 12 parallel requests give exactly 3 codes, 40 parallel wrong guesses record exactly 5 tries and kill the code. The code-request and guess races failed before advisory locks were added (9 codes accepted).
+- Full backend suite: 419 passed, 4 skipped (Postgres-only). Ruff F checks pass. Frontend: type check, lint, 15 + 3 unit tests (`safeNext` open-redirect cases, device labels) and production build pass.
+- Migration `0022` on a throwaway Postgres: upgrade, downgrade, upgrade clean; `alembic check` reports no drift on the new tables. Applied to the local development database (backup `backups/agent_zero-pre-0022-*.dump` predates it; schema was otherwise unchanged).
+- Live local run (Next production server, API, Postgres, and a fake Meta endpoint that captured the message): invalid number 400, code request 202 and message sent to `254712345678`, wrong code 400, right code 200 with an httpOnly cookie, `/account` shows the number hint and "Chrome on Linux", sessions list, logout, `/account` then redirects to `/login?next=/account`, calling the API directly without the proxy secret 401.
+- Defect found by looking at the page in headless Chrome and fixed: a first-time visitor opening `/login` saw "Sign-in is not available yet" because page renders cannot set the browser cookie. Fixed in `backend-fetch.ts`; rechecked for `/login` and `/account`. Header "Sign in" link verified in a browser after the status check.
+- Browser end-to-end `e2e/login_e2e.mjs` (`npm run login`): real Chrome, production web build, real API and Postgres, fake Meta endpoint, Cloudflare's always-pass Turnstile test keys so the widget and the server-side check really run. 29/29 checks: wording, number validation and formatting, Turnstile enabling the button, code sent to `254712345678` using template `login_code` with a button parameter, wrong code message, right code signs in at 6 digits, httpOnly cookie, header link, reload, redirects, sign out, chat fallback steps, second sign-in, account deletion and the deleted account being refused. One assertion failed on first run because the test guessed the number grouping (`+254 712 345678` is correct); the test was fixed.
+- Real Turnstile widget `Agent Zero sign-in` renders on `localhost` with the real site key and no domain error.
+- Not verified: delivery through real Meta (API is suspended, no approved template, no Turnstile keys), the Turnstile widget in a browser, and real-device autofill of the code.
+
+## Cloudflare Worker `sinaps-wa-webhook`
+
+- Deployed version `ba92bc75-b9d9-4cb2-bbf0-96ecb9521313` (2026-11-25) matches the README. Secrets `WA_APP_SECRET`, `WA_VERIFY_TOKEN` exist. `AGENT_ZERO_WEBHOOK_URL` points to `https://agent-zero-api.onrender.com/a...`. Local `wrangler deploy --dry-run` bundles (5.06 KiB). Worker tests: 9 pass.
+- Live probes of `https://sinaps-wa-webhook.sinaps-wa-webhooks.workers.dev`: `/` 200, wrong verify token 403, unsigned POST 401, wrong-signature POST 401, PUT 405, oversize declared length rejected.
+- Not verified: the signed happy path and forwarding, because it needs the secrets and the API is suspended (Render returns 503).
+- Observations: `preview_urls: true` creates extra public URLs for the same Worker (signature still required; consider turning off). The Worker's 18 s upstream timeout suits the model turns; `LOGIN` makes no model call.

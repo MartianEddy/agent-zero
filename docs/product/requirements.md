@@ -102,6 +102,20 @@ Agent 0 is an evidence-verification platform. Web, WhatsApp and future integrati
 - The application owns the finding headline for every status; keep citation-checked model sentences in the evidence detail rather than letting them override the final status. Submitted and derivative pages may provide context but cannot count as independent support or contradiction. A single-source settled-fact exception requires a retrieved, validated excerpt from a registered primary source whose jurisdiction and topic match the claim; a broad source tier alone is insufficient. Independent source groups, not passages or search-result counts, determine corroboration. See [Evidence quality and assessment policy](../architecture/evidence-quality-and-assessment-policy.md).
 - The web result and WhatsApp result message use the same persisted answer and confidence rationale; channel formatting must not add new factual conclusions.
 
+## Accounts, credits and packages (proposed 2026-11-26)
+
+Details: [ADR-010](../decisions/ADR-010-account-identity.md), [ADR-011](../decisions/ADR-011-credit-ledger-and-pricing.md), [plan](../engineering/plans/monetization-and-accounts-plan.md). Not implemented.
+
+- Customers are everyday users and business users. Packages: Free, Pay as you go, Pass, Business.
+- Each person has one account keyed to their WhatsApp number. Sign-in is on a dedicated web page: enter the number, receive a 6-digit code on WhatsApp, enter it. People can also send LOGIN in WhatsApp and enter the code they get back. People can see and end their signed-in devices and delete their account. All cases and balances are scoped to the account (not yet implemented).
+- A code request never reveals whether a number has an account, and is protected against being used to message strangers.
+- Published results stay free to read and share. Charging applies to on-demand investigations.
+- The confirmation preview must show the credit cost and balance before the user approves.
+- A credit is reserved when the user approves and settled when a result is delivered. A system-side failure refunds it automatically. A completed run with an `UNVERIFIED` result is settled.
+- Payment must not influence findings, and the public methodology must say so.
+- Credit movements are append-only and idempotent. Payment webhooks are authenticated and idempotent.
+- Per-account rate limits and a daily cost cap apply to all accounts, including paying ones.
+
 ## Status semantics
 
 Lifecycle: `RECEIVED → PROCESSING → ANALYZING → RESEARCHING → CORROBORATING → GENERATING_BRIEF → COMPLETE`, with explicit `NEEDS_REVIEW`, `FAILED` and `CANCELLED` paths. A completed investigation may have an inconclusive finding. `COMPLETE` means processing finished, not that claims were established as true.
