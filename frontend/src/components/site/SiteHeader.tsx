@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowRight, Menu, X } from "lucide-react";
+import { AuthNav } from "@/components/auth/AuthNav";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -34,6 +35,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2 lg:ml-2">
+          <AuthNav className="hidden sm:inline-flex" />
           <Button asChild size="sm" className="hidden sm:inline-flex"><Link href="/investigate">Start a check <ArrowRight /></Link></Button>
           <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 lg:hidden" aria-expanded={open} aria-controls="mobile-nav" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((value) => !value)}>
             {open ? <X /> : <Menu />}
@@ -46,6 +48,7 @@ export function SiteHeader() {
             {SITE_LINKS.map((link) => (
               <li key={link.href}><Link href={link.href} onClick={() => setOpen(false)} className="flex min-h-12 items-center rounded-md px-3 text-[15px] font-medium text-white/85 hover:bg-white/10">{link.label}</Link></li>
             ))}
+            <li><AuthNav onNavigate={() => setOpen(false)} className="min-h-12 w-full px-3 text-[15px] text-white/85" /></li>
             <li><Link href="/dashboard" onClick={() => setOpen(false)} className="flex min-h-12 items-center rounded-md px-3 text-[15px] font-medium text-white/85 hover:bg-white/10">Open workspace</Link></li>
           </ul>
           <Button asChild className="mt-3 w-full"><Link href="/investigate" onClick={() => setOpen(false)}>Start a check <ArrowRight /></Link></Button>

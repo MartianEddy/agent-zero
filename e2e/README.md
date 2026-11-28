@@ -18,3 +18,7 @@ Real phones: see `docs/engineering/testing/whatsapp-live-test.md`.
 What these found on first run (2026-11-25):
 - A repeated Meta delivery of an already-answered message was answered twice. Fixed with a `DELIVERED` receipt state.
 - The site's redirects never worked: `next.config.ts` had been written to `frontend/src/`. Moved to `frontend/`.
+
+## Sign-in (`npm run login`)
+
+Starts its own API and web server plus a fake Meta endpoint, and drives phone-number sign-in in real Chrome. Needs the local database at head and a frontend build made with `NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA` (Cloudflare's always-pass test key). Deletes the accounts it creates (deleted accounts remain as disabled rows).
