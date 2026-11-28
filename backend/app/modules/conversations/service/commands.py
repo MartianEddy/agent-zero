@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
 
+from app.modules.accounts import service as accounts
 from app.modules.conversations import messages as copy
 from app.modules.conversations.models import (
     WhatsAppNotificationPreference,
@@ -35,6 +36,62 @@ class Turn:
     pending: bool
     command: str
     folded: str
+
+
+_LOGIN_WORDS = {"login", "log in", "sign in", "signin", "ingia"}
+
+
+async def _send_login_code(turn: Turn) -> None:
+    """Send a one-time web login code. The code is never saved in the conversation."""
+    session = turn.session
+    settings = turn.settings
+    try:
+        ref, legacy = identity._identity_refs(
+            turn.event, settings.whatsapp_identity_key.get_secret_value()
+        )
+        refs = [(ref, "bsuid" if turn.event.user_id else "phone")]
+        if legacy:
+            refs.append((legacy, "phone"))
+        account = accounts.get_or_create_account(session, refs=refs)
+        issued = accounts.issue_chat_code(session, settings, account=account, ref=ref)
+        reply = copy.login_code_message(
+            accounts.format_chat_code(issued.code), int(settings.login_code_ttl_seconds) // 60
+        )
+    except accounts.TooManyCodes:
+        session.rollback()
+        await inbound._send_saved_reply(
+            session,
+            conversation=turn.conversation,
+            event=turn.event,
+            send_message=turn.send_message,
+            user_text=turn.command,
+            reply=copy.LOGIN_TOO_MANY_CODES,
+        )
+        return
+    except (accounts.AccountsUnavailable, accounts.LoginRefused):
+        session.rollback()
+        await inbound._send_saved_reply(
+            session,
+            conversation=turn.conversation,
+            event=turn.event,
+            send_message=turn.send_message,
+            user_text=turn.command,
+            reply=copy.LOGIN_UNAVAILABLE,
+        )
+        return
+    # Save a note instead of the code, so the code does not sit in the conversation row.
+    inbound._append_turn(
+        turn.conversation,
+        user_text=turn.command,
+        reply=copy.LOGIN_CODE_SAVED_NOTE,
+        message_id=turn.event.message_id,
+        now=turn.now,
+    )
+    inbound._complete_inbound_event(session, event=turn.event, reply=copy.LOGIN_CODE_SAVED_NOTE)
+    session.commit()
+    await inbound._deliver(
+        session, event=turn.event, send_message=turn.send_message, reply=reply
+    )
 
 
 async def handle_command(turn: Turn) -> bool:
@@ -89,6 +146,9 @@ async def handle_command(turn: Turn) -> bool:
                 "show you what I understood first. Nothing has started."
             ),
         )
+        return True
+    if folded in _LOGIN_WORDS and getattr(settings, "accounts_enabled", False):
+        await _send_login_code(turn)
         return True
     if folded == "help":
         reply = copy.help_message()

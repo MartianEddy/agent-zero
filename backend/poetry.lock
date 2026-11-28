@@ -1990,6 +1990,18 @@ files = [
 ]
 
 [[package]]
+name = "phonenumbers"
+version = "9.0.44"
+description = "Python version of Google's common library for parsing, formatting, storing and validating international phone numbers."
+optional = false
+python-versions = ">=2.5"
+groups = ["main"]
+files = [
+    {file = "phonenumbers-9.0.44-py2.py3-none-any.whl", hash = "sha256:8fddbbf98e6b7c4be02f96c132df6b9b1ff6a6976e6a338155bc79c04e5a509e"},
+    {file = "phonenumbers-9.0.44.tar.gz", hash = "sha256:91f44c4085afcb86418b6339502a0957cd643238fad23dee314ea2008c0eaaa4"},
+]
+
+[[package]]
 name = "pluggy"
 version = "1.6.0"
 description = "plugin and hook calling mechanisms for python"
@@ -3703,4 +3715,4 @@ files = [
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.13"
-content-hash = "b4b5a16832e881b267bc2440d126454f1f194e52cebae39c25b1f64b7b1d2977"
+content-hash = "e6db416da55044f4432249041b9aa6d4a3c72fb5ecb431814464f1009e1ab270"

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlsplit
 
 from sqlalchemy.orm import Session
 
 from app.domain.investigation import InputType
+from app.modules.accounts import service as accounts
 from app.modules.conversations import messages as copy
 from app.modules.conversations.schemas import ConversationTurn
 from app.modules.conversations.service import (
@@ -22,12 +24,23 @@ from app.modules.conversations.service import (
 from app.modules.investigations.investigator import ModelInvocationFailed
 from app.modules.investigations.usage import ModelCallBudgetExceeded
 
+logger = logging.getLogger(__name__)
+
 
 async def _handle_turn(session: Session, event: ConversationTurn, settings, send_message) -> bool:
     """Handle conversation turns separately from investigation records."""
     identity_key = settings.whatsapp_identity_key.get_secret_value()
     sender_ref, legacy_ref = identity._identity_refs(event, identity_key)
     now = datetime.now(UTC)
+    if legacy_ref is not None and getattr(settings, "accounts_enabled", False):
+        # Recognise someone who signed up on the website with their phone number.
+        try:
+            with session.begin_nested():
+                accounts.link_known_identities(
+                    session, [(sender_ref, "bsuid"), (legacy_ref, "phone")]
+                )
+        except Exception:  # never let account linking break a chat turn
+            logger.warning("account identity linking failed", exc_info=True)
     if legacy_ref is not None:
         identity._adopt_legacy_identity(
             session,

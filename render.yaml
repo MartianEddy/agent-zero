@@ -24,6 +24,9 @@ services:
       # Must equal WEB_PROXY_SECRET on the API; the API refuses requests without it.
       - key: AGENT_ZERO_PROXY_SECRET
         sync: false
+      # Public by design. The secret key is set in the dashboard as TURNSTILE_SECRET_KEY.
+      - key: NEXT_PUBLIC_TURNSTILE_SITE_KEY
+        value: 0x4AAAAAAGXHTRyUeUvuetaV
 
   - type: web
     name: agent-zero-api
@@ -40,6 +43,16 @@ services:
         value: development
       - key: AUTH_MODE
         value: disabled
+      # Phone-number sign-in. Off until the Meta login template and Turnstile keys exist.
+      - key: ACCOUNTS_ENABLED
+        value: "false"
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      # Approved Meta Authentication template (WhatsApp Manager, language English).
+      - key: WHATSAPP_LOGIN_TEMPLATE
+        value: login_code
+      - key: WHATSAPP_LOGIN_TEMPLATE_LANGUAGE
+        value: en
       - key: DATABASE_URL
         fromDatabase:
           name: agent-zero-db

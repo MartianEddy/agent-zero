@@ -521,6 +521,46 @@ def send_text_message(recipient: str, body: str) -> None:
     )
 
 
+def send_login_code_template(
+    recipient: str, code: str, *, template: str, language: str = "en"
+) -> None:
+    """Send a one-time code with an approved Meta authentication template.
+
+    A business can only start a conversation with an approved template; free text works
+    only inside the 24-hour window after the user last wrote. The template is created in
+    Meta Business Manager as category "Authentication" with a copy-code button.
+    """
+    if (
+        not _valid_whatsapp_user_id(recipient)
+        or not code.isascii()
+        or not 4 <= len(code) <= 15
+        or not template
+        or not language
+    ):
+        raise WhatsAppSendError("Login code message is invalid")
+    _send_cloud_message(
+        recipient,
+        {
+            "messaging_product": "whatsapp",
+            "to": recipient,
+            "type": "template",
+            "template": {
+                "name": template,
+                "language": {"code": language},
+                "components": [
+                    {"type": "body", "parameters": [{"type": "text", "text": code}]},
+                    {
+                        "type": "button",
+                        "sub_type": "url",
+                        "index": "0",
+                        "parameters": [{"type": "text", "text": code}],
+                    },
+                ],
+            },
+        },
+    )
+
+
 def send_reply_buttons(
     recipient: str, body: str, buttons: list[tuple[str, str]], *, footer: str | None = None
 ) -> None:

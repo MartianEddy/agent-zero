@@ -79,6 +79,18 @@ class Settings(BaseSettings):
     # existing web cases from their browsers.
     web_client_identity_key: SecretStr | None = None
     whatsapp_conversation_enabled: bool = False
+    # Accounts and web login by one-time code. Off until the rollout is approved.
+    accounts_enabled: bool = False
+    login_code_ttl_seconds: int = 300
+    web_session_ttl_days: int = 30
+    # Most phone-number code requests allowed per day, across everyone. Bounds message cost.
+    login_otp_daily_cap: int = 300
+    # Approved Meta "Authentication" template used to message people who have not written
+    # in the last 24 hours. Unset means plain messages, which only reach open chats.
+    whatsapp_login_template: str | None = None
+    whatsapp_login_template_language: str = "en"
+    # Cloudflare Turnstile secret. Required outside development when accounts are enabled.
+    turnstile_secret_key: SecretStr | None = None
     # Who Agent Zero says built it.
     agent_zero_builder: str = "Sinaps Technology"
     # Public website, linked from the "about Agent Zero" reply when set.

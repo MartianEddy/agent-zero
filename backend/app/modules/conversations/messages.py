@@ -375,6 +375,24 @@ def help_message() -> str:
     )
 
 
+def login_code_message(code: str, minutes: int) -> str:
+    return (
+        f"*{code}* is your Agent Zero login code.\n\n"
+        f"Enter it on the Agent Zero website within {minutes} minutes. It works once.\n"
+        "Never share this code. Agent Zero will never ask you for it in a chat."
+    )
+
+
+LOGIN_CODE_SAVED_NOTE = "A login code was sent. It is not stored here."
+
+LOGIN_TOO_MANY_CODES = (
+    "You've asked for several login codes already. Use the latest one, "
+    "or wait a few minutes and send *LOGIN* again."
+)
+
+LOGIN_UNAVAILABLE = "Sign-in isn't available right now. Please try again later."
+
+
 def no_check_found() -> str:
     return (
         "I couldn’t find a check for this number yet.\n"
