@@ -600,3 +600,12 @@ def adopt_anonymous_cases(session: Session, *, from_owner: UUID, account: Accoun
     )
     session.commit()
     return result.rowcount or 0
+
+
+def identity_refs(session: Session, *, account: Account) -> tuple[str, ...]:
+    """Every keyed reference linked to the account (phone and WhatsApp chat)."""
+    return tuple(
+        session.scalars(
+            select(AccountIdentity.identity_ref).where(AccountIdentity.account_id == account.id)
+        )
+    )

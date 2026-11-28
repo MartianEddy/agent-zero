@@ -81,6 +81,12 @@ class Settings(BaseSettings):
     whatsapp_conversation_enabled: bool = False
     # Accounts and web login by one-time code. Off until the rollout is approved.
     accounts_enabled: bool = False
+    # Most cases (including claim reviews that call the model) one person may start from the
+    # website in 24 hours, and across everyone. Zero turns a limit off. The signed-in limit is
+    # higher because a phone number is harder to multiply than a browser.
+    daily_case_limit_anonymous: int = 10
+    daily_case_limit_account: int = 30
+    daily_case_limit_global: int = 500
     login_code_ttl_seconds: int = 300
     web_session_ttl_days: int = 30
     # Most phone-number code requests allowed per day, across everyone. Bounds message cost.

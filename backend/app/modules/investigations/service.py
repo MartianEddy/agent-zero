@@ -1,6 +1,6 @@
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.orm import Session
 
 from app.domain.investigation import Channel, InputType, InvestigationStatus
@@ -191,19 +191,34 @@ class InvestigationService:
             self.session.refresh(investigation)
         return investigation
 
-    def get(self, *, investigation_id: UUID, owner_id: UUID) -> Investigation | None:
+    def get(
+        self,
+        *,
+        investigation_id: UUID,
+        owner_id: UUID,
+        also_visible: ColumnElement[bool] | None = None,
+    ) -> Investigation | None:
+        """The owner's case. `also_visible` adds read access, such as a linked WhatsApp history."""
+        owned = Investigation.owner_id == owner_id
         return self.session.scalar(
             select(Investigation).where(
                 Investigation.id == investigation_id,
-                Investigation.owner_id == owner_id,
+                or_(owned, also_visible) if also_visible is not None else owned,
             )
         )
 
-    def list_recent(self, *, owner_id: UUID, limit: int = 50) -> list[Investigation]:
+    def list_recent(
+        self,
+        *,
+        owner_id: UUID,
+        limit: int = 50,
+        also_visible: ColumnElement[bool] | None = None,
+    ) -> list[Investigation]:
+        owned = Investigation.owner_id == owner_id
         return list(
             self.session.scalars(
                 select(Investigation)
-                .where(Investigation.owner_id == owner_id)
+                .where(or_(owned, also_visible) if also_visible is not None else owned)
                 .order_by(Investigation.created_at.desc())
                 .limit(limit)
             )

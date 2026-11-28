@@ -4,6 +4,7 @@ import json
 import re
 import uuid
 from contextvars import ContextVar
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from uuid import UUID, uuid4
 
@@ -21,12 +22,12 @@ from fastapi import (
 )
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
-from sqlalchemy import delete, func, select
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.db.session import get_db
-from app.domain.investigation import InputType
+from app.domain.investigation import Channel, InputType
 from app.modules.investigations.image_safety import ImageValidationError, validate_image
 from app.modules.investigations.investigator import ModelGateway, ModelInvocationFailed
 from app.modules.investigations.media.provenance import public_provenance_summary
@@ -68,6 +69,12 @@ from app.modules.sources.registry import classify_source
 from app.storage.s3 import delete_private_object, get_private_object, put_private_object
 
 _web_owner: ContextVar[UUID | None] = ContextVar("web_owner", default=None)
+# For a signed-in person: the WhatsApp owner and the sender references linked to the account.
+# Lets them read cases they made on WhatsApp. Changing those cases stays with WhatsApp.
+_web_is_account: ContextVar[bool] = ContextVar("web_is_account", default=False)
+_web_whatsapp: ContextVar[tuple[UUID, tuple[str, ...]] | None] = ContextVar(
+    "web_whatsapp", default=None
+)
 _CLIENT_TOKEN = re.compile(r"[A-Za-z0-9_-]{32,128}")
 
 
@@ -113,8 +120,89 @@ async def bind_web_client(request: Request, session: Session = Depends(get_db)) 
             account = await run_in_threadpool(_account_for_session, session, settings, signed_in)
             if account is not None:
                 _web_owner.set(account.user_id)
+                _web_is_account.set(True)
+                refs = await run_in_threadpool(_account_refs, session, account)
+                whatsapp_owner = getattr(settings, "whatsapp_owner_id", None) or DEV_USER_ID
+                _web_whatsapp.set((whatsapp_owner, refs) if refs else None)
                 return
+    _web_whatsapp.set(None)
+    _web_is_account.set(False)
     _web_owner.set(web_owner_for(token, web_identity_key(settings)))
+
+
+def _account_refs(session: Session, account) -> tuple[str, ...]:
+    from app.modules.accounts import service as accounts
+
+    return accounts.identity_refs(session, account=account)
+
+
+def _wait_text(seconds: float) -> str:
+    minutes = max(1, int(seconds // 60) + 1)
+    if minutes < 90:
+        return f"{minutes} minutes"
+    return f"{round(minutes / 60)} hours"
+
+
+def enforce_daily_case_limit(session: Session, owner_id: UUID) -> None:
+    """Refuse to start another case once a person, or everyone together, hit the daily cap.
+
+    Each case can trigger paid model and search work, so this bounds what one browser, one
+    account or a flood of new visitors can spend. It is a soft limit (checked, not locked).
+    """
+    settings = get_settings()
+    own_limit = int(
+        getattr(
+            settings,
+            "daily_case_limit_account" if _web_is_account.get() else "daily_case_limit_anonymous",
+            0,
+        )
+        or 0
+    )
+    global_limit = int(getattr(settings, "daily_case_limit_global", 0) or 0)
+    since = datetime.now(UTC) - timedelta(hours=24)
+    for limit, mine, message in (
+        (own_limit, True, "You've reached today's limit of {n} checks."),
+        (global_limit, False, "Agent 0 has reached its daily limit of {n} checks."),
+    ):
+        if limit <= 0:
+            continue
+        window = Investigation.created_at > since
+        scope = (window, Investigation.owner_id == owner_id) if mine else (window,)
+        used = session.scalar(select(func.count()).select_from(Investigation).where(*scope)) or 0
+        if used < limit:
+            continue
+        oldest = session.scalar(select(func.min(Investigation.created_at)).where(*scope))
+        wait = 3600.0
+        if oldest is not None:
+            if oldest.tzinfo is None:
+                oldest = oldest.replace(tzinfo=UTC)
+            wait = max(60.0, (oldest + timedelta(hours=24) - datetime.now(UTC)).total_seconds())
+        hint = " Sign in with your WhatsApp number for a higher limit." if (
+            mine and not _web_is_account.get() and getattr(settings, "accounts_enabled", False)
+        ) else ""
+        raise HTTPException(
+            status_code=429,
+            detail=f"{message.format(n=limit)} Try again in about {_wait_text(wait)}.{hint}",
+            headers={"Retry-After": str(int(wait))},
+        )
+
+
+def readable_by_web_user() -> ColumnElement[bool] | None:
+    """Extra read access for a signed-in person: cases they made on WhatsApp."""
+    scope = _web_whatsapp.get()
+    if scope is None:
+        return None
+    whatsapp_owner, refs = scope
+    return and_(
+        Investigation.owner_id == whatsapp_owner,
+        Investigation.channel == Channel.WHATSAPP,
+        Investigation.id.in_(
+            select(Submission.investigation_id).where(
+                Submission.channel == Channel.WHATSAPP,
+                Submission.source_metadata["sender_ref"].as_string().in_(refs),
+            )
+        ),
+    )
 
 
 def _account_for_session(session: Session, settings, token: str):
@@ -181,6 +269,7 @@ def _enqueue_confirmed_draft(session: Session, investigation: Investigation) -> 
 def triage_submission(body: TriageRequest, session: DbSession) -> dict[str, object]:
     """Run structured claim triage, then pause for human edits before queueing research."""
     owner_id = current_owner_id()
+    enforce_daily_case_limit(session, owner_id)
     draft = InvestigationService(session).create(
         owner_id=owner_id,
         content=body.content,
@@ -314,6 +403,7 @@ def create_investigation(
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> InvestigationResponse:
     owner_id = current_owner_id()
+    enforce_daily_case_limit(session, owner_id)
     investigation = InvestigationService(session).create(
         owner_id=owner_id,
         content=body.content,
@@ -330,7 +420,9 @@ def list_investigations(session: DbSession) -> list[InvestigationResponse]:
     owner_id = current_owner_id()
     return [
         InvestigationResponse.model_validate(item)
-        for item in InvestigationService(session).list_recent(owner_id=owner_id)
+        for item in InvestigationService(session).list_recent(
+            owner_id=owner_id, also_visible=readable_by_web_user()
+        )
     ]
 
 
@@ -338,7 +430,9 @@ def list_investigations(session: DbSession) -> list[InvestigationResponse]:
 def list_investigation_history(session: DbSession) -> list[InvestigationHistoryResponse]:
     """Return one compact, bounded page for the workspace history view."""
     owner_id = current_owner_id()
-    investigations = InvestigationService(session).list_recent(owner_id=owner_id, limit=50)
+    investigations = InvestigationService(session).list_recent(
+        owner_id=owner_id, limit=50, also_visible=readable_by_web_user()
+    )
     if not investigations:
         return []
     ids = [item.id for item in investigations]
@@ -391,11 +485,12 @@ def get_investigation_by_reference(reference: str, session: DbSession) -> Invest
     stored = parse_reference(reference)
     if stored is None:
         raise HTTPException(status_code=404, detail="Investigation not found")
+    visible = Investigation.owner_id == current_owner_id()
+    extra = readable_by_web_user()
+    if extra is not None:
+        visible = or_(visible, extra)
     investigation = session.scalar(
-        select(Investigation).where(
-            Investigation.reference == stored,
-            Investigation.owner_id == current_owner_id(),
-        )
+        select(Investigation).where(Investigation.reference == stored, visible)
     )
     if investigation is None:
         raise HTTPException(status_code=404, detail="Investigation not found")
@@ -407,6 +502,7 @@ def get_investigation(investigation_id: UUID, session: DbSession) -> Investigati
     investigation = InvestigationService(session).get(
         investigation_id=investigation_id,
         owner_id=current_owner_id(),
+        also_visible=readable_by_web_user(),
     )
     if investigation is None:
         raise HTTPException(status_code=404, detail="Investigation not found")
@@ -461,6 +557,8 @@ async def create_media_investigation(
 ) -> InvestigationResponse:
     settings = get_settings()
     owner_id = current_owner_id()
+    if not triage_id:  # continuing a reviewed draft was already counted when it was drafted
+        enforce_daily_case_limit(session, owner_id)
     data = await file.read(settings.max_media_bytes + 1)
     if len(data) > settings.max_media_bytes:
         raise HTTPException(
@@ -613,6 +711,7 @@ def get_investigation_media_preview(investigation_id: UUID, session: DbSession) 
     investigation = InvestigationService(session).get(
         investigation_id=investigation_id,
         owner_id=current_owner_id(),
+        also_visible=readable_by_web_user(),
     )
     if investigation is None:
         raise HTTPException(status_code=404, detail="Investigation not found")
@@ -653,6 +752,7 @@ def get_investigation_results(investigation_id: UUID, session: DbSession) -> dic
     investigation = InvestigationService(session).get(
         investigation_id=investigation_id,
         owner_id=current_owner_id(),
+        also_visible=readable_by_web_user(),
     )
     if investigation is None:
         raise HTTPException(status_code=404, detail="Investigation not found")
@@ -962,6 +1062,7 @@ def export_investigation_json(investigation_id: UUID, session: DbSession) -> Res
     investigation = InvestigationService(session).get(
         investigation_id=investigation_id,
         owner_id=owner_id,
+        also_visible=readable_by_web_user(),
     )
     if investigation is None:
         raise HTTPException(status_code=404, detail="Investigation not found")
