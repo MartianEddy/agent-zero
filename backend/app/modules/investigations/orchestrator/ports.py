@@ -14,6 +14,7 @@ from app.modules.investigations.media_analysis import inspect_media
 from app.modules.investigations.usage import (
     add_limitation,
 )
+from app.modules.sources.exa_contents import read_public_page_exa
 from app.modules.sources.exa_search import search_exa
 from app.modules.sources.openai_web_search import search_openai_web
 from app.modules.sources.retrieval import (
@@ -33,6 +34,7 @@ __all__ = [
     "monotonic",
     "put_private_object",
     "read_public_page",
+    "read_public_page_exa",
     "read_public_page_local",
     "search_exa",
     "search_openai_web",

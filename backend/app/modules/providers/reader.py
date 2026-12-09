@@ -12,17 +12,33 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from app.modules.providers.health import breaker_for
+from app.modules.providers.health import BREAKER_CATEGORIES, breaker_for
 from app.modules.sources.retrieval import RetrievedPage, SourceRetrievalError
 
 UNSAFE_URL = "UNSAFE_URL"
+# Problems with one page or one site. They say nothing about whether the reader works.
 PAGE_LEVEL = frozenset(
-    {"NEEDS_JAVASCRIPT", "EMPTY", "TOO_LARGE", "UNSUPPORTED_CONTENT", "HTTP_STATUS"}
+    {
+        "NEEDS_JAVASCRIPT",
+        "EMPTY",
+        "TOO_LARGE",
+        "UNSUPPORTED_CONTENT",
+        "HTTP_STATUS",
+        "TLS_UNTRUSTED",
+        "BLOCKED",
+        "NOT_FOUND",
+        "PDF_UNREADABLE",
+        "FETCH_FAILED",
+        "TIMEOUT",
+    }
 )
-OUTAGE = {
-    "TIMEOUT": "timeout",
-    "FETCH_FAILED": "network_error",
-    "NOT_INSTALLED": "unavailable",
+# What opens a reader's circuit breaker. The local reader runs in this process, so a slow or
+# broken site must never switch it off for everyone; only a missing package does. A hosted
+# reader (Jina, Exa) is a service that can really be down, rate limited or out of quota.
+OUTAGE_BY_READER = {
+    "LOCAL": {"NOT_INSTALLED": "unavailable"},
+    "JINA": {"RATE_LIMITED": "rate_limited", "TIMEOUT": "timeout", "FETCH_FAILED": "network_error"},
+    "EXA": {"RATE_LIMITED": "rate_limited"},
 }
 
 
@@ -38,11 +54,23 @@ def _local(url: str, timeout: float) -> RetrievedPage:
     return ports.read_public_page_local(url, timeout_seconds=timeout)
 
 
-_READERS: dict[str, Callable[[str, float], RetrievedPage]] = {"JINA": _jina, "LOCAL": _local}
+def _exa(url: str, timeout: float) -> RetrievedPage:
+    from app.modules.investigations.orchestrator import ports
+
+    return ports.read_public_page_exa(url, timeout_seconds=timeout)
+
+
+_READERS: dict[str, Callable[[str, float], RetrievedPage]] = {
+    "JINA": _jina,
+    "LOCAL": _local,
+    "EXA": _exa,
+}
 _CHAINS = {
     "jina_reader": ("JINA",),
     "trafilatura": ("LOCAL",),
     "trafilatura_then_jina": ("LOCAL", "JINA"),
+    # Local first (free, private), Jina second, Exa last (about USD 0.001 a page).
+    "trafilatura_jina_exa": ("LOCAL", "JINA", "EXA"),
 }
 
 
@@ -82,10 +110,17 @@ def read_page(settings: object, url: str, timeout: float) -> RetrievedPage:
                 raise
             # A problem with the page (needs JavaScript, empty, too large, a 404) is not a
             # reader outage. Only timeouts, network trouble and refusals count against it.
-            if category in PAGE_LEVEL:
-                breaker.record_success()
+            outage = OUTAGE_BY_READER.get(name, {}).get(category or "")
+            if outage:
+                breaker.record_failure(outage)
+            elif name == "LOCAL" or category in PAGE_LEVEL:
+                breaker.record_success()  # a problem with the page, not with the reader
             else:
-                breaker.record_failure(OUTAGE.get(category or "", category or "unavailable"))
+                breaker.record_failure(
+                    (category or "unavailable").lower()
+                    if (category or "").lower() in BREAKER_CATEGORIES
+                    else "unavailable"
+                )
             last = exc
             continue
         breaker.record_success()

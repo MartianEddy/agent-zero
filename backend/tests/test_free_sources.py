@@ -687,8 +687,9 @@ def test_peer_guard_accepts_only_global_addresses():
         (TimeoutError(), "TIMEOUT"),
         (URLError("timed out"), "TIMEOUT"),
         (URLError("refused"), "FETCH_FAILED"),
-        (HTTPError("u", 404, "x", {}, None), "HTTP_STATUS"),
-        (HTTPError("u", 403, "x", {}, None), "HTTP_STATUS"),
+        (HTTPError("u", 404, "x", {}, None), "NOT_FOUND"),
+        (HTTPError("u", 403, "x", {}, None), "BLOCKED"),
+        (HTTPError("u", 418, "x", {}, None), "HTTP_STATUS"),
     ],
 )
 def test_reader_failures_are_categorised(error, category):
@@ -703,15 +704,15 @@ def test_reader_failures_are_categorised(error, category):
     assert "HTTP 4" not in str(caught.value)
 
 
-def test_reader_enforces_size_limit():
+def test_reader_reads_the_start_of_an_oversized_page_instead_of_failing():
+    """Changed 2026-12-09: a 2 MB+ news page used to fail as TOO_LARGE. The article is in the
+    first part, so the start is read. Oversized PDFs still fail (a cut-off PDF cannot parse)."""
     big = b"<html><body>" + b"x" * (trafilatura_reader.MAX_HTML_BYTES + 1) + b"</body></html>"
-    with (
-        patch(f"{LOCAL}.validate_public_http_url", side_effect=lambda u: u),
-        patch(f"{LOCAL}.build_opener", return_value=_fake_opener(response=_http_response(big))),
+    with patch.object(
+        trafilatura_reader, "build_opener", return_value=_fake_opener(response=_http_response(big))
     ):
-        with pytest.raises(LocalReaderError) as caught:
-            read_public_page_local("https://example.org/big")
-    assert caught.value.category == "TOO_LARGE"
+        body, _charset, kind = trafilatura_reader._fetch("https://example.org/big", timeout_seconds=5)
+    assert len(body) == trafilatura_reader.MAX_HTML_BYTES and kind == "text/html"
 
 
 def test_reader_enforces_wall_clock_deadline_on_slow_bodies():
@@ -729,7 +730,18 @@ def test_reader_enforces_wall_clock_deadline_on_slow_bodies():
     assert caught.value.category == "TIMEOUT"
 
 
-def test_reader_rejects_non_html_content_types():
+def test_reader_rejects_content_types_it_cannot_read():
+    response = _http_response(b"PK\x03\x04", content_type="application/zip")
+    with (
+        patch(f"{LOCAL}.validate_public_http_url", side_effect=lambda u: u),
+        patch(f"{LOCAL}.build_opener", return_value=_fake_opener(response=response)),
+    ):
+        with pytest.raises(LocalReaderError) as caught:
+            read_public_page_local("https://example.org/archive.zip")
+    assert caught.value.category == "UNSUPPORTED_CONTENT"
+
+
+def test_reader_treats_a_damaged_pdf_as_unreadable_not_unsupported():
     response = _http_response(b"%PDF-1.7", content_type="application/pdf")
     with (
         patch(f"{LOCAL}.validate_public_http_url", side_effect=lambda u: u),
@@ -737,7 +749,7 @@ def test_reader_rejects_non_html_content_types():
     ):
         with pytest.raises(LocalReaderError) as caught:
             read_public_page_local("https://example.org/doc.pdf")
-    assert caught.value.category == "UNSUPPORTED_CONTENT"
+    assert caught.value.category == "PDF_UNREADABLE"
 
 
 @needs_trafilatura

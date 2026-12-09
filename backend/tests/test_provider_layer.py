@@ -185,12 +185,14 @@ def test_an_unsafe_url_stops_the_chain_and_no_other_reader_sees_it():
     jina.assert_not_called()
 
 
-def test_a_reader_that_keeps_failing_is_skipped_and_the_other_still_works():
+def test_a_reader_that_is_truly_unavailable_is_skipped_and_the_other_still_works():
+    """The local reader only counts as down when its package is missing; a flaky site never
+    switches it off (see test_reader_robustness)."""
     s = SimpleNamespace(source_reader_provider="trafilatura_then_jina")
     with (
         patch(
             f"{PORTS}.read_public_page_local",
-            side_effect=LocalReaderError("boom", category="FETCH_FAILED"),
+            side_effect=LocalReaderError("missing", category="NOT_INSTALLED"),
         ) as local,
         patch(f"{PORTS}.read_public_page", return_value=_page("jina")),
     ):

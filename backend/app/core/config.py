@@ -47,8 +47,12 @@ class Settings(BaseSettings):
     max_media_bytes: int = 25_000_000
     max_image_pixels: int = 20_000_000
     source_reader_provider: Literal[
-        "disabled", "jina_reader", "trafilatura", "trafilatura_then_jina"
-    ] = "trafilatura_then_jina"
+        "disabled",
+        "jina_reader",
+        "trafilatura",
+        "trafilatura_then_jina",
+        "trafilatura_jina_exa",
+    ] = "trafilatura_jina_exa"
     jina_api_key: SecretStr | None = None
     max_model_calls_per_investigation: int = 4
     # Off by default. When on, redacted prompts and outputs are stored for evaluation and

@@ -22,6 +22,8 @@ dependencies = [
     "opentelemetry-exporter-otlp-proto-http>=1.45,<1.46",
     # Local page reading, first in the reader chain (ADR-012, ADR-013).
     "trafilatura>=2.0,<3.0",
+    # PDF text for the local reader: many official documents are PDFs.
+    "pypdf>=5.0,<7.0",
     # Case graph analysis (communities, centrality) and fuzzy entity and claim matching.
     "networkx>=3.3,<4.0",
     "rapidfuzz>=3.9,<4.0",
