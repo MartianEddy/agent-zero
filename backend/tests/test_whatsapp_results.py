@@ -4,6 +4,7 @@ Covers the plain-language result (what the sources say, named), the Sources and 
 replies behind its buttons, and sender scoping: another sender never sees the case.
 """
 
+import re
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from uuid import uuid4
@@ -142,7 +143,7 @@ def test_share_card_is_ready_to_forward(case):
     card = case_replies._share_message(
         session, settings=settings, sender_ref=SENDER, reference=reference
     )
-    assert card.startswith("*Agent Zero fact-check*")
+    assert card.startswith("*Agent Zero check*")
     assert "Kenya won the 2022 FIFA World Cup." in card and "Argentina" in card
     assert "https://wa.me/254750288942" in card
     assert "RESULT" not in card and card.endswith(f"Ref: {reference}")
@@ -187,3 +188,96 @@ def test_an_empty_reply_is_not_sent_but_the_turn_is_closed():
         asyncio.run(inbound._deliver(MagicMock(), event=turn, send_message=send, reply=""))
     send.assert_not_called()
     delivered.assert_called_once()
+
+
+def test_result_has_the_not_checked_and_you_decide_lines(case):
+    session, settings, reference = case
+    text = case_replies._result_message(
+        session, settings=settings, sender_ref=SENDER, reference=reference
+    )
+    # The brief recorded that the search was cut short, so the result says so.
+    assert "*Not checked:* Some search steps were limited" in text
+    assert "A person decides what to do with it." in text
+    assert "It is not proof either way." in text
+    assert len(text) <= 1024
+
+
+def test_share_card_carries_the_date_and_the_not_proof_line(case):
+    session, settings, reference = case
+    card = case_replies._share_message(
+        session, settings=settings, sender_ref=SENDER, reference=reference
+    )
+    assert "fact-check" not in card.lower()
+    assert re.search(r"Checked: \d{1,2} [A-Z][a-z]{2} \d{4} \(EAT\)", card)
+    assert "It is not proof either way." in card
+
+
+def _save_language(session, language):
+    from app.modules.conversations.models import WhatsAppConversation
+
+    session.add(
+        WhatsAppConversation(
+            owner_id=common.owner_for(session, SENDER),
+            sender_ref=SENDER,
+            expires_at=datetime.now(UTC),
+            context_json=[{"role": "meta", "language": language}],
+        )
+    )
+    session.commit()
+
+
+def test_a_result_sent_later_uses_the_language_saved_for_the_conversation(case):
+    session, settings, reference = case
+    _save_language(session, "sw")
+    text = case_replies._result_message(
+        session, settings=settings, sender_ref=SENDER, reference=reference
+    )
+    assert text.startswith("*Ushahidi unapinga dai hili*")
+    assert "*Vyanzo:* FIFA, Wikipedia" in text and "Binadamu anaamua la kufanya." in text
+    assert "Evidence" not in text
+    buttons = case_replies._result_buttons(
+        session, settings=settings, sender_ref=SENDER, reference=reference
+    )
+    assert [title for _id, title in buttons] == ["Vyanzo", "Tuma", "Dai jingine"]
+    assert [i.split()[0] for i, _t in buttons] == ["SOURCES", "SHARE", "NEW"]
+    sources = case_replies._sources_message(
+        session, settings=settings, sender_ref=SENDER, reference=reference
+    )
+    assert sources.startswith("*Vyanzo vya ukaguzi huu*")
+    card = case_replies._share_message(
+        session, settings=settings, sender_ref=SENDER, reference=reference
+    )
+    assert card.startswith("*Ukaguzi wa Agent Zero*") and "Imekaguliwa:" in card
+    history = case_replies._case_list_message(session, settings=settings, sender_ref=SENDER)
+    assert "*Ukaguzi wako*" in history and "imekamilika" in history
+    assert "*Evidence" in case_replies._result_message(
+        session, settings=settings, sender_ref=SENDER, reference=reference, language="en"
+    )
+
+
+def test_the_stored_outcome_is_used_in_the_result(case):
+    from sqlalchemy import select
+
+    session, settings, reference = case
+    finding = session.scalar(select(Finding))
+    finding.confidence_detail = {
+        "score": 70,
+        "outcome": {
+            "code": "REFUTED_OFFICIAL",
+            "headline": "Contradicted by an official or reference source",
+            "why": "FIFA directly contradict it.",
+            "next_step": "Don't share it as true. The sources show what is accurate.",
+        },
+    }
+    session.commit()
+    english = case_replies._result_message(
+        session, settings=settings, sender_ref=SENDER, reference=reference
+    )
+    assert "Contradicted by an official or reference source" in english
+    assert "FIFA directly contradict it." in english
+    swahili = case_replies._result_message(
+        session, settings=settings, sender_ref=SENDER, reference=reference, language="sw"
+    )
+    assert "Inapingwa na chanzo rasmi au cha marejeo" in swahili
+    assert "FIFA vinapinga dai hili moja kwa moja." in swahili
+    assert "Usilisambaze kama ukweli" in swahili

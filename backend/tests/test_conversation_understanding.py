@@ -289,3 +289,161 @@ def test_failing_provider_never_breaks_the_result():
 
     on = SimpleNamespace(whatsapp_related_cases_enabled=True)
     assert r.related_for(on, owner_id=uuid4(), investigation_id=uuid4(), provider=Broken()) == []
+
+
+# ---- Kenyan forwarded claims, chains, links, opinions ----------------------------------------
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Fuel prices to go up to Ksh 250 per litre from midnight, EPRA announces",
+        "Bei ya mafuta kupanda kesho",
+        "KRA to start taxing all M-Pesa transactions above 500 shillings",
+        "Safaricom will deactivate all lines not registered by Friday",
+        "M-Pesa users to pay 5 percent tax on every transaction from Monday",
+        "All schools to close on Friday due to floods",
+        "KCSE results will be released tomorrow at 8am by CS Ogamba",
+        "KCPE results leaked online",
+        "Nairobi county to ban matatus from the CBD from next month",
+        "Cholera outbreak confirmed in Kisumu, Ministry of Health says",
+        "IEBC declares Raila winner with 52 percent of votes",
+        "Harambee Stars coach resigns after AFCON loss",
+        "Transfer news: Arsenal sign Kenyan striker for 40 million",
+    ],
+)
+def test_typical_kenyan_forwards_are_claims_to_check(text):
+    assert u.classify(text) == u.CLAIM
+    assert u.extract_claims(text), text
+    assert u.claim_topics(text), text
+
+
+def test_short_topic_headlines_are_not_dropped():
+    assert u.extract_claims("KCSE results out") == ["KCSE results out"]
+    assert u.extract_claims("Schools closed tomorrow") == ["Schools closed tomorrow"]
+
+
+@pytest.mark.parametrize(
+    ("text", "topic"),
+    [
+        ("EPRA fuel review", "fuel"),
+        ("KRA tax on tips", "tax"),
+        ("Safaricom M-Pesa charges", "mpesa"),
+        ("KCSE exam leak", "school"),
+        ("Governor of Nakuru county", "county"),
+        ("Ebola in Kenya", "health"),
+        ("IEBC tally", "election"),
+        ("Gor Mahia transfer", "sports"),
+    ],
+)
+def test_topics_are_named(text, topic):
+    assert topic in u.claim_topics(text)
+
+
+def test_chain_noise_in_kiswahili_and_sheng_is_removed_but_the_claim_stays():
+    text = (
+        "Forwarded many times\n"
+        "Bei ya mafuta itapanda kesho kwa shilingi 20. Tuma kwa wote.\n"
+        "Sambaza kwa watu 10 upate baraka\n"
+        "Tuma kwa wasee wote kwa group\n"
+        "Usikae nayo, sambaza haraka!\n"
+        "Mungu akubariki"
+    )
+    cleaned = u.clean_message(text)
+    assert cleaned.forwarded
+    assert cleaned.text == "Bei ya mafuta itapanda kesho kwa shilingi 20."
+    assert u.extract_claims(text) == ["Bei ya mafuta itapanda kesho kwa shilingi 20."]
+
+
+def test_share_price_claims_are_not_mistaken_for_chain_noise():
+    text = "Safaricom share price rose 20 percent after the announcement"
+    assert u.clean_message(text).text == text
+    assert u.clean_message("Share price of KCB fell to 30 shillings").text.startswith("Share price")
+
+
+def test_quote_marks_and_forward_labels_do_not_reach_the_model():
+    cleaned = u.clean_message(
+        "> Forwarded many times\n> Hii ni kweli? Kenya Power will switch off electricity "
+        "in Nairobi for 3 days starting Friday\nPlease check this"
+    )
+    assert cleaned.forwarded
+    assert "orwarded" not in cleaned.text and ">" not in cleaned.text
+    assert "Kenya Power" in cleaned.text
+
+
+def test_a_forwarded_chain_is_split_into_separate_claims_up_to_the_cap():
+    chain = (
+        "1. Schools close on Friday\n"
+        "2. KCPE results leaked online\n"
+        "3. Fuel will cost 300 shillings from Monday\n"
+        "4. Safaricom to deactivate unregistered lines\n"
+        "Tuma kwa wote"
+    )
+    claims = u.extract_claims(chain)
+    assert claims == [
+        "Schools close on Friday",
+        "KCPE results leaked online",
+        "Fuel will cost 300 shillings from Monday",
+    ]
+
+
+def test_ni_kweli_and_is_this_true_are_the_request_not_a_claim():
+    for text in ("ni kweli?", "Ni kweli", "is this true?", "Is this true", "thibitisha hii", "check this"):
+        assert u.is_request_only(text), text
+        assert u.extract_claims(text) == [], text
+    assert u.strip_trailing_request("KRA to tax M-Pesa from Monday, ni kweli?") == (
+        "KRA to tax M-Pesa from Monday"
+    )
+    assert u.extract_claims("KRA to tax M-Pesa from Monday. Is this true?") == [
+        "KRA to tax M-Pesa from Monday."
+    ]
+    assert u.classify("Fuel will rise to 300 shillings tomorrow, is this true?") == u.CLAIM
+    assert not u.is_request_only("Is this the true price of fuel in Mombasa?")
+
+
+def test_a_claim_followed_by_a_link_stays_one_claim_with_its_link():
+    text = "Fuel will rise to 300 shillings tomorrow https://example.co.ke/news/fuel-300"
+    assert u.extract_claims(text) == [text]
+    two_lines = "Fuel will rise to 300 shillings tomorrow\nhttps://example.co.ke/news/fuel-300"
+    assert u.extract_claims(two_lines) == [text]
+    link_first = "https://example.co.ke/a\nSchools close on Friday because of floods"
+    assert u.extract_claims(link_first) == [
+        "Schools close on Friday because of floods https://example.co.ke/a"
+    ]
+    only_links = "https://example.co.ke/a https://example.co.ke/b"
+    assert len(u.extract_claims(only_links)) == 1
+
+
+def test_a_long_claim_never_loses_its_link_to_the_length_limit():
+    long_claim = "Fuel prices will rise " + "very " * 80 + "soon"
+    link = "https://example.co.ke/news/a-long-path-to-the-article"
+    claim = u.extract_claims(f"{long_claim} {link}")[0]
+    assert claim.endswith(link) and len(claim) <= 320
+
+
+def test_unofficial_election_figures_are_recognised_without_election_logic():
+    for text in (
+        "Who is leading in the IEBC tally?",
+        "Raila ana 60 percent kwenye matokeo ya uchaguzi, ni kweli?",
+        "Is Form 34A showing Ruto ahead?",
+        "Unofficial election results: Raila leads",
+    ):
+        assert u.mentions_unofficial_tally(text), text
+    for text in (
+        "Ruto will win the 2027 election.",
+        "Fuel prices will rise tomorrow",
+        "The IEBC office in Kisumu moved to a new building",
+    ):
+        assert not u.mentions_unofficial_tally(text), text
+
+
+def test_opinions_predictions_and_open_questions_are_told_apart_from_claims():
+    assert u.looks_like_opinion("The president is the worst leader Kenya has ever had.")
+    assert u.looks_like_opinion("Nadhani serikali ni mbaya zaidi")
+    assert u.looks_like_prediction("Ruto will win the 2027 election.")
+    assert not u.looks_like_prediction("Fuel prices will go up tomorrow according to EPRA")
+    assert u.is_open_question("Why is fuel so expensive in Kenya?")
+    assert u.is_open_question("What is the capital of Kenya?")
+    assert not u.is_open_question("Is it true that KRA will tax M-Pesa?")
+    assert not u.is_open_question("Why are schools closing? KCPE results were leaked online today")
+    assert not u.looks_like_opinion("Kenya won the best team award at the games")

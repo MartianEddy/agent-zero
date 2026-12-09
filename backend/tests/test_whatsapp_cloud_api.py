@@ -1915,7 +1915,9 @@ def test_typed_yes_approves_the_preview_on_screen() -> None:
     for phrase in ("yes", "Yes!", "go ahead", "Ndiyo", "submit"):
         service, send = _run_pending_preview_turn(phrase)
         service.return_value.create.assert_called_once()
-        assert "checking this now" in send.call_args.args[1]
+        # A Kiswahili "Ndiyo" is answered in Kiswahili.
+        expected = "Naanza kukagua sasa" if phrase == "Ndiyo" else "checking this now"
+        assert expected in send.call_args.args[1]
 
 
 def test_conditional_or_ambiguous_replies_do_not_start_a_check() -> None:
@@ -2260,6 +2262,11 @@ def test_webhook_acknowledges_meta_and_handles_messages_in_the_background() -> N
     with (
         patch("app.modules.channels.whatsapp.get_settings", return_value=_settings()),
         patch("app.modules.channels.whatsapp._handle_message") as handle,
+        # Inbound events are stored before acknowledging; a mock session cannot store them.
+        patch(
+            "app.modules.channels.whatsapp.store_inbound_events",
+            side_effect=lambda events, settings, factory=None: events,
+        ),
     ):
         result = asyncio.run(receive_webhook(_request_with_body(raw_body), MagicMock(), signature, tasks))
     assert result == {"status": "ok"}

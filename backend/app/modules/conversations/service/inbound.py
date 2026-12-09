@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.modules.conversations import messages as copy
 from app.modules.conversations.models import (
     WhatsAppConversation,
     WhatsAppInboundEvent,
@@ -102,14 +103,15 @@ def _append_turn(
     message_id: str,
     now: datetime,
 ) -> None:
-    turns = list(conversation.context_json or [])
+    language = common.language_of(conversation)
+    turns = common.visible_turns(conversation)
     turns.extend(
         [
             {"role": "user", "content": user_text[:1200]},
             {"role": "assistant", "content": reply[:1200]},
         ]
     )
-    conversation.context_json = turns[-8:]
+    conversation.context_json = [*turns[-8:], {"role": "meta", "language": language}]
     processed = list(conversation.processed_events or [])
     processed.append({"message_id": message_id, "reply": reply[:3900]})
     conversation.processed_events = processed[-50:]
@@ -217,6 +219,19 @@ def _complete_inbound_event(
     receipt.lease_expires_at = datetime.now(UTC)
 
 
+def _same_text(left: str, right: str) -> bool:
+    return " ".join(left.casefold().split())[:1200] == " ".join(right.casefold().split())[:1200]
+
+
+def _avoid_repeating(conversation: WhatsAppConversation, reply: str) -> str:
+    """Never send the exact reply that was just sent: say nothing has changed and repeat
+    only the next step. Keeps the person from reading the same wall of text twice."""
+    previous = [t for t in common.visible_turns(conversation) if t.get("role") == "assistant"]
+    if reply and previous and _same_text(str(previous[-1].get("content", "")), reply):
+        return copy.repeat_reply(reply, common.language_of(conversation))
+    return reply
+
+
 async def _send_saved_reply(
     session: Session,
     *,
@@ -227,6 +242,7 @@ async def _send_saved_reply(
     send_message,
     buttons: list[tuple[str, str]] | None = None,
 ) -> None:
+    reply = _avoid_repeating(conversation, reply)
     _append_turn(
         conversation,
         user_text=user_text,

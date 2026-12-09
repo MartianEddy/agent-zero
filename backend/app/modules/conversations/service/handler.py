@@ -35,6 +35,7 @@ def _guard(
     *,
     extra_urls=(),
     allow_verdict_language: bool = False,
+    language: str = "en",
 ) -> str:
     """Pass model-written text through the output guard; log why anything was blocked."""
     site = getattr(settings, "public_site_url", None)
@@ -43,6 +44,7 @@ def _guard(
         user_text=user_text,
         allowed_urls=[u for u in [str(site) if site else "", *extra_urls] if u],
         allow_verdict_language=allow_verdict_language,
+        language=language,
     )
     if result.blocked:
         common.logger.warning("WhatsApp output guard blocked reply reasons=%s", result.reasons)
@@ -82,13 +84,31 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
     conversation.recipient_encrypted = identity._encrypt_recipient(event.sender, settings)
     conversation.last_inbound_at = now
 
+    # Choose the reply language for this turn from what the person wrote (and wrote
+    # recently), and keep it so a result sent later uses the same language.
+    if event.text and event.message_type in {"text", "interactive"}:
+        recent = [
+            str(turn.get("content", ""))
+            for turn in common.visible_turns(conversation)
+            if turn.get("role") == "user"
+        ][-3:]
+        common.set_language(
+            conversation,
+            understanding.reply_language(
+                understanding.clean_message(event.text).text,
+                recent,
+                common.language_of(conversation),
+            ),
+        )
+    language = common.language_of(conversation)
+
     if event.message_type not in {"text", "interactive"} or event.text is None:
         await inbound._send_saved_reply(
             session,
             conversation=conversation,
             event=event,
             user_text="[unsupported message type]",
-            reply=understanding.unsupported_media_reply(event.message_type),
+            reply=understanding.unsupported_media_reply(event.message_type, language),
             send_message=send_message,
         )
         return True
@@ -100,10 +120,7 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
             conversation=conversation,
             event=event,
             user_text=command,
-            reply=(
-                f"That message is too long for me. Please send the key part, under "
-                f"{common.MAX_MESSAGE_CHARS:,} characters."
-            ),
+            reply=copy.t("too_long", language, limit=f"{common.MAX_MESSAGE_CHARS:,}"),
             send_message=send_message,
         )
         return True
@@ -147,15 +164,14 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
                 event=event,
                 send_message=send_message,
                 user_text=command,
-                reply=(
-                    "That preview expired, so I didn't start an investigation. "
-                    "Please send the claim again and I'll prepare a fresh preview."
-                ),
+                reply=copy.t("preview_expired_confirm", language),
             )
             return True
         pending = False
 
-    command = copy.normalize_command_alias(command)
+    command = copy.normalize_command_alias(
+        copy.strip_politeness(command), pending=pending
+    )
     folded = command.casefold()
     if await commands.handle_command(
         commands.Turn(
@@ -175,7 +191,7 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
 
     if not pending and folded.strip(" .!") in common._RUN_FULL_CHECK:
         previous_user, previous_reply = drafts._last_exchange(conversation)
-        if common._QUICK_ANSWER_MARKER in previous_reply and previous_user:
+        if common.is_quick_answer(previous_reply) and previous_user:
             # Turn the question that got a quick answer into a full check, so "yes" or
             # "check" after a quick answer moves forward instead of starting over.
             command = f"Please check this claim: {previous_user}"
@@ -186,9 +202,7 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
     if event.message_type == "text":
         # Safety first, and without a model: someone in danger, a dose question, abuse or an
         # accusation about a private person is never turned into a claim to check.
-        screened = guardrails.screen_input(
-            cleaned or command, understanding.detect_language(cleaned or command)
-        )
+        screened = guardrails.screen_input(cleaned or command, language)
         if screened is not None:
             common.logger.info("WhatsApp guardrail screen kind=%s", screened.kind)
             await inbound._send_saved_reply(
@@ -204,7 +218,6 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
         kind = understanding.classify(cleaned)
         if kind in {understanding.GREETING, understanding.THANKS}:
             # No model call needed, so greetings never use up the conversation budget.
-            language = understanding.detect_language(cleaned)
             await inbound._send_saved_reply(
                 session,
                 conversation=conversation,
@@ -218,6 +231,36 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
                 ),
             )
             return True
+    if (
+        not pending
+        and event.message_type == "text"
+        and understanding.is_request_only(cleaned)
+    ):
+        # "Ni kweli?" or "is this true?" on its own asks about the message just before it.
+        earlier = next(
+            (
+                str(turn.get("content", ""))
+                for turn in reversed(common.visible_turns(conversation))
+                if turn.get("role") == "user"
+                and len(understanding.clean_message(str(turn.get("content", ""))).text.split()) >= 4
+                and understanding.classify(
+                    understanding.clean_message(str(turn.get("content", ""))).text
+                )
+                == understanding.CLAIM
+            ),
+            None,
+        )
+        if earlier is None:
+            await inbound._send_saved_reply(
+                session,
+                conversation=conversation,
+                event=event,
+                send_message=send_message,
+                user_text=event.text,
+                reply=copy.t("need_the_claim", language),
+            )
+            return True
+        cleaned = understanding.clean_message(earlier).text
     if cleaned:
         command = cleaned
         folded = command.casefold()
@@ -232,7 +275,7 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
         inbound._clear_conversation_draft(conversation)
         pending = False
 
-    context = list(conversation.context_json or [])
+    context = common.visible_turns(conversation)
     if draft_text:
         context.append(
             {
@@ -275,7 +318,7 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
         )
         buttons = None
         if isinstance(exc, ModelCallBudgetExceeded):
-            reply = case_replies._model_unavailable_reply(exc)
+            reply = case_replies._model_unavailable_reply(exc, language)
         else:
             reply, buttons = drafts._reply_without_model(
                 session,
@@ -292,7 +335,7 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
             event=event,
             send_message=send_message,
             user_text=event.text,
-            reply=reply,
+            reply=_with_election_note(reply, command, language),
             buttons=buttons,
         )
         return True
@@ -309,14 +352,10 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
             conversation, event, command
         )
         if not pending or conversation.state != "AWAITING_CONFIRMATION":
-            reply = "There’s nothing to submit yet. Send me the claim you want checked first."
+            reply = copy.t("nothing_to_submit_first", language)
         elif code is None:
-            reply = "Tap *Submit claim* below to start, or reply *YES*. Nothing has started yet."
-            reply_buttons = [
-                (f"SUBMIT {conversation.confirmation_token}", "Submit claim"),
-                (f"EDIT {conversation.confirmation_token}", "Edit claim"),
-                (f"CANCEL {conversation.confirmation_token}", "Cancel"),
-            ]
+            reply = copy.t("tap_submit", language)
+            reply_buttons = copy.preview_buttons(conversation.confirmation_token, language)
         else:
             reply, saved = await drafts._confirm_conversation_draft(
                 session,
@@ -341,8 +380,8 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
     elif output.intent == "CONVERSATION":
         # Luna owns the wording for ordinary conversation. Application policy
         # still owns intents, authorization, case creation, and all side effects.
-        reply = output.reply.strip() or "I’m here. What would you like to talk about?"
-        reply = _guard(reply, command, settings)
+        reply = output.reply.strip() or copy.t("conversation_empty", language)
+        reply = _guard(reply, command, settings, language=language)
     elif output.intent == "FACTUAL_ANSWER_REQUEST":
         answer = factual_run.output.answer if factual_run else ""
         citations = factual_run.citations if factual_run else ()
@@ -352,20 +391,22 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
             settings,
             extra_urls=[c.get("url", "") for c in citations],
             allow_verdict_language=True,
+            language=language,
         )
-        reply = case_replies._factual_answer_message(answer, citations)
+        reply = case_replies._factual_answer_message(answer, citations, language)
         if pending and conversation.state == "AWAITING_CONFIRMATION":
-            reply += (
-                "\n\nYour claim preview is still waiting. Reply *YES* to start it, or *CANCEL*."
-            )
+            reply += "\n\n" + copy.t("factual_pending", language)
     elif output.intent == "CASE_LIST_REQUEST":
-        reply = case_replies._case_list_message(session, settings=settings, sender_ref=sender_ref)
+        reply = case_replies._case_list_message(
+            session, settings=settings, sender_ref=sender_ref, language=language
+        )
     elif output.intent == "STATUS_REQUEST":
         reply = case_replies._status_message(
             session,
             settings=settings,
             sender_ref=sender_ref,
             reference=output.reference,
+            language=language,
         )
     elif output.intent == "RESULT_REQUEST":
         reply = case_replies._result_message(
@@ -373,13 +414,14 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
             settings=settings,
             sender_ref=sender_ref,
             reference=output.reference,
+            language=language,
         )
     elif output.intent == "CANCEL_DRAFT":
         if pending:
             inbound._clear_conversation_draft(conversation)
-            reply = "Cancelled. Nothing was started. Send another claim whenever you’re ready."
+            reply = copy.t("cancelled", language)
         else:
-            reply = "There’s nothing waiting to cancel, and your existing checks are untouched."
+            reply = copy.t("nothing_to_cancel", language)
     elif output.intent == "INVESTIGATION_REQUEST" and any(
         common._UNRESOLVED_CLAIM_PATTERN.search(claim.text) for claim in output.claims
     ):
@@ -393,18 +435,15 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
         conversation.confirmation_token = None
         conversation.preview_version += 1
         conversation.draft_expires_at = now + timedelta(minutes=30)
-        question = (
-            "To check this I need one more detail: who or what exactly is it about, and when? "
-            "A name, a place or a link is enough."
-        )
+        question = copy.t("need_detail", language)
         conversation.clarification_question = question
         if drafts._clarification_rounds(conversation.draft_text) >= common.MAX_CLARIFICATION_ROUNDS:
             reply, reply_buttons = drafts._offer_check_as_written(
-                conversation, "I still can’t pin down one exact claim from this."
+                conversation, copy.t("still_cant_pin", language)
             )
         else:
             conversation.state = "NEEDS_CLARIFICATION"
-            reply = f"{question} Nothing has started yet."
+            reply = f"{question} {copy.t('clarify_footer', language)}"
     elif output.intent == "INVESTIGATION_REQUEST":
         conversation.draft_text = (
             f"{draft_text}\nClarification: {command}"
@@ -416,10 +455,7 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
             not parsed.hostname or parsed.username or parsed.password
         ):
             inbound._clear_conversation_draft(conversation)
-            reply = (
-                "That link doesn’t look valid. Send a public http or https URL or "
-                "describe the claim in your own words."
-            )
+            reply = copy.t("invalid_link", language)
         else:
             conversation.draft_input_type = (
                 InputType.URL.value if parsed.scheme in {"http", "https"} else InputType.TEXT.value
@@ -428,7 +464,7 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
             conversation.draft_expires_at = now + timedelta(minutes=30)
             if output.clarification_question:
                 output.clarification_question = _guard(
-                    output.clarification_question, command, settings
+                    output.clarification_question, command, settings, language=language
                 )
             conversation.clarification_question = output.clarification_question
             if not output.claims:
@@ -446,17 +482,11 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
                     )
                 elif output.clarification_question:
                     reply = (
-                        f"{output.clarification_question}\n\n"
-                        "Nothing has started yet. Reply with the detail, or *CANCEL*."
+                        f"{output.clarification_question}\n\n{copy.t('clarify_footer', language)}"
                     )
                 else:
                     inbound._clear_conversation_draft(conversation)
-                    reply = (
-                        "I couldn’t find a fact I can check in that. Opinions and predictions "
-                        "can’t be fact-checked. If there’s a specific fact in it, like a number, "
-                        "a date, or who said or did what, send just that part, or paste the "
-                        "exact message you received."
-                    )
+                    reply = copy.t("no_fact", language)
             else:
                 reply, reply_buttons = drafts._prepare_preview(
                     session,
@@ -486,10 +516,27 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
         event=event,
         send_message=send_message,
         user_text=event.text,
-        reply=reply,
+        reply=(
+            _with_election_note(reply, command, language)
+            if output.intent in {"INVESTIGATION_REQUEST", "FACTUAL_ANSWER_REQUEST", "CONVERSATION"}
+            else reply
+        ),
         buttons=reply_buttons,
     )
     return True
+
+
+def _with_election_note(reply: str, text: str, language: str) -> str:
+    """When the person asks about unofficial election tallies, say that only the IEBC
+    declares a final result. Placed before the closing paragraph so the next step stays
+    last. Not election verdict logic: the pipeline decides nothing here."""
+    note = copy.election_note(language)
+    if not reply or note in reply or not understanding.mentions_unofficial_tally(text):
+        return reply
+    paragraphs = reply.split("\n\n")
+    if len(paragraphs) < 2:
+        return f"{note}\n\n{reply}"
+    return "\n\n".join([*paragraphs[:-1], note, paragraphs[-1]])
 
 
 class ConversationService:

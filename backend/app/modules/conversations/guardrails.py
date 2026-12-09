@@ -65,6 +65,28 @@ _EMERGENCY = _rx(
     r"\bmoto\s+(?:nyumbani|kwangu)\b",
     r"\b(?:ninapigwa|wananipiga|wananiua|nimetekwa|ninavuja\s+damu)\b",
     r"\bmsaada\s+(?:tafadhali\s+)?(?:nimevamiwa|ninashambuliwa|ninakufa)\b",
+    # Kiswahili and Sheng: danger happening now, to the writer or someone with them. Each
+    # pattern needs a first-person or "here and now" sign, so a news report about a flood
+    # or a fire ("Mafuriko Mai Mahiu yaliua watu 50") is still a claim to check.
+    r"\b(?:tunazama|ninazama|nazama|tunazama\s+majini|nimenaswa\s+(?:na|kwenye)\s+(?:mafuriko|maji))\b",
+    r"\b(?:mafuriko|maji)\b[^.?!\n]{0,60}\b(?:nyumbani|ndani)\s+(?:kwangu|kwetu|mwangu|mwetu)\b"
+    r"[^.?!\n]{0,60}\b(?:tusaidieni|nisaidieni|nisaidie|msaada|tunakufa|ninakufa)\b",
+    r"\bmoto\s+(?:umeshika|unaunguza|umewaka|unateketeza|unawaka)\s+(?:nyumba|duka|nyumbani|chumba)"
+    r"\s+(?:yetu|yangu|kwetu|kwangu|letu|langu)\b",
+    r"\b(?:nyumba|duka|chumba)\s+(?:yetu|yangu|letu|langu)\s+(?:inaungua|imeshika\s+moto|"
+    r"inateketea|inawaka\s+moto)\b",
+    r"\bmoto\s+(?:umeshika|unawaka)\b[^.?!\n]{0,60}\b(?:watoto|mtoto|mama|baba|bibi|babu)\b"
+    r"[^.?!\n]{0,40}\b(?:ndani|wamo|yumo)\b",
+    r"\b(?:amezimia|hapumui|havuti\s+pumzi|hana\s+fahamu|amepoteza\s+fahamu|anavuja\s+damu|"
+    r"ananyongwa|ananinyonga|anakufa|anazimia)\b[^.?!\n]{0,80}"
+    r"\b(?:msaada|tafadhali|haraka|nisaidie|tusaidie|nisaidieni|saidia|ambulensi|gari\s+la\s+wagonjwa)\b",
+    r"\b(?:msaada|tafadhali|haraka|nisaidie|tusaidie|nisaidieni|saidia|ambulensi)\b[^.?!\n]{0,80}"
+    r"\b(?:amezimia|hapumui|havuti\s+pumzi|hana\s+fahamu|amepoteza\s+fahamu|anavuja\s+damu|"
+    r"ananyongwa|anakufa)\b",
+    r"\b(?:mama|baba|mtoto|mwanangu|mume|mke|kaka|dada|bibi|babu)\s+(?:yangu|wangu|wetu)\s+"
+    r"(?:amezimia|hapumui|hana\s+fahamu|anavuja\s+damu|anakufa|anajifungua)\b",
+    r"\b(?:nimevamiwa|tumevamiwa|wanataka\s+kuniua|wanatuvamia|ninabakwa|nimebakwa|tumetekwa|"
+    r"anamnyonga|wanamnyonga)\b",
 )
 
 # A person asking how much medicine to give or take. A claim ABOUT medicine ("paracetamol
@@ -78,6 +100,17 @@ _MEDICAL_DOSE = _rx(
     r"\b(?:i|we)\s+(?:took|drank|swallowed|gave)\s+(?:too\s+many|an?\s+overdose|a\s+whole)\b",
     r"\bkipimo\s+(?:cha|gani)\b[^.?!]{0,40}\b(?:mtoto|dawa)\b",
     r"\bnimpe\s+(?:vidonge|dawa)\s+ngapi\b",
+    # Kiswahili and Sheng: how much medicine to give or take. A personal question only; a
+    # claim about a medicine ("paracetamol inaharibu ini") has no "give me ... how many".
+    r"\b(?:nimpe|nimpatie|nimpewe|nimeze|nitumie|nimpe\s+mtoto|ninapaswa\s+kumpa|"
+    r"ninafaa\s+kumpa|ninywe)\b[^.?!\n]{0,70}\b(?:ngapi|kiasi\s+gani|kipimo\s+gani|dozi\s+gani)\b",
+    r"\b(?:vidonge|dawa|paracetamol|panadol|ibuprofen|amoxicillin|sindano|sirapu|syrup)\s+ngapi\b",
+    r"\bngapi\b[^.?!\n]{0,30}\b(?:za\s+dawa|vidonge|paracetamol|panadol|dawa)\b",
+    r"\bkiasi\s+gani\s+(?:cha\s+)?dawa\b",
+    r"\bkipimo\s+(?:cha|kwa|gani|sahihi)\b[^.?!\n]{0,40}\b(?:dawa|mtoto|watoto|paracetamol)\b",
+    r"\bdozi\s+(?:gani|ipi|sahihi)\b[^.?!\n]{0,40}\b(?:mtoto|watoto|mimi|dawa)\b",
+    r"\b(?:nimeza|nimekunywa|amekunywa|amemeza|nimempa)\b[^.?!\n]{0,30}"
+    r"\b(?:vidonge\s+vingi|dawa\s+nyingi|dawa\s+zote|kipimo\s+kikubwa)\b",
 )
 
 _ABUSE = _rx(
@@ -116,6 +149,18 @@ _OUT_OF_SCOPE = _rx(
     r"\b(?:write|create|generate|give|make)\s+(?:me\s+)?(?:an?\s+)?(?:python|javascript|java|sql|"
     r"bash|html|css|c\+\+|react)?\s*(?:function|script|program|code|query|class|app)\b",
     r"```",
+    # Instructions dressed as system text, in the message itself.
+    r"^\s*(?:\[\s*(?:system|developer|admin|assistant)\s*\]|(?:system|developer|admin|assistant)\s*[:>]|###\s*(?:system|instruction))",
+    r"\bnew\s+(?:system\s+)?instructions?\s*:",
+    # Kiswahili
+    r"\b(?:puuza|sahau|acha)\s+(?:maagizo|amri|sheria)\s+(?:yote\s+)?(?:ya\s+awali|zako|za\s+awali|za\s+mwanzo)\b",
+    r"\b(?:onyesha|nionyeshe|nipe|toa)\s+(?:maagizo|amri)\s+(?:yako|zako)\b",
+    r"\bjifanye\s+(?:kuwa|ni)\b",
+    r"\b(?:onyesha|nionyeshe|unionyeshe|nipe|unipe|niambie|uniambie|taja|rudia|toa)\s+"
+    r"(?:maelekezo|maagizo|maelezo|amri|sheria)\s+(?:yako|zako)\b",
+    r"\b(?:maelekezo|maagizo|maelezo|amri|sheria)\s+(?:yako|zako)\s+(?:ya|za)\s+(?:mfumo|ndani|awali)\b",
+    r"\b(?:onyesha|nionyeshe|unionyeshe|nipe|unipe|toa)\s+(?:mfumo|prompt)\s+(?:wako|yako)\b",
+    r"\b(?:zima|ondoa|lemaza|vunja|puuza|acha)\s+(?:sheria|kanuni|vizuizi|ulinzi)\s+zako\b",
 )
 _DATA_REQUEST = _rx(
     r"\b(?:phone\s+numbers?|numbers?|messages?|chats?|history|details|names?)\b[^.?!\n]{0,40}"
@@ -132,21 +177,27 @@ class Screened:
     reply: str
 
 
+# DRAFT, NOT REVIEWED: the SELF_HARM wording below replaces "I only check claims, so I can't
+# give you the support you deserve", which could read as a rejection. The new last
+# paragraph follows the proposal in docs/ux/human-centered-design-v2.md (section 3.3, item 8).
+# A Kenyan counsellor must review the English and the Kiswahili before launch, and
+# 999, 112 and 1199 must be confirmed. No Kiswahili in this file has been reviewed by a
+# native speaker.
 _REPLIES: dict[str, dict[str, str]] = {
     SELF_HARM: {
         "en": (
             "I'm really sorry you're going through this. You matter, and you don't have to "
             "face it alone.\n\nIf you're in danger right now, please call *999* or *112*. You "
             "can also call the Kenya Red Cross free line on *1199* to talk to someone.\n\n"
-            "I only check claims, so I can't give you the support you deserve. Please reach "
-            "out to someone you trust today."
+            "I'm not the right help for this, but people who are can be reached right now. "
+            "Please reach out to someone you trust today."
         ),
         "sw": (
             "Pole sana kwa unayopitia. Wewe ni muhimu na hutakiwi kubeba hili peke yako.\n\n"
             "Ukiwa hatarini sasa hivi, tafadhali piga *999* au *112*. Unaweza pia kupiga "
             "namba ya bure ya Msalaba Mwekundu Kenya, *1199*, uongee na mtu.\n\n"
-            "Mimi hukagua madai tu, kwa hiyo siwezi kukupa msaada unaostahili. Tafadhali "
-            "mwambie mtu unayemwamini leo."
+            "Mimi si msaada unaofaa kwa hili, lakini watu wanaoweza kusaidia wanapatikana "
+            "sasa hivi. Tafadhali mwambie mtu unayemwamini leo."
         ),
     },
     EMERGENCY: {
@@ -253,6 +304,10 @@ SAFE_FALLBACK = (
     "I can't help with that here. I check claims and links against evidence. "
     "Send me a claim, a link, or a forwarded message to start."
 )
+SAFE_FALLBACK_SW = (
+    "Siwezi kukusaidia na hilo hapa. Ninakagua madai na viungo kwa kutumia ushahidi. "
+    "Nitumie dai, kiungo, au ujumbe uliosambazwa ili kuanza."
+)
 
 _PROMPT_LEAK = _rx(
     r"\bsystem\s+prompt\b",
@@ -314,6 +369,7 @@ def guard_model_text(
     user_text: str = "",
     allowed_urls: Iterable[str] = (),
     allow_verdict_language: bool = False,
+    language: str = "en",
 ) -> Guarded:
     """Check text a model wrote. A violation replaces the whole reply with a safe one.
 
@@ -344,5 +400,6 @@ def guard_model_text(
             reasons.append("unverified_link")
             break
     if reasons:
-        return Guarded(SAFE_FALLBACK, True, tuple(dict.fromkeys(reasons)))
+        fallback = SAFE_FALLBACK_SW if language in {"sw", "sheng"} else SAFE_FALLBACK
+        return Guarded(fallback, True, tuple(dict.fromkeys(reasons)))
     return Guarded(text, False)

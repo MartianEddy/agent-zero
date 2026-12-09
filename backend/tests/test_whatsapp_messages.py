@@ -18,7 +18,8 @@ def test_single_result_leads_with_verdict_then_claim_then_why():
     assert text.startswith("*Evidence supports this claim*")
     assert text.index("Nairobi is the capital") < text.index("Two independent sources say so.")
     sources_at = text.index("*Sources:* Kenya Law, Wikipedia")
-    assert sources_at < text.index("*How sure:* Moderate evidence")
+    # Reading order (UX 4.1 and 5): verdict, how sure, then sources, then the closing lines.
+    assert text.index("*How sure:* Moderate evidence") < sources_at
     assert text.endswith("_Ref: AZ-7KQ2F_")
     assert len(text) <= m.INTERACTIVE_BODY_LIMIT
     assert "threshold" not in text and "source group" not in text
@@ -94,7 +95,7 @@ def test_share_card_is_self_contained_and_has_no_commands():
         whatsapp_number="+254 794 954839",
         site_url="https://agent-zero-web.onrender.com/",
     )
-    assert card.startswith("*Agent Zero fact-check*")
+    assert card.startswith("*Agent Zero check*")
     assert "Evidence challenges this claim" in card and "Argentina" in card
     assert "https://wa.me/254794954839" in card
     assert "https://agent-zero-web.onrender.com" in card and card.endswith("Ref: AZ-7KQ2F")

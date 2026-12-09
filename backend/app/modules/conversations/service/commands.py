@@ -43,6 +43,7 @@ _LOGIN_WORDS = {"login", "log in", "sign in", "signin", "ingia"}
 
 async def _send_login_code(turn: Turn) -> None:
     """Send a one-time web login code. The code is never saved in the conversation."""
+    language = common.language_of(turn.conversation)
     session = turn.session
     settings = turn.settings
     try:
@@ -55,7 +56,9 @@ async def _send_login_code(turn: Turn) -> None:
         account = accounts.get_or_create_account(session, refs=refs)
         issued = accounts.issue_chat_code(session, settings, account=account, ref=ref)
         reply = copy.login_code_message(
-            accounts.format_chat_code(issued.code), int(settings.login_code_ttl_seconds) // 60
+            accounts.format_chat_code(issued.code),
+            int(settings.login_code_ttl_seconds) // 60,
+            language,
         )
     except accounts.TooManyCodes:
         session.rollback()
@@ -65,7 +68,7 @@ async def _send_login_code(turn: Turn) -> None:
             event=turn.event,
             send_message=turn.send_message,
             user_text=turn.command,
-            reply=copy.LOGIN_TOO_MANY_CODES,
+            reply=copy.login_too_many_codes(language),
         )
         return
     except (accounts.AccountsUnavailable, accounts.LoginRefused):
@@ -76,7 +79,7 @@ async def _send_login_code(turn: Turn) -> None:
             event=turn.event,
             send_message=turn.send_message,
             user_text=turn.command,
-            reply=copy.LOGIN_UNAVAILABLE,
+            reply=copy.login_unavailable(language),
         )
         return
     # Save a note instead of the code, so the code does not sit in the conversation row.
@@ -105,12 +108,14 @@ async def handle_command(turn: Turn) -> bool:
     pending = turn.pending
     command = turn.command
     folded = turn.folded
+    language = common.language_of(conversation)
 
     if copy.is_question_about_agent_zero(command):
         site = getattr(settings, "public_site_url", None)
         reply = copy.about_agent_zero(
             getattr(settings, "agent_zero_builder", "Sinaps Technology"),
             str(site) if site else None,
+            language,
         )
         await inbound._send_saved_reply(
             session,
@@ -133,7 +138,7 @@ async def handle_command(turn: Turn) -> bool:
             "confirm",
             "yes",
         }
-        and common._QUICK_ANSWER_MARKER not in drafts._last_exchange(conversation)[1]
+        and not common.is_quick_answer(drafts._last_exchange(conversation)[1])
     ):
         await inbound._send_saved_reply(
             session,
@@ -141,17 +146,14 @@ async def handle_command(turn: Turn) -> bool:
             event=event,
             send_message=send_message,
             user_text=command,
-            reply=(
-                "There’s nothing to submit yet. Tell me the claim you want checked and I’ll "
-                "show you what I understood first. Nothing has started."
-            ),
+            reply=copy.t("nothing_to_submit", language),
         )
         return True
     if folded in _LOGIN_WORDS and getattr(settings, "accounts_enabled", False):
         await _send_login_code(turn)
         return True
     if folded == "help":
-        reply = copy.help_message()
+        reply = copy.help_message(language)
         await inbound._send_saved_reply(
             session,
             conversation=conversation,
@@ -175,10 +177,7 @@ async def handle_command(turn: Turn) -> bool:
             )
         else:
             preference.notifications_disabled = True
-        reply = (
-            "*Automatic result messages are off.* Your checks will still run. "
-            "Reply *ALERTS ON* to turn them back on, or *HISTORY* to see your checks."
-        )
+        reply = copy.t("stop_done", language)
         await inbound._send_saved_reply(
             session,
             conversation=conversation,
@@ -195,15 +194,9 @@ async def handle_command(turn: Turn) -> bool:
         if preference is not None:
             session.delete(preference)
         if getattr(settings, "whatsapp_support_url", None):
-            reply = (
-                "*Automatic result messages are on.* I’ll send each result here when it’s "
-                "ready, as long as you’ve messaged me in the last 24 hours. Reply *STOP* any time."
-            )
+            reply = copy.t("alerts_on", language)
         else:
-            reply = (
-                "I’ve saved your choice, but automatic result messages aren’t available yet. "
-                "Reply *RESULT* any time to see your latest result."
-            )
+            reply = copy.t("alerts_on_unavailable", language)
         await inbound._send_saved_reply(
             session,
             conversation=conversation,
@@ -216,13 +209,14 @@ async def handle_command(turn: Turn) -> bool:
     if folded == "retry" or folded == "try again" or folded.startswith("retry "):
         reference = command[5:].strip() if folded.startswith("retry ") else None
         if reference and parse_reference(reference) is None:
-            reply = "To retry, reply *RETRY* or *RETRY* followed by the reference."
+            reply = copy.t("retry_usage", language)
         else:
             reply = case_replies._retry_message(
                 session,
                 settings=settings,
                 sender_ref=sender_ref,
                 reference=parse_reference(reference),
+                language=language,
             )
         await inbound._send_saved_reply(
             session,
@@ -237,7 +231,7 @@ async def handle_command(turn: Turn) -> bool:
         reference = re.sub(r"^results?\s*", "", command, flags=re.IGNORECASE).strip() or None
         buttons = None
         if reference and parse_reference(reference) is None:
-            reply = "To see a result, reply *RESULT* or *RESULT* followed by the reference."
+            reply = copy.t("result_usage", language)
         else:
             reply = case_replies._result_message(
                 session,
@@ -245,12 +239,14 @@ async def handle_command(turn: Turn) -> bool:
                 sender_ref=sender_ref,
                 reference=parse_reference(reference),
                 conversation_id=conversation.id,
+                language=language,
             )
             buttons = case_replies._result_buttons(
                 session,
                 settings=settings,
                 sender_ref=sender_ref,
                 reference=parse_reference(reference),
+                language=language,
             )
             if buttons and len(reply) > copy.INTERACTIVE_BODY_LIMIT:
                 buttons = None
@@ -275,6 +271,7 @@ async def handle_command(turn: Turn) -> bool:
                 settings=settings,
                 sender_ref=sender_ref,
                 reference=parse_reference(reference) if reference else None,
+                language=language,
             )
             await inbound._send_saved_reply(
                 session,
@@ -294,19 +291,20 @@ async def handle_command(turn: Turn) -> bool:
             event=event,
             send_message=send_message,
             user_text=command,
-            reply=copy.new_check_prompt(),
+            reply=copy.new_check_prompt(language),
         )
         return True
     if folded == "status" or folded.startswith("status "):
         reference = command[6:].strip() or None
         if reference and parse_reference(reference) is None:
-            reply = "To check progress, reply *STATUS* or *STATUS* followed by the reference."
+            reply = copy.t("status_usage", language)
         else:
             reply = case_replies._status_message(
                 session,
                 settings=settings,
                 sender_ref=sender_ref,
                 reference=parse_reference(reference),
+                language=language,
             )
         await inbound._send_saved_reply(
             session,
@@ -350,10 +348,10 @@ async def handle_command(turn: Turn) -> bool:
             else:
                 page = 0
         reply = (
-            "Reply *HISTORY* for your latest checks, or *HISTORY 2* for older ones."
+            copy.t("history_usage", language)
             if page == 0
             else case_replies._case_list_message(
-                session, settings=settings, sender_ref=sender_ref, page=page
+                session, settings=settings, sender_ref=sender_ref, page=page, language=language
             )
         )
         await inbound._send_saved_reply(
@@ -379,13 +377,11 @@ async def handle_command(turn: Turn) -> bool:
             event=event,
             send_message=send_message,
             user_text=command,
-            reply=(
-                "That button is from an older preview, so I ignored it. Nothing has started. "
-                "Use the latest preview, or reply *YES* to start it."
+            reply=copy.t(
+                "stale_submit_pending"
                 if pending and conversation.state == "AWAITING_CONFIRMATION"
-                else "That button is from an older preview, or one you already used, so I "
-                "ignored it. If you submitted that claim, reply *STATUS* to see how it's "
-                "going. Otherwise, send the claim again and I'll prepare a fresh preview."
+                else "stale_submit_idle",
+                language,
             ),
         )
         return True
@@ -403,10 +399,7 @@ async def handle_command(turn: Turn) -> bool:
                 event=event,
                 send_message=send_message,
                 user_text=command,
-                reply=(
-                    "That button is from an older preview, so I ignored it. "
-                    "Use the latest preview, or reply *CANCEL* to start over."
-                ),
+                reply=copy.t("stale_cancel", language),
             )
             return True
         inbound._clear_conversation_draft(conversation)
@@ -416,15 +409,15 @@ async def handle_command(turn: Turn) -> bool:
             event=event,
             send_message=send_message,
             user_text=command,
-            reply="Cancelled. Nothing was started. Send another claim whenever you’re ready.",
+            reply=copy.t("cancelled", language),
         )
         return True
     if folded == "cancel":
         if pending:
             inbound._clear_conversation_draft(conversation)
-            reply = "Cancelled. Nothing was started. Send another claim whenever you’re ready."
+            reply = copy.t("cancelled", language)
         else:
-            reply = "There’s nothing waiting to cancel, and your existing checks are untouched."
+            reply = copy.t("nothing_to_cancel", language)
         await inbound._send_saved_reply(
             session,
             conversation=conversation,
@@ -446,10 +439,7 @@ async def handle_command(turn: Turn) -> bool:
             event=event,
             send_message=send_message,
             user_text=command,
-            reply=(
-                "That button is from an older preview, so I ignored it. "
-                "Use the latest preview, or reply *EDIT* followed by your correction."
-            ),
+            reply=copy.t("stale_edit", language),
         )
         return True
     if (
@@ -470,21 +460,17 @@ async def handle_command(turn: Turn) -> bool:
             event=event,
             send_message=send_message,
             user_text=command,
-            reply=(
-                "Send the corrected claim in your next message and I’ll show you a new "
-                "preview before anything starts. Reply *CANCEL* to stop."
-            ),
+            reply=copy.t("edit_prompt", language),
         )
         return True
     if pending and conversation.state == "AWAITING_CONFIRMATION":
         folded_prefix = folded.split(maxsplit=1)[0] if folded else ""
         typed_code = drafts._typed_confirmation_code(conversation, event, command)
-        if folded_prefix in {"submit", "confirm"} or typed_code is not None:
+        short = len(folded.split()) <= 3 or drafts._preview_code_in(command) is not None
+        if (folded_prefix in {"submit", "confirm"} and short) or typed_code is not None:
             code = drafts._preview_code_in(command) or typed_code
             if code is None:
-                reply = (
-                    "Tap *Submit claim* below to start, or reply *YES*. Nothing has started yet."
-                )
+                reply = copy.t("tap_submit", language)
                 await inbound._send_saved_reply(
                     session,
                     conversation=conversation,
@@ -492,11 +478,7 @@ async def handle_command(turn: Turn) -> bool:
                     send_message=send_message,
                     user_text=command,
                     reply=reply,
-                    buttons=[
-                        (f"SUBMIT {conversation.confirmation_token}", "Submit claim"),
-                        (f"EDIT {conversation.confirmation_token}", "Edit claim"),
-                        (f"CANCEL {conversation.confirmation_token}", "Cancel"),
-                    ],
+                    buttons=copy.preview_buttons(conversation.confirmation_token, language),
                 )
                 return True
             reply, saved = await drafts._confirm_conversation_draft(

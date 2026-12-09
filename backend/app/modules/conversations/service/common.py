@@ -46,7 +46,16 @@ _CLARIFICATION_MARKER = "\nClarification: "
 MAX_CLARIFICATION_ROUNDS = 1
 
 
-_CHECK_AS_IS = frozenset({"check as is", "check as written", "check it as is", "check my words"})
+_CHECK_AS_IS = frozenset(
+    {
+        "check as is",
+        "check as written",
+        "check it as is",
+        "check my words",
+        "kagua kama ilivyo",
+        "kagua kama nilivyoandika",
+    }
+)
 
 
 _RUN_FULL_CHECK = frozenset(
@@ -64,11 +73,74 @@ _RUN_FULL_CHECK = frozenset(
         "ndiyo",
         "ndio",
         "chunguza",
+        "kagua",
+        "kagua hii",
+        "kagua kikamilifu",
     }
 )
 
 
 _QUICK_ANSWER_MARKER = "(not a full investigation)"
+_QUICK_ANSWER_MARKER_SW = "(si ukaguzi kamili)"
+
+
+def is_quick_answer(reply: str) -> bool:
+    """Whether a reply was a quick answer (English or Kiswahili), not a full check."""
+    return _QUICK_ANSWER_MARKER in reply or _QUICK_ANSWER_MARKER_SW in reply
+
+
+# The reply language is kept in the conversation context as one entry that is never shown
+# to the model or counted as a turn, so a result sent later (by the worker) uses the same
+# language the person last wrote in. It resets with the context after 24 hours.
+_META_ROLE = "meta"
+
+
+def visible_turns(conversation) -> list[dict]:
+    """The real user and assistant turns, without the language entry."""
+    turns = getattr(conversation, "context_json", None) or []
+    return [t for t in turns if isinstance(t, dict) and t.get("role") != _META_ROLE]
+
+
+def language_of(conversation) -> str:
+    """The saved reply language for this conversation: "en" or "sw" (default "en")."""
+    for item in getattr(conversation, "context_json", None) or []:
+        if isinstance(item, dict) and item.get("role") == _META_ROLE:
+            return "sw" if item.get("language") == "sw" else "en"
+    return "en"
+
+
+def set_language(conversation, language: str) -> None:
+    language = copy.lang_of(language)
+    if language_of(conversation) == language and any(
+        isinstance(t, dict) and t.get("role") == _META_ROLE
+        for t in getattr(conversation, "context_json", None) or []
+    ):
+        return
+    conversation.context_json = [
+        *visible_turns(conversation),
+        {"role": _META_ROLE, "language": language},
+    ]
+
+
+def language_for_sender(session: Session, sender_ref: str) -> str:
+    """The saved language for a sender's conversation, for replies sent outside a turn."""
+    from sqlalchemy import select
+
+    from app.modules.conversations.models import WhatsAppConversation
+
+    # session.execute (not session.scalar): a test that scripts session.scalar results keeps
+    # its call order, and this lookup is read-only either way.
+    conversation = (
+        session.execute(
+            select(WhatsAppConversation).where(
+                WhatsAppConversation.owner_id == owner_for(session, sender_ref),
+                WhatsAppConversation.sender_ref == sender_ref,
+            )
+        )
+        .scalars()
+        .first()
+    )
+    return language_of(conversation) if conversation is not None else "en"
 
 
 class ConversationTurnInProgress(RuntimeError):

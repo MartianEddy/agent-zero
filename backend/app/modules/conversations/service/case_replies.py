@@ -87,7 +87,9 @@ def _clean_url(url: str) -> str:
     return urlunsplit((parts.scheme, parts.netloc, parts.path, query, ""))
 
 
-def _factual_answer_message(answer: str, citations: tuple[dict[str, str], ...]) -> str:
+def _factual_answer_message(
+    answer: str, citations: tuple[dict[str, str], ...], language: str = "en"
+) -> str:
     clean_citations: list[tuple[str, str]] = []
     seen: set[str] = set()
     for citation in citations:
@@ -116,13 +118,10 @@ def _factual_answer_message(answer: str, citations: tuple[dict[str, str], ...]) 
     # Sources are listed separately, so drop inline markdown links the model may add.
     text = _INLINE_LINK.sub("", " ".join(answer.split())).strip()[:1400]
     if not text or not clean_citations:
-        return (
-            "I couldn’t find a source for a reliable quick answer, so I won’t guess. "
-            "Reply *CHECK* and I’ll run a full check instead."
-        )
-    header = "Quick answer from a fresh web search (not a full investigation):\n\n"
-    source_header = "\n\nSources:\n"
-    footer = "\n\nReply *CHECK* for a full check that compares sources."
+        return copy.t("quick_no_source", language)
+    header = copy.t("quick_header", language)
+    source_header = copy.t("quick_sources", language)
+    footer = copy.t("quick_footer", language)
     source_lines: list[str] = []
     for title, url in clean_citations:
         line = f"• {title}: {url}"
@@ -130,10 +129,7 @@ def _factual_answer_message(answer: str, citations: tuple[dict[str, str], ...]) 
         if len(candidate) <= 3900:
             source_lines.append(line)
     if not source_lines:
-        return (
-            "I couldn’t fit a source into a reliable quick answer, so I won’t guess. "
-            "Reply *CHECK* and I’ll run a full check instead."
-        )
+        return copy.t("quick_no_fit", language)
     return header + text + source_header + "\n".join(source_lines) + footer
 
 
@@ -163,23 +159,14 @@ def _retry_available(session: Session, investigation: Investigation) -> bool:
     )
 
 
-def _model_unavailable_reply(error: Exception) -> str:
+def _model_unavailable_reply(error: Exception, language: str = "en") -> str:
     if isinstance(error, ModelCallBudgetExceeded):
+        reset_label = None
         if error.reset_at is not None:
             local_reset = error.reset_at.astimezone(ZoneInfo("Africa/Nairobi"))
             reset_label = local_reset.strftime("%-I:%M %p EAT on %a, %b %-d")
-            return (
-                "I’ve hit my chat limit for now. I’ll be back at "
-                f"{reset_label}. I got your message, but nothing was started."
-            )
-        return (
-            "I’ve hit my chat limit for now. I got your message, but nothing was started. "
-            "Please try again later."
-        )
-    return (
-        "Sorry, I’m having trouble right now and couldn’t answer. Nothing was started. "
-        "Please try again in a few minutes."
-    )
+        return copy.chat_limit_message(reset_label, language)
+    return copy.trouble_message(language)
 
 
 def _find_case(
@@ -240,7 +227,11 @@ def _result_message(
     sender_ref: str,
     reference: str | None,
     conversation_id: UUID | None = None,
+    language: str | None = None,
 ) -> str:
+    # The worker sends results with no turn in progress: use the language saved for this
+    # person's conversation so a result arrives in the language they wrote in.
+    language = language or common.language_for_sender(session, sender_ref)
     investigation = _find_case(
         session,
         settings=settings,
@@ -249,7 +240,7 @@ def _result_message(
         conversation_id=conversation_id,
     )
     if investigation is None:
-        return copy.no_check_found()
+        return copy.no_check_found(language)
 
     brief = session.scalar(
         select(VerificationBrief).where(VerificationBrief.investigation_id == investigation.id)
@@ -272,15 +263,12 @@ def _result_message(
                 investigation.status.value,
                 investigation.reference,
                 queued_retry=False,
+                language=language,
             )
         if investigation.status == InvestigationStatus.CANCELLED:
-            return copy.fit("*This check was cancelled.*", investigation.reference)
+            return copy.fit(copy.t("cancelled_case", language), investigation.reference, language)
         if investigation.status == InvestigationStatus.COMPLETE:
-            return copy.fit(
-                "*This check finished without a saved summary.* No conclusion is "
-                "available. Please try again or contact support.",
-                investigation.reference,
-            )
+            return copy.fit(copy.t("no_summary", language), investigation.reference, language)
         claims = list(
             session.scalars(
                 select(Claim)
@@ -292,23 +280,19 @@ def _result_message(
         category = job.error_code if job is not None else None
         retrieved = _retrieved_sources(session, investigation_id=investigation.id)
         if _retry_available(session, investigation):
-            retry_line = (
-                "To try again without resending the claim, reply "
-                f"*RETRY {investigation.reference}*."
-            )
+            retry_line = copy.t("retry_line", language, ref=investigation.reference)
         else:
-            retry_line = (
-                "A retry isn’t available right now. Keep the reference below if you "
-                "contact support."
-            )
+            retry_line = copy.t("retry_unavailable_line", language)
         return copy.fit(
             copy.failed_without_summary(
                 claims=[claim.text for claim in claims],
-                reason=copy.failure_reason(category),
+                reason=copy.failure_reason(category, language),
                 sources=_source_bullets(retrieved),
                 retry_line=retry_line,
+                language=language,
             ),
             investigation.reference,
+            language,
         )
 
     findings = list(
@@ -331,9 +315,11 @@ def _result_message(
             .where(ProcessingJob.investigation_id == investigation.id)
             .order_by(ProcessingJob.created_at.desc())
         )
-        stopped_reason = copy.failure_reason(latest_job.error_code if latest_job else None)
+        stopped_reason = copy.failure_reason(
+            latest_job.error_code if latest_job else None, language
+        )
         if _retry_available(session, investigation):
-            retry_hint = f"Reply *RETRY {investigation.reference}* to try again."
+            retry_hint = copy.t("retry_hint", language, ref=investigation.reference)
     claims_by_id = {
         claim.id: claim.text
         for claim in session.scalars(
@@ -359,6 +345,23 @@ def _result_message(
         stopped_reason=stopped_reason,
         retry_hint=retry_hint,
         related=_related_pairs(settings, investigation) if not stopped_early else None,
+        language=language,
+        unopened_sources=_unopened_sources(session, investigation.id),
+        search_limited=bool(brief.limitations),
+    )
+
+
+def _unopened_sources(session: Session, investigation_id: UUID) -> int:
+    """How many sources were found but could not be opened (a limit on what was checked)."""
+    return len(
+        list(
+            session.scalars(
+                select(Source.id).where(
+                    Source.investigation_id == investigation_id,
+                    Source.retrieval_status == "FAILED",
+                )
+            )
+        )
     )
 
 
@@ -456,23 +459,39 @@ def _completed_case(
     return (investigation, findings) if findings else None
 
 
-def _sources_message(session: Session, *, settings, sender_ref: str, reference: str | None) -> str:
+def _sources_message(
+    session: Session,
+    *,
+    settings,
+    sender_ref: str,
+    reference: str | None,
+    language: str | None = None,
+) -> str:
+    language = language or common.language_for_sender(session, sender_ref)
     case = _completed_case(session, settings=settings, sender_ref=sender_ref, reference=reference)
     if case is None:
-        return copy.no_result_yet()
+        return copy.no_result_yet(language)
     investigation, findings = case
     entries = []
     for name, source, passage in _decisive_sources(session, findings, limit=5):
         pairs = _source_pairs([source])
         if pairs:
             entries.append((name, pairs[0][1], passage))
-    return copy.sources_message(entries, reference=investigation.reference)
+    return copy.sources_message(entries, reference=investigation.reference, language=language)
 
 
-def _share_message(session: Session, *, settings, sender_ref: str, reference: str | None) -> str:
+def _share_message(
+    session: Session,
+    *,
+    settings,
+    sender_ref: str,
+    reference: str | None,
+    language: str | None = None,
+) -> str:
+    language = language or common.language_for_sender(session, sender_ref)
     case = _completed_case(session, settings=settings, sender_ref=sender_ref, reference=reference)
     if case is None:
-        return copy.no_result_yet()
+        return copy.no_result_yet(language)
     investigation, findings = case
     claims = {
         claim.id: claim.text
@@ -481,25 +500,52 @@ def _share_message(session: Session, *, settings, sender_ref: str, reference: st
         )
     }
     return copy.share_card(
-        [(claims.get(item.claim_id, ""), item.status, _plain_why(item)) for item in findings],
+        [
+            (
+                claims.get(item.claim_id, ""),
+                item.status,
+                _plain_why(item),
+                _outcome_of(item),
+            )
+            for item in findings
+        ],
         source_names=[name for name, _source, _passage in _decisive_sources(session, findings)],
         reference=investigation.reference,
         whatsapp_number=getattr(settings, "whatsapp_public_number", None),
         site_url=(
             str(settings.public_site_url) if getattr(settings, "public_site_url", None) else None
         ),
+        language=language,
+        checked_at=getattr(investigation, "updated_at", None) or getattr(
+            investigation, "created_at", None
+        ),
     )
 
 
+def _outcome_of(finding: Finding) -> dict | None:
+    detail = getattr(finding, "confidence_detail", None)
+    outcome = detail.get("outcome") if isinstance(detail, dict) else None
+    return outcome if isinstance(outcome, dict) else None
+
+
 def _result_buttons(
-    session: Session, *, settings, sender_ref: str, reference: str | None
+    session: Session,
+    *,
+    settings,
+    sender_ref: str,
+    reference: str | None,
+    language: str | None = None,
 ) -> list[tuple[str, str]] | None:
     """Sources, Share and Check another, for a result with saved findings."""
     case = _completed_case(session, settings=settings, sender_ref=sender_ref, reference=reference)
     if case is None:
         return None
     has_sources = bool(_decisive_sources(session, case[1], limit=1))
-    return copy.result_buttons(case[0].reference, has_sources=has_sources)
+    return copy.result_buttons(
+        case[0].reference,
+        has_sources=has_sources,
+        language=language or common.language_for_sender(session, sender_ref),
+    )
 
 
 def _retry_message(
@@ -508,10 +554,12 @@ def _retry_message(
     settings,
     sender_ref: str,
     reference: str | None,
+    language: str | None = None,
 ) -> str:
+    language = language or common.language_for_sender(session, sender_ref)
     reference = reference.upper() if reference else None
     if reference is None:
-        return "To avoid retrying the wrong check, send RETRY followed by its case reference."
+        return copy.t("retry_no_ref", language)
     statement = (
         select(Investigation)
         .join(Submission, Submission.investigation_id == Investigation.id)
@@ -525,19 +573,19 @@ def _retry_message(
     statement = statement.where(Investigation.reference == reference)
     investigation = session.scalar(statement.with_for_update())
     if investigation is None:
-        return copy.no_check_found()
+        return copy.no_check_found(language)
 
     latest_job = session.scalar(
         select(ProcessingJob)
         .where(ProcessingJob.investigation_id == investigation.id)
         .order_by(ProcessingJob.created_at.desc())
     )
-    if latest_job is not None and not is_retryable_failure_code(latest_job.error_code):
+    if latest_job is not None and latest_job.status in {"QUEUED", "RUNNING"}:
         return copy.fit(
-            "This kind of problem can’t be fixed by trying again. "
-            "Send the claim again as a new check, or contact support.",
-            investigation.reference,
+            copy.t("retry_already_running", language), investigation.reference, language
         )
+    if latest_job is not None and not is_retryable_failure_code(latest_job.error_code):
+        return copy.fit(copy.t("retry_not_fixable", language), investigation.reference, language)
 
     try:
         ports.queue_investigation_retry(
@@ -547,24 +595,15 @@ def _retry_message(
             max_model_calls=settings.max_model_calls_per_investigation,
         )
     except InvestigationRetryUnavailable as exc:
-        messages = {
-            "not_retryable": (
-                "This check can’t be retried from here. Please send the claim again as a "
-                "new check, or contact support."
-            ),
-            "job_missing": ("I couldn’t find a saved run to retry. Please send the claim again."),
-            "already_running": ("A retry is already on its way. No need to send it again."),
-            "budget_exhausted": (
-                "This check has used up its allowance, so it can’t be retried right now."
-            ),
+        keys = {
+            "not_retryable": "retry_not_retryable",
+            "job_missing": "retry_job_missing",
+            "already_running": "retry_already_running",
+            "budget_exhausted": "retry_budget",
         }
-        return copy.fit(messages[exc.reason], investigation.reference)
+        return copy.fit(copy.t(keys[exc.reason], language), investigation.reference, language)
 
-    return copy.fit(
-        "*I’m trying again with your saved claim.* No need to resend it.\n"
-        "Reply *STATUS* to see how it’s going.",
-        investigation.reference,
-    )
+    return copy.fit(copy.t("retry_started", language), investigation.reference, language)
 
 
 def _latest_case(session: Session, *, settings, sender_ref: str) -> Investigation | None:
@@ -582,7 +621,15 @@ def _latest_case(session: Session, *, settings, sender_ref: str) -> Investigatio
     )
 
 
-def _status_message(session: Session, *, settings, sender_ref: str, reference: str | None) -> str:
+def _status_message(
+    session: Session,
+    *,
+    settings,
+    sender_ref: str,
+    reference: str | None,
+    language: str | None = None,
+) -> str:
+    language = language or common.language_for_sender(session, sender_ref)
     reference = reference.upper() if reference else None
     investigation = _latest_case(session, settings=settings, sender_ref=sender_ref)
     if reference:
@@ -598,7 +645,7 @@ def _status_message(session: Session, *, settings, sender_ref: str, reference: s
             )
         )
     if investigation is None:
-        return copy.no_check_found()
+        return copy.no_check_found(language)
     latest_job = session.scalar(
         select(ProcessingJob)
         .where(ProcessingJob.investigation_id == investigation.id)
@@ -607,9 +654,9 @@ def _status_message(session: Session, *, settings, sender_ref: str, reference: s
     retry_hint = None
     if investigation.status in {InvestigationStatus.NEEDS_REVIEW, InvestigationStatus.FAILED}:
         if _retry_available(session, investigation):
-            retry_hint = f"Reply *RETRY {investigation.reference}* to try again."
+            retry_hint = copy.t("retry_hint", language, ref=investigation.reference)
         else:
-            retry_hint = "A retry isn’t available right now."
+            retry_hint = copy.t("retry_unavailable_hint", language)
     return copy.status_message(
         getattr(investigation, "current_stage", None),
         investigation.status.value,
@@ -618,10 +665,19 @@ def _status_message(session: Session, *, settings, sender_ref: str, reference: s
         and latest_job.status == "QUEUED"
         and investigation.status in {InvestigationStatus.NEEDS_REVIEW, InvestigationStatus.FAILED},
         retry_hint=retry_hint,
+        language=language,
     )
 
 
-def _case_list_message(session: Session, *, settings, sender_ref: str, page: int = 1) -> str:
+def _case_list_message(
+    session: Session,
+    *,
+    settings,
+    sender_ref: str,
+    page: int = 1,
+    language: str | None = None,
+) -> str:
+    language = language or common.language_for_sender(session, sender_ref)
     cases = list(
         session.scalars(
             select(Investigation)
@@ -639,8 +695,8 @@ def _case_list_message(session: Session, *, settings, sender_ref: str, page: int
     )
     if not cases:
         if page > 1:
-            return "There are no older checks. Reply *HISTORY* to see your newest ones."
-        return "You haven’t asked me to check anything yet. Send me a claim or a link to start."
+            return copy.t("no_older", language)
+        return copy.t("no_checks_yet", language)
     rows = []
     for case in cases:
         claim = session.scalar(
@@ -649,5 +705,7 @@ def _case_list_message(session: Session, *, settings, sender_ref: str, page: int
             .order_by(Claim.created_at)
             .limit(1)
         )
-        rows.append((case.reference, copy.case_status_label(case.status.value), claim or ""))
-    return copy.history_message(rows, page=page)
+        rows.append(
+            (case.reference, copy.case_status_label(case.status.value, language), claim or "")
+        )
+    return copy.history_message(rows, page=page, language=language)

@@ -58,7 +58,12 @@ def _typed_confirmation_code(conversation, event, command: str) -> str | None:
 
 def _looks_like_confirmation(text: str) -> bool:
     normalized = " ".join(text.casefold().strip().split())
+    if "?" in normalized or len(normalized.split()) > 6:
+        # "Yes the bill was withdrawn, is that true?" is a new claim, not an approval.
+        return False
     return normalized in {
+        "ndiyo",
+        "ndio",
         "submit",
         "submit claim",
         "start",
@@ -83,6 +88,7 @@ async def _confirm_conversation_draft(
     confirmation_code: str | None,
 ) -> tuple[str, bool]:
     now = datetime.now(UTC)
+    language = common.language_of(conversation)
     draft_expiry = conversation.draft_expires_at
     if draft_expiry is not None and draft_expiry.tzinfo is None:
         draft_expiry = draft_expiry.replace(tzinfo=UTC)
@@ -93,10 +99,7 @@ async def _confirm_conversation_draft(
         or draft_expiry <= now
     ):
         inbound._clear_conversation_draft(conversation)
-        return (
-            "That preview has expired. Send the claim again and I’ll prepare a fresh one.",
-            False,
-        )
+        return copy.t("preview_expired", language), False
 
     if (
         confirmation_code is None
@@ -105,10 +108,7 @@ async def _confirm_conversation_draft(
             confirmation_code.casefold(), conversation.confirmation_token.casefold()
         )
     ):
-        return (
-            "To start, tap *Submit claim* or reply *YES*. Nothing has started yet.",
-            False,
-        )
+        return copy.t("to_start", language), False
 
     idempotency_key = f"meta-wa-confirm:{conversation.id.hex}:{conversation.preview_version}"
     existing_job = session.scalar(
@@ -118,9 +118,9 @@ async def _confirm_conversation_draft(
         existing = session.get(Investigation, existing_job.investigation_id)
         inbound._clear_conversation_draft(conversation)
         reply = (
-            copy.fit("*This check is already underway.*", existing.reference)
+            copy.fit(copy.t("already_underway", language), existing.reference, language)
             if existing is not None
-            else "*This check is already underway.* Reply *STATUS* to see how it’s going."
+            else copy.t("already_underway", language)
         )
         inbound._append_turn(
             conversation,
@@ -274,14 +274,12 @@ async def _confirm_conversation_draft(
     reference = investigation.reference
     inbound._clear_conversation_draft(conversation)
     if notification_preference is not None and notification_preference.notifications_disabled:
-        update_expectation = "Automatic messages are off. Reply *RESULT* when you want to see it."
+        update_expectation = copy.update_expectation("off", language)
     elif not getattr(settings, "whatsapp_support_url", None):
-        update_expectation = "Reply *RESULT* in a few minutes to see it, or *STATUS* for progress."
+        update_expectation = copy.update_expectation("none", language)
     else:
-        update_expectation = (
-            "I’ll message you here when it’s ready. If you don’t hear from me, reply *RESULT*."
-        )
-    reply = copy.registered_message(reference, update_expectation)
+        update_expectation = copy.update_expectation("on", language)
+    reply = copy.registered_message(reference, update_expectation, language)
     inbound._append_turn(
         conversation,
         user_text=user_text,
@@ -333,7 +331,7 @@ def _clarification_rounds(draft_text: str | None) -> int:
 
 
 def _last_exchange(conversation: WhatsAppConversation) -> tuple[str, str]:
-    turns = list(conversation.context_json or [])
+    turns = common.visible_turns(conversation)
     if len(turns) >= 2 and turns[-2].get("role") == "user" and turns[-1].get("role") == "assistant":
         return str(turns[-2].get("content", "")), str(turns[-1].get("content", ""))
     return "", ""
@@ -354,37 +352,29 @@ def _prepare_preview(
     conversation.state = "AWAITING_CONFIRMATION"
     conversation.confirmation_token = secrets.token_hex(4).upper()
     conversation.clarification_question = None
+    language = common.language_of(conversation)
     preference = identity._notification_preference(
         session, settings=settings, sender_ref=sender_ref
     )
     if preference is not None and preference.notifications_disabled:
-        notice = "Automatic messages are off, so reply *RESULT* later to see it."
+        notice = copy.notification_notice("off", language)
     elif getattr(settings, "whatsapp_support_url", None):
-        notice = (
-            "I’ll message you here with the result. Reply *STOP* if you’d rather not "
-            "get automatic messages."
-        )
+        notice = copy.notification_notice("on", language)
     else:
-        notice = "Reply *RESULT* a few minutes after submitting to see it."
-    reply = copy.preview_message([claim["text"] for claim in claims], notification_notice=notice)
-    buttons = [
-        (f"SUBMIT {conversation.confirmation_token}", "Submit claim"),
-        (f"EDIT {conversation.confirmation_token}", "Edit claim"),
-        (f"CANCEL {conversation.confirmation_token}", "Cancel"),
-    ]
-    return reply, buttons
+        notice = copy.notification_notice("none", language)
+    reply = copy.preview_message(
+        [claim["text"] for claim in claims], notification_notice=notice, language=language
+    )
+    return reply, copy.preview_buttons(conversation.confirmation_token, language)
 
 
 def _offer_check_as_written(conversation: WhatsAppConversation, question: str) -> tuple[str, list]:
     conversation.state = "NEEDS_CLARIFICATION"
     conversation.proposed_claims = []
     conversation.confirmation_token = None
-    reply = (
-        f"{question}\n\n"
-        "If it’s easier, tap *Check as written* and I’ll check your message exactly as you "
-        "wrote it. Or reply *CANCEL*. Nothing has started yet."
-    )
-    return reply, [("CHECK AS IS", "Check as written")]
+    language = common.language_of(conversation)
+    reply = f"{question}\n\n{copy.t('check_as_written_offer', language)}"
+    return reply, copy.check_as_written_buttons(language)
 
 
 def _reply_without_model(
@@ -402,6 +392,7 @@ def _reply_without_model(
     The user never sees an error: a waiting preview is offered again, a greeting gets a
     greeting, and anything that reads like a claim or question becomes a claim preview.
     """
+    language = common.language_of(conversation)
     if (
         pending
         and conversation.state == "AWAITING_CONFIRMATION"
@@ -410,21 +401,27 @@ def _reply_without_model(
         token = conversation.confirmation_token
         claims = "\n".join(f"- {item['text']}" for item in conversation.proposed_claims or [])
         return (
-            f"Your claim is ready to check:\n\n{claims}\n\n"
-            "Reply *YES* to start, *EDIT* to change it, or *CANCEL*.",
-            [
-                (f"SUBMIT {token}", "Submit claim"),
-                (f"EDIT {token}", "Edit claim"),
-                (f"CANCEL {token}", "Cancel"),
-            ],
+            copy.t("claim_ready", language, claims=claims),
+            copy.preview_buttons(token, language),
         )
     text = understanding.clean_message(command).text
-    language = understanding.detect_language(text)
     kind = understanding.classify(text)
     if kind == understanding.GREETING:
         return understanding.greeting_reply(language), None
     if kind == understanding.THANKS:
         return understanding.thanks_reply(language), None
+    if understanding.is_request_only(text):
+        previous_user, _ = _last_exchange(conversation)
+        if not previous_user:
+            return copy.t("need_the_claim", language), None
+        text = understanding.clean_message(previous_user).text
+    # With no model to judge, decline what plainly cannot be fact-checked instead of
+    # offering a preview of it: an opinion, a prediction about a distant future, or an open
+    # question. One next step: send a checkable fact.
+    if understanding.looks_like_opinion(text) or understanding.looks_like_prediction(text):
+        return copy.t("fallback_not_checkable", language), None
+    if understanding.is_open_question(text):
+        return copy.t("fallback_open_question", language), None
     claims = understanding.extract_claims(text)
     if claims:
         parsed = urlsplit(text)
@@ -442,8 +439,4 @@ def _reply_without_model(
             claims=[{"text": claim, "claim_type": "CHECKABLE_EVENT"} for claim in claims],
             queries=[],
         )
-    return (
-        "What would you like me to check? Send the claim, a link, or the message you "
-        "received, and I’ll take it from there.",
-        None,
-    )
+    return copy.t("what_to_check", language), None
