@@ -86,16 +86,12 @@ def cluster_quality(cases, edges, truth, thr) -> dict:
     ids = [c["id"] for c in cases]
     cl = clusters(ids, edges, thr)
     sizes = sorted((len(c) for c in cl), reverse=True)
-    pred = set()
-    for c in cl:
-        if len(c) <= 200:  # pairs inside giant clusters are counted too, below
-            pass
-        for a in range(len(c)):
-            for b in range(a + 1, len(c)):
-                pred.add((c[a], c[b]))
-    tp = len(pred & truth)
+    # Count without materialising all pairs: a giant cluster at 10k cases has tens of millions.
+    where = {cid: k for k, c in enumerate(cl) for cid in c}
+    npred = sum(len(c) * (len(c) - 1) // 2 for c in cl)
+    tp = sum(1 for a, b in truth if a in where and where.get(a) == where.get(b))
     return {"threshold": thr, "clusters": len(cl), "largest": sizes[0] if sizes else 0,
-            "pair_precision": round(tp / len(pred), 3) if pred else None,
+            "pair_precision": round(tp / npred, 3) if npred else None,
             "pair_recall": round(tp / len(truth), 3) if truth else None}
 
 
