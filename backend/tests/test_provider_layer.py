@@ -215,3 +215,26 @@ def test_http_errors_from_jina_are_categorised():
     assert reader.category_of(SourceRetrievalError("HTTP 402")) == "quota_exhausted"
     assert reader.category_of(SourceRetrievalError("HTTP 403")) == "authentication_failed"
     assert reader.category_of(SourceRetrievalError("other")) is None
+
+
+def test_when_every_reader_fails_the_most_telling_reason_is_reported():
+    """An 84 MB scanned PDF: local says TOO_LARGE, the hosted readers only say EMPTY. The
+    person should hear "too large", not the last reader's vague answer."""
+    s = SimpleNamespace(source_reader_provider="trafilatura_jina_exa")
+    with (
+        patch(
+            f"{PORTS}.read_public_page_local",
+            side_effect=LocalReaderError("PDF exceeds the size limit", category="TOO_LARGE"),
+        ),
+        patch(
+            f"{PORTS}.read_public_page",
+            side_effect=LocalReaderError("empty", category="EMPTY"),
+        ),
+        patch(
+            f"{PORTS}.read_public_page_exa",
+            side_effect=LocalReaderError("empty", category="EMPTY"),
+        ),
+        pytest.raises(SourceRetrievalError) as caught,
+    ):
+        reader.read_page(s, "https://a.example/big.pdf", 5)
+    assert reader.category_of(caught.value) == "TOO_LARGE"

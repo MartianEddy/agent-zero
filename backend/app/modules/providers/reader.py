@@ -79,6 +79,34 @@ def chain_for(settings: object) -> tuple[str, ...]:
     return _CHAINS.get(getattr(settings, "source_reader_provider", "jina_reader"), ("JINA",))
 
 
+# When every reader fails, report the most telling reason, not simply the last reader's.
+# The local reader fetches the page itself, so "too large" or "blocked" from it is the real
+# cause; a hosted reader's "empty" is usually just its echo of the same problem.
+_REASON_RANK = {
+    "TOO_LARGE": 0,
+    "NOT_FOUND": 1,
+    "BLOCKED": 2,
+    "HTTP_STATUS": 3,
+    "TLS_UNTRUSTED": 4,
+    "NEEDS_JAVASCRIPT": 5,
+    "PDF_UNREADABLE": 6,
+    "UNSUPPORTED_CONTENT": 7,
+    "TIMEOUT": 8,
+}
+
+
+def _rank(exc: Exception) -> int:
+    return _REASON_RANK.get(category_of(exc) or "", 99)
+
+
+def _more_telling(
+    old: SourceRetrievalError | None, new: SourceRetrievalError
+) -> SourceRetrievalError:
+    if old is None:
+        return new
+    return new if _rank(new) < _rank(old) else old
+
+
 def category_of(exc: Exception) -> str | None:
     category = getattr(exc, "category", None)
     if isinstance(category, str):
@@ -123,7 +151,7 @@ def read_page(settings: object, url: str, timeout: float) -> RetrievedPage:
                     if (category or "").lower() in BREAKER_CATEGORIES
                     else "unavailable"
                 )
-            last = exc
+            last = _more_telling(last, exc)
             if category == "TLS_UNTRUSTED":
                 notes.append(f"{name}_TLS_UNTRUSTED")
             continue

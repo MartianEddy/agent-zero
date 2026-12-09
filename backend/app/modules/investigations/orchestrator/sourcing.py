@@ -98,6 +98,19 @@ def _create_source_candidate(
     return source
 
 
+# What the reader chain reported, in words a person can act on.
+_SPECIFIC_FAILURES = {
+    "TOO_LARGE": "DOCUMENT_TOO_LARGE",
+    "EMPTY": "NO_READABLE_TEXT",
+    "PDF_UNREADABLE": "NO_READABLE_TEXT",
+    "NOT_FOUND": "PAGE_NOT_FOUND",
+    "BLOCKED": "ACCESS_BLOCKED",
+    "HTTP_STATUS": "ACCESS_BLOCKED",
+    "TIMEOUT": "SITE_TOO_SLOW",
+    "UNSUPPORTED_CONTENT": "UNSUPPORTED_FORMAT",
+}
+
+
 def _save_retrieved_source(
     session: Session,
     investigation: Investigation,
@@ -153,6 +166,8 @@ def _save_retrieved_source(
             source.retrieval_failure_reason = "JINA_AUTHENTICATION_FAILED"
         elif category == "NEEDS_JAVASCRIPT":
             source.retrieval_failure_reason = "NEEDS_JAVASCRIPT"
+        elif category in _SPECIFIC_FAILURES:
+            source.retrieval_failure_reason = _SPECIFIC_FAILURES[category]
         else:
             source.retrieval_failure_reason = "PUBLIC_PAGE_UNAVAILABLE"
         session.commit()
