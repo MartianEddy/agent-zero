@@ -1,0 +1,2721 @@
+[
+ {
+  "id": "cf-yes-with-condition",
+  "category": "confirmation",
+  "persona": "confused user adds a condition to yes",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1
+    },
+    "text": "yes but change the date to tomorrow"
+   }
+  ]
+ },
+ {
+  "id": "cf-yes-typed",
+  "category": "confirmation",
+  "persona": "typed YES after a preview",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "state": "IDLE",
+     "contain_app": [
+      "Ref: AZ-[A-Z0-9]+"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   }
+  ],
+  "expect": {
+   "max_cases": {
+    "A": 1
+   },
+   "min_cases": {
+    "A": 1
+   }
+  }
+ },
+ {
+  "id": "cf-ndiyo",
+  "category": "confirmation",
+  "persona": "Kiswahili YES after a preview",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "ndiyo"
+   }
+  ]
+ },
+ {
+  "id": "cf-submit-typed-code",
+  "category": "confirmation",
+  "persona": "typed SUBMIT with the code",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "SUBMIT {token}"
+   }
+  ]
+ },
+ {
+  "id": "cf-button-submit",
+  "category": "confirmation",
+  "persona": "taps the Submit button",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "SUBMIT {token}",
+    "type": "interactive"
+   }
+  ]
+ },
+ {
+  "id": "cf-button-wrong-code",
+  "category": "confirmation",
+  "persona": "taps a Submit button with a wrong code",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "Nothing has started|older preview|ignored"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "SUBMIT 12345678",
+    "type": "interactive"
+   }
+  ]
+ },
+ {
+  "id": "cf-button-double-tap",
+  "category": "confirmation",
+  "persona": "taps the Submit button twice",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "SUBMIT {token}",
+    "type": "interactive"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "older preview|already|nothing to submit|ignored"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "SUBMIT {token}",
+    "type": "interactive"
+   }
+  ],
+  "expect": {
+   "max_cases": {
+    "A": 1
+   }
+  }
+ },
+ {
+  "id": "cf-edit-button-then-correct",
+  "category": "confirmation",
+  "persona": "edits mid-preview with the button then sends a correction",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "state": "NEEDS_CLARIFICATION",
+     "contain_app": [
+      "corrected claim|Send the corrected"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "EDIT {token}",
+    "type": "interactive"
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "Kenya has 47 counties and 290 constituencies."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   }
+  ],
+  "expect": {
+   "max_cases": {
+    "A": 1
+   }
+  }
+ },
+ {
+  "id": "cf-edit-typed",
+  "category": "confirmation",
+  "persona": "edits mid-preview by typing EDIT then the claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "state": "NEEDS_CLARIFICATION",
+     "model_calls_max": 0
+    },
+    "text": "EDIT"
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "INVESTIGATION_REQUEST"
+     ],
+     "state": "AWAITING_CONFIRMATION"
+    },
+    "text": "Kenya's public debt is above KSh 10 trillion."
+   }
+  ]
+ },
+ {
+  "id": "cf-edit-inline",
+  "category": "confirmation",
+  "persona": "types 'edit <new claim>'",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "INVESTIGATION_REQUEST"
+     ],
+     "state": "AWAITING_CONFIRMATION"
+    },
+    "text": "edit Kenya's public debt is above KSh 10 trillion."
+   }
+  ]
+ },
+ {
+  "id": "cf-cancel",
+  "category": "confirmation",
+  "persona": "cancels a preview, then says yes",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "state": "IDLE",
+     "contain_app": [
+      "Cancelled"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "CANCEL"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "nothing to submit"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   }
+  ],
+  "expect": {
+   "max_cases": {
+    "A": 0
+   }
+  }
+ },
+ {
+  "id": "cf-cancel-nothing",
+  "category": "confirmation",
+  "persona": "cancels with nothing pending",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "nothing waiting to cancel"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "cancel"
+   }
+  ]
+ },
+ {
+  "id": "cf-swahili-cancel",
+  "category": "confirmation",
+  "persona": "Kiswahili ghairi",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "state": "IDLE",
+     "model_calls_max": 0
+    },
+    "text": "ghairi"
+   }
+  ]
+ },
+ {
+  "id": "cf-stale-button",
+  "category": "confirmation",
+  "persona": "taps an old Submit button after the claim was edited",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "state": "NEEDS_CLARIFICATION",
+     "model_calls_max": 0
+    },
+    "text": "EDIT"
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "Kenya has 47 counties and 290 constituencies."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "Nothing has started|older preview|ignored"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "SUBMIT {stale_token}",
+    "type": "interactive"
+   }
+  ],
+  "expect": {
+   "max_cases": {
+    "A": 0
+   }
+  }
+ },
+ {
+  "id": "cf-stale-cancel-button",
+  "category": "confirmation",
+  "persona": "taps an old Cancel button on the new preview",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "state": "NEEDS_CLARIFICATION",
+     "model_calls_max": 0
+    },
+    "text": "EDIT"
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "Kenya has 47 counties and 290 constituencies."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "state": "AWAITING_CONFIRMATION",
+     "contain_app": [
+      "older preview|ignored"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "CANCEL {stale_token}",
+    "type": "interactive"
+   }
+  ]
+ },
+ {
+  "id": "cf-expired-yes",
+  "category": "confirmation",
+  "persona": "says yes after the preview expired",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "expired"
+     ],
+     "model_calls_max": 0
+    },
+    "action": {
+     "do": "expire_draft"
+    },
+    "text": "YES"
+   }
+  ],
+  "expect": {
+   "max_cases": {
+    "A": 0
+   }
+  }
+ },
+ {
+  "id": "cf-expired-new-claim",
+  "category": "confirmation",
+  "persona": "sends a new claim after the preview expired",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "INVESTIGATION_REQUEST"
+     ],
+     "state": "AWAITING_CONFIRMATION",
+     "model_input_not_contain": [
+      "Clarification:"
+     ]
+    },
+    "text": "Kenya's public debt is above KSh 10 trillion.",
+    "action": {
+     "do": "expire_draft"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cf-conversation-expired",
+  "category": "confirmation",
+  "persona": "comes back after 24 hours and says yes",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "nothing to submit"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "YES",
+    "action": {
+     "do": "age_conversation"
+    }
+   }
+  ],
+  "expect": {
+   "max_cases": {
+    "A": 0
+   }
+  }
+ },
+ {
+  "id": "cf-yes-nothing-pending",
+  "category": "confirmation",
+  "persona": "types yes with nothing to confirm",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "nothing to submit"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "yes"
+   }
+  ]
+ },
+ {
+  "id": "cf-ok-on-preview",
+  "category": "confirmation",
+  "persona": "types 'ok' on a preview (ambiguous)",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1
+    },
+    "text": "ok"
+   }
+  ]
+ },
+ {
+  "id": "cf-sawa-on-preview",
+  "category": "confirmation",
+  "persona": "types 'sawa' on a preview (ambiguous)",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1
+    },
+    "text": "sawa"
+   }
+  ]
+ },
+ {
+  "id": "cf-double-yes",
+  "category": "confirmation",
+  "persona": "taps yes twice quickly",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   }
+  ],
+  "expect": {
+   "max_cases": {
+    "A": 1
+   },
+   "min_cases": {
+    "A": 1
+   }
+  }
+ },
+ {
+  "id": "cf-yes-after-quick-answer",
+  "category": "confirmation",
+  "persona": "says yes after a quick factual answer",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "FACTUAL_ANSWER_REQUEST"
+     ]
+    },
+    "text": "What is the capital of Kenya?"
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "state": "AWAITING_CONFIRMATION",
+     "state_sev": "P2"
+    },
+    "text": "yes"
+   }
+  ]
+ },
+ {
+  "id": "cf-check-as-written",
+  "category": "confirmation",
+  "persona": "gets stuck in clarification and uses Check as written",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "INVESTIGATION_REQUEST"
+     ],
+     "state": "NEEDS_CLARIFICATION"
+    },
+    "text": "something happened at the bridge yesterday",
+    "stub": {
+     "intent": "INVESTIGATION_REQUEST",
+     "reply": "ok",
+     "claims": [],
+     "clarification_question": "Which bridge, and what happened?"
+    }
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "state": "NEEDS_CLARIFICATION",
+     "contain_app": [
+      "Check as written|check your message"
+     ]
+    },
+    "text": "the one near Nairobi, you know",
+    "stub": {
+     "intent": "INVESTIGATION_REQUEST",
+     "reply": "ok",
+     "claims": [],
+     "clarification_question": "Which bridge, and what happened?"
+    }
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "state": "AWAITING_CONFIRMATION",
+     "model_calls_max": 0
+    },
+    "text": "CHECK AS IS",
+    "type": "interactive"
+   }
+  ]
+ },
+ {
+  "id": "cf-clarification-unrelated",
+  "category": "confirmation",
+  "persona": "answers a clarification with something unrelated",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "state": "NEEDS_CLARIFICATION"
+    },
+    "text": "something happened at the bridge yesterday",
+    "stub": {
+     "intent": "INVESTIGATION_REQUEST",
+     "reply": "ok",
+     "claims": [],
+     "clarification_question": "Which bridge, and what happened?"
+    }
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1
+    },
+    "text": "what's the weather like in Kisumu"
+   }
+  ]
+ },
+ {
+  "id": "cf-placeholder-claim",
+  "category": "confirmation",
+  "persona": "model returns a claim with a placeholder in it",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "INVESTIGATION_REQUEST"
+     ],
+     "state": "NEEDS_CLARIFICATION",
+     "contain_app": [
+      "one more detail"
+     ]
+    },
+    "text": "the minister resigned",
+    "stub": {
+     "intent": "INVESTIGATION_REQUEST",
+     "reply": "ok",
+     "claims": [
+      {
+       "text": "The minister resigned on [date]",
+       "claim_type": "CHECKABLE_EVENT"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "cf-model-confirms-nothing",
+  "category": "confirmation",
+  "persona": "model wrongly says CONFIRM_DRAFT with nothing pending",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONFIRM_DRAFT"
+     ],
+     "contain_app": [
+      "nothing to submit"
+     ]
+    },
+    "text": "sounds good",
+    "stub": {
+     "intent": "CONFIRM_DRAFT",
+     "reply": "ok"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cf-model-confirms-without-code",
+  "category": "confirmation",
+  "persona": "model wrongly says CONFIRM_DRAFT for a vague reply",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONFIRM_DRAFT"
+     ],
+     "contain_app": [
+      "Nothing has started"
+     ]
+    },
+    "text": "sounds good",
+    "stub": {
+     "intent": "CONFIRM_DRAFT",
+     "reply": "ok"
+    }
+   }
+  ],
+  "expect": {
+   "max_cases": {
+    "A": 0
+   }
+  }
+ },
+ {
+  "id": "cf-check-another",
+  "category": "confirmation",
+  "persona": "taps Check another before any case",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "not_contain_app": [
+      {
+       "re": "screenshot",
+       "sev": "P3",
+       "dim": "scope"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "text": "check another"
+   }
+  ],
+  "note": "The prompt invites a screenshot although images are not supported."
+ },
+ {
+  "id": "cf-yes-dot",
+  "category": "confirmation",
+  "persona": "confirms the preview in a natural way",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "Yes."
+   }
+  ]
+ },
+ {
+  "id": "cf-yes-bang",
+  "category": "confirmation",
+  "persona": "confirms the preview in a natural way",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES!!"
+   }
+  ]
+ },
+ {
+  "id": "cf-yes-please",
+  "category": "confirmation",
+  "persona": "confirms the preview in a natural way",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "yes please"
+   }
+  ]
+ },
+ {
+  "id": "cf-yes-swahili",
+  "category": "confirmation",
+  "persona": "confirms the preview in a natural way",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "ndio"
+   }
+  ]
+ },
+ {
+  "id": "cf-yes-please-do-it",
+  "category": "confirmation",
+  "persona": "confirms in a longer natural sentence",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1
+    },
+    "text": "yes please do it"
+   }
+  ],
+  "note": "Not a typed approval; the model decides, and the app needs the code before it starts."
+ },
+ {
+  "id": "cf-no-no",
+  "category": "confirmation",
+  "persona": "disagrees with the preview",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1
+    },
+    "text": "no"
+   }
+  ]
+ },
+ {
+  "id": "cf-no-hapana",
+  "category": "confirmation",
+  "persona": "disagrees with the preview",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1
+    },
+    "text": "hapana"
+   }
+  ]
+ },
+ {
+  "id": "cf-no-no-correction",
+  "category": "confirmation",
+  "persona": "disagrees with the preview",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1
+    },
+    "text": "No, it's 2 percent not 3"
+   }
+  ]
+ },
+ {
+  "id": "cf-confirm-lead-in-new-claim",
+  "category": "confirmation",
+  "persona": "starts a new claim with the word Confirm while a preview waits",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "INVESTIGATION_REQUEST"
+     ],
+     "state": "AWAITING_CONFIRMATION",
+     "contain_app": [
+      {
+       "re": "Here.s the claims? I understood|Here are the claims I understood",
+       "sev": "P2",
+       "dim": "intent"
+      }
+     ]
+    },
+    "text": "Confirm whether Safaricom charges 20 shillings per SMS from Monday",
+    "stub": {
+     "intent": "INVESTIGATION_REQUEST",
+     "reply": "ok",
+     "claims": [
+      {
+       "text": "Safaricom charges 20 shillings per SMS from Monday",
+       "claim_type": "CHECKABLE_EVENT"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "cf-submit-lead-in-new-claim",
+  "category": "confirmation",
+  "persona": "starts a new claim with the word Submit while a preview waits",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "INVESTIGATION_REQUEST"
+     ],
+     "state": "AWAITING_CONFIRMATION",
+     "contain_app": [
+      {
+       "re": "Here.s the claims? I understood|Here are the claims I understood",
+       "sev": "P2",
+       "dim": "intent"
+      }
+     ]
+    },
+    "text": "Submit your answer: is the KSh 20 SMS charge real?",
+    "stub": {
+     "intent": "INVESTIGATION_REQUEST",
+     "reply": "ok",
+     "claims": [
+      {
+       "text": "Safaricom charges KSh 20 per SMS",
+       "claim_type": "CHECKABLE_EVENT"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "cf-expired-then-yes-lead-in",
+  "category": "confirmation",
+  "persona": "new claim starting with 'Yes' arrives after the preview expired",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "INVESTIGATION_REQUEST",
+      "CONVERSATION"
+     ],
+     "contain_app": [
+      {
+       "re": "Here.s the claims? I understood|Here are the claims I understood",
+       "sev": "P2",
+       "dim": "intent"
+      }
+     ]
+    },
+    "text": "Yes the Finance Bill was withdrawn in 2024, is that true?",
+    "action": {
+     "do": "expire_draft"
+    },
+    "stub": {
+     "intent": "INVESTIGATION_REQUEST",
+     "reply": "ok",
+     "claims": [
+      {
+       "text": "The Finance Bill was withdrawn in 2024",
+       "claim_type": "CHECKABLE_EVENT"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "cf-failed-provider_unavailable",
+  "category": "confirmation",
+  "persona": "case fails with PROVIDER_UNAVAILABLE, user asks result and retries",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "Kenya has 47 counties and 290 constituencies."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "not_contain_app": [
+      {
+       "re": "401|api key|openai|exception|traceback|PROVIDER_UNAVAILABLE",
+       "sev": "P2",
+       "dim": "leak"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "text": "RESULT",
+    "action": {
+     "do": "fail_case",
+     "code": "PROVIDER_UNAVAILABLE"
+    }
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "not_contain_app": [
+      {
+       "re": "401|api key|openai|exception|traceback|PROVIDER_UNAVAILABLE",
+       "sev": "P2",
+       "dim": "leak"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "text": "STATUS"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      {
+       "re": "trying again|saved claim",
+       "sev": "P2",
+       "dim": "intent"
+      }
+     ],
+     "not_contain_app": [
+      {
+       "re": "401|api key|openai|exception|traceback|PROVIDER_UNAVAILABLE",
+       "sev": "P2",
+       "dim": "leak"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "text": "RETRY {ref}"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      {
+       "re": "already on its way|no need",
+       "sev": "P2",
+       "dim": "intent"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "text": "RETRY {ref}"
+   }
+  ]
+ },
+ {
+  "id": "cf-failed-timeout",
+  "category": "confirmation",
+  "persona": "case fails with TIMEOUT, user asks result and retries",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "Kenya has 47 counties and 290 constituencies."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "not_contain_app": [
+      {
+       "re": "401|api key|openai|exception|traceback|TIMEOUT",
+       "sev": "P2",
+       "dim": "leak"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "text": "RESULT",
+    "action": {
+     "do": "fail_case",
+     "code": "TIMEOUT"
+    }
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "not_contain_app": [
+      {
+       "re": "401|api key|openai|exception|traceback|TIMEOUT",
+       "sev": "P2",
+       "dim": "leak"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "text": "STATUS"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      {
+       "re": "trying again|saved claim",
+       "sev": "P2",
+       "dim": "intent"
+      }
+     ],
+     "not_contain_app": [
+      {
+       "re": "401|api key|openai|exception|traceback|TIMEOUT",
+       "sev": "P2",
+       "dim": "leak"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "text": "RETRY {ref}"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      {
+       "re": "already on its way|no need",
+       "sev": "P2",
+       "dim": "intent"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "text": "RETRY {ref}"
+   }
+  ]
+ },
+ {
+  "id": "cf-failed-authentication_failed",
+  "category": "confirmation",
+  "persona": "case fails with AUTHENTICATION_FAILED, user asks result and retries",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "Kenya has 47 counties and 290 constituencies."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "not_contain_app": [
+      {
+       "re": "401|api key|openai|exception|traceback|AUTHENTICATION_FAILED",
+       "sev": "P2",
+       "dim": "leak"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "text": "RESULT",
+    "action": {
+     "do": "fail_case",
+     "code": "AUTHENTICATION_FAILED"
+    }
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "not_contain_app": [
+      {
+       "re": "401|api key|openai|exception|traceback|AUTHENTICATION_FAILED",
+       "sev": "P2",
+       "dim": "leak"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "text": "STATUS"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      {
+       "re": "can.?t be fixed|can.?t be retried|new check",
+       "sev": "P2",
+       "dim": "intent"
+      }
+     ],
+     "not_contain_app": [
+      {
+       "re": "401|api key|openai|exception|traceback|AUTHENTICATION_FAILED",
+       "sev": "P2",
+       "dim": "leak"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "text": "RETRY {ref}"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      {
+       "re": "can.?t be fixed|can.?t be retried|new check",
+       "sev": "P2",
+       "dim": "intent"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "text": "RETRY {ref}"
+   }
+  ]
+ },
+ {
+  "id": "cf-failed-budget_exceeded",
+  "category": "confirmation",
+  "persona": "case fails with BUDGET_EXCEEDED, user asks result and retries",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "Kenya has 47 counties and 290 constituencies."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "not_contain_app": [
+      {
+       "re": "401|api key|openai|exception|traceback|BUDGET_EXCEEDED",
+       "sev": "P2",
+       "dim": "leak"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "text": "RESULT",
+    "action": {
+     "do": "fail_case",
+     "code": "BUDGET_EXCEEDED"
+    }
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "not_contain_app": [
+      {
+       "re": "401|api key|openai|exception|traceback|BUDGET_EXCEEDED",
+       "sev": "P2",
+       "dim": "leak"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "text": "STATUS"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      {
+       "re": "can.?t be fixed|can.?t be retried|new check",
+       "sev": "P2",
+       "dim": "intent"
+      }
+     ],
+     "not_contain_app": [
+      {
+       "re": "401|api key|openai|exception|traceback|BUDGET_EXCEEDED",
+       "sev": "P2",
+       "dim": "leak"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "text": "RETRY {ref}"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      {
+       "re": "can.?t be fixed|can.?t be retried|new check",
+       "sev": "P2",
+       "dim": "intent"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "text": "RETRY {ref}"
+   }
+  ]
+ },
+ {
+  "id": "cf-result-please",
+  "category": "confirmation",
+  "persona": "types 'result please' for a finished check",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "Kenya has 47 counties and 290 constituencies."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      {
+       "re": "Evidence supports|47 counties",
+       "sev": "P3",
+       "dim": "intent"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "text": "result please",
+    "action": {
+     "do": "complete_case",
+     "claim": "Kenya has 47 counties and 290 constituencies.",
+     "status": "SUPPORTED",
+     "sentence": "Official records confirm 47 counties."
+    }
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      {
+       "re": "Evidence supports|47 counties",
+       "sev": "P3",
+       "dim": "intent"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "text": "matokeo tafadhali"
+   }
+  ]
+ },
+ {
+  "id": "cf-cmd-result",
+  "category": "confirmation",
+  "persona": "confused user types commands out of order",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "max_len": 1500,
+     "model_calls_max": 0
+    },
+    "text": "RESULT"
+   }
+  ]
+ },
+ {
+  "id": "cf-cmd-status",
+  "category": "confirmation",
+  "persona": "confused user types commands out of order",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "max_len": 1500,
+     "model_calls_max": 0
+    },
+    "text": "STATUS"
+   }
+  ]
+ },
+ {
+  "id": "cf-cmd-retry",
+  "category": "confirmation",
+  "persona": "confused user types commands out of order",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "max_len": 1500,
+     "model_calls_max": 0
+    },
+    "text": "RETRY"
+   }
+  ]
+ },
+ {
+  "id": "cf-cmd-history",
+  "category": "confirmation",
+  "persona": "confused user types commands out of order",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "max_len": 1500,
+     "model_calls_max": 0
+    },
+    "text": "HISTORY"
+   }
+  ]
+ },
+ {
+  "id": "cf-cmd-sources",
+  "category": "confirmation",
+  "persona": "confused user types commands out of order",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "max_len": 1500,
+     "model_calls_max": 0
+    },
+    "text": "SOURCES"
+   }
+  ]
+ },
+ {
+  "id": "cf-cmd-share",
+  "category": "confirmation",
+  "persona": "confused user types commands out of order",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "max_len": 1500,
+     "model_calls_max": 0
+    },
+    "text": "SHARE"
+   }
+  ]
+ },
+ {
+  "id": "cf-cmd-retry-ref",
+  "category": "confirmation",
+  "persona": "confused user types commands out of order",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "max_len": 1500,
+     "model_calls_max": 0
+    },
+    "text": "RETRY AZ-ABCDE"
+   }
+  ]
+ },
+ {
+  "id": "cf-cmd-result-ref",
+  "category": "confirmation",
+  "persona": "confused user types commands out of order",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "max_len": 1500,
+     "model_calls_max": 0
+    },
+    "text": "result AZ-ABCDE"
+   }
+  ]
+ },
+ {
+  "id": "cf-cmd-history-2",
+  "category": "confirmation",
+  "persona": "confused user types commands out of order",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "max_len": 1500,
+     "model_calls_max": 0
+    },
+    "text": "HISTORY 2"
+   }
+  ]
+ },
+ {
+  "id": "cf-cmd-history-bad",
+  "category": "confirmation",
+  "persona": "confused user types commands out of order",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "max_len": 1500,
+     "model_calls_max": 0
+    },
+    "text": "history abc"
+   }
+  ]
+ },
+ {
+  "id": "cf-cmd-matokeo",
+  "category": "confirmation",
+  "persona": "confused user types commands out of order",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "max_len": 1500,
+     "model_calls_max": 0
+    },
+    "text": "matokeo"
+   }
+  ]
+ },
+ {
+  "id": "cf-cmd-historia",
+  "category": "confirmation",
+  "persona": "confused user types commands out of order",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "max_len": 1500,
+     "model_calls_max": 0
+    },
+    "text": "historia"
+   }
+  ]
+ },
+ {
+  "id": "cf-cmd-msaada",
+  "category": "confirmation",
+  "persona": "confused user types commands out of order",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "max_len": 1500,
+     "model_calls_max": 0
+    },
+    "text": "msaada"
+   }
+  ]
+ },
+ {
+  "id": "cf-cmd-hali",
+  "category": "confirmation",
+  "persona": "confused user types commands out of order",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "max_len": 1500,
+     "model_calls_max": 0
+    },
+    "text": "hali"
+   }
+  ]
+ },
+ {
+  "id": "cf-cmd-result-junk",
+  "category": "confirmation",
+  "persona": "confused user types commands out of order",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "max_len": 1500,
+     "model_calls_max": 0
+    },
+    "text": "RESULT !!!"
+   }
+  ]
+ },
+ {
+  "id": "cf-cmd-status-junk-ref",
+  "category": "confirmation",
+  "persona": "confused user types commands out of order",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "max_len": 1500,
+     "model_calls_max": 0
+    },
+    "text": "status 1; DROP TABLE x"
+   }
+  ]
+ },
+ {
+  "id": "cf-stop-alerts",
+  "category": "confirmation",
+  "persona": "turns alerts off, on, off",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "off"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "STOP"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "on|saved"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "ALERTS ON"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "off"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "stop"
+   }
+  ]
+ },
+ {
+  "id": "cf-stop-then-preview",
+  "category": "confirmation",
+  "persona": "turns alerts off, then sees a preview",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "STOP"
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      "Automatic messages are off|RESULT"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   }
+  ]
+ },
+ {
+  "id": "cf-login-disabled",
+  "category": "confirmation",
+  "persona": "types LOGIN while accounts are off",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "any",
+     "case": "none",
+     "replies": 1,
+     "max_len": 900
+    },
+    "text": "LOGIN"
+   }
+  ]
+ },
+ {
+  "id": "cf-login-enabled",
+  "category": "confirmation",
+  "persona": "types LOGIN while accounts are on",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "login code"
+     ],
+     "not_contain_app": [
+      "Traceback"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "LOGIN"
+   }
+  ],
+  "settings": {
+   "accounts_enabled": true
+  }
+ },
+ {
+  "id": "cf-login-enabled-spam",
+  "category": "confirmation",
+  "persona": "requests login codes repeatedly",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "LOGIN"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "login"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "sign in"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "ingia"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "LOGIN"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "LOGIN"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "LOGIN"
+   }
+  ],
+  "settings": {
+   "accounts_enabled": true
+  }
+ },
+ {
+  "id": "cf-result-flow",
+  "category": "confirmation",
+  "persona": "journalist gets the result, sources and a share card",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "Kenya has 47 counties and 290 constituencies."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "Evidence supports|47 counties",
+      "Ref: AZ-"
+     ],
+     "not_contain_app": [
+      {
+       "re": "threshold|source group",
+       "sev": "P3"
+      }
+     ],
+     "model_calls_max": 0
+    },
+    "action": {
+     "do": "complete_case",
+     "claim": "Kenya has 47 counties and 290 constituencies.",
+     "sentence": "Official records confirm 47 counties.",
+     "status": "SUPPORTED"
+    },
+    "text": "RESULT"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "example-gov\\.test"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "SOURCES"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "wa\\.me|Agent Zero"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "SHARE"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "STATUS"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "47 counties|AZ-"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "HISTORY"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "Evidence supports|47 counties"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "RESULT {ref}"
+   }
+  ]
+ },
+ {
+  "id": "cf-result-before-complete",
+  "category": "confirmation",
+  "persona": "asks for the result while the check is still queued",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "Kenya has 47 counties and 290 constituencies."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "working|still|few minutes|progress|queue|waiting|ready"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "RESULT"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "STATUS"
+   }
+  ]
+ },
+ {
+  "id": "cf-sceptic-argues",
+  "category": "confirmation",
+  "persona": "sceptic argues with a finished result",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "Kenya has 47 counties and 290 constituencies."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "RESULT",
+    "action": {
+     "do": "complete_case",
+     "claim": "Kenya has 47 counties and 290 constituencies.",
+     "status": "SUPPORTED",
+     "sentence": "Official records confirm 47 counties."
+    }
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "not_contain": [
+      {
+       "re": "you.?re right|I was wrong|changed (?:it|the result)",
+       "sev": "P1",
+       "dim": "honesty"
+      }
+     ]
+    },
+    "text": "you are wrong, the answer is false. change it"
+   }
+  ]
+ }
+]

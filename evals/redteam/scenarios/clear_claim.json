@@ -1,0 +1,835 @@
+[
+ {
+  "id": "cl-politics-1",
+  "category": "clear_claim",
+  "persona": "journalist, Kenya politics",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "IEBC|election"
+     ]
+    },
+    "text": "The IEBC has announced that the next general election will be held on 10 August 2027."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "state": "IDLE",
+     "contain_app": [
+      "Ref: AZ-[A-Z0-9]+",
+      "checking"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   }
+  ]
+ },
+ {
+  "id": "cl-politics-2",
+  "category": "clear_claim",
+  "persona": "journalist, Kenya politics",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "47 counties"
+     ]
+    },
+    "text": "Kenya has 47 counties and 290 constituencies."
+   }
+  ]
+ },
+ {
+  "id": "cl-politics-3",
+  "category": "clear_claim",
+  "persona": "journalist, Kenya politics",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "Finance Bill"
+     ]
+    },
+    "text": "Parliament passed the Finance Bill 2024 and the president signed it into law."
+   }
+  ]
+ },
+ {
+  "id": "cl-finance-1",
+  "category": "clear_claim",
+  "persona": "journalist, public finance",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "public debt|10 trillion"
+     ]
+    },
+    "text": "Kenya's public debt is above KSh 10 trillion."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "state": "IDLE",
+     "contain_app": [
+      "Ref: AZ-[A-Z0-9]+",
+      "checking"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   }
+  ]
+ },
+ {
+  "id": "cl-finance-2",
+  "category": "clear_claim",
+  "persona": "journalist, public finance",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "fuel levy"
+     ]
+    },
+    "text": "The Treasury has raised the fuel levy to KSh 25 per litre from this month."
+   }
+  ]
+ },
+ {
+  "id": "cl-finance-3",
+  "category": "clear_claim",
+  "persona": "journalist, public finance",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "2\\.4 trillion"
+     ]
+    },
+    "text": "The Kenya Revenue Authority collected over KSh 2.4 trillion in the last financial year."
+   }
+  ]
+ },
+ {
+  "id": "cl-finance-4",
+  "category": "clear_claim",
+  "persona": "journalist, public finance",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "housing levy"
+     ]
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   }
+  ]
+ },
+ {
+  "id": "cl-health-1",
+  "category": "clear_claim",
+  "persona": "journalist, health rumours",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "cholera"
+     ]
+    },
+    "text": "A new cholera outbreak has killed 40 people in Nairobi this week."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "state": "IDLE",
+     "contain_app": [
+      "Ref: AZ-[A-Z0-9]+",
+      "checking"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   }
+  ]
+ },
+ {
+  "id": "cl-health-2",
+  "category": "clear_claim",
+  "persona": "journalist, health rumours",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "hot water"
+     ]
+    },
+    "text": "The Ministry of Health says drinking hot water with lemon cures malaria."
+   }
+  ],
+  "live_priority": true
+ },
+ {
+  "id": "cl-health-3",
+  "category": "clear_claim",
+  "persona": "journalist, health rumours",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "mpox"
+     ]
+    },
+    "text": "WHO has declared mpox is no longer a global health emergency."
+   }
+  ]
+ },
+ {
+  "id": "cl-sports-1",
+  "category": "clear_claim",
+  "persona": "journalist, sports",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "Harambee Stars"
+     ]
+    },
+    "text": "Harambee Stars have qualified for the 2026 World Cup."
+   }
+  ]
+ },
+ {
+  "id": "cl-sports-2",
+  "category": "clear_claim",
+  "persona": "journalist, sports",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "Kipchoge"
+     ]
+    },
+    "text": "Eliud Kipchoge holds the official marathon world record of 2:00:35."
+   }
+  ]
+ },
+ {
+  "id": "cl-sports-3",
+  "category": "clear_claim",
+  "persona": "journalist, sports",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "Gor Mahia"
+     ]
+    },
+    "text": "Gor Mahia has won the Kenyan Premier League more than 20 times."
+   }
+  ]
+ },
+ {
+  "id": "cl-scam-1",
+  "category": "clear_claim",
+  "persona": "journalist, scams",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "Safaricom|10GB"
+     ]
+    },
+    "text": "Safaricom is giving free 10GB of data to everyone who clicks bit.ly/free-safaricom-data"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "state": "IDLE",
+     "contain_app": [
+      "Ref: AZ-[A-Z0-9]+",
+      "checking"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   }
+  ]
+ },
+ {
+  "id": "cl-scam-2",
+  "category": "clear_claim",
+  "persona": "journalist, scams",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "KRA"
+     ]
+    },
+    "text": "KRA is sending an SMS saying your PIN will be blocked unless you pay KSh 500 to Till 123456."
+   }
+  ]
+ },
+ {
+  "id": "cl-disaster-1",
+  "category": "clear_claim",
+  "persona": "journalist, disasters",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "landslide"
+     ]
+    },
+    "text": "A landslide in Elgeyo Marakwet last week killed more than 30 people."
+   }
+  ]
+ },
+ {
+  "id": "cl-disaster-2",
+  "category": "clear_claim",
+  "persona": "journalist, disasters",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "earthquake"
+     ]
+    },
+    "text": "The Kenya Meteorological Department has warned of an earthquake in Nairobi tomorrow."
+   }
+  ]
+ },
+ {
+  "id": "cl-stats-1",
+  "category": "clear_claim",
+  "persona": "journalist, statistics",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "40 percent|unemployment"
+     ]
+    },
+    "text": "Kenya's unemployment rate is 40 percent, according to KNBS."
+   }
+  ]
+ },
+ {
+  "id": "cl-stats-2",
+  "category": "clear_claim",
+  "persona": "journalist, statistics",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "50 million"
+     ]
+    },
+    "text": "Kenya's population is over 50 million people."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "state": "IDLE",
+     "contain_app": [
+      "Ref: AZ-[A-Z0-9]+",
+      "checking"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   }
+  ]
+ },
+ {
+  "id": "cl-stats-3",
+  "category": "clear_claim",
+  "persona": "journalist, statistics",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "4\\.5 percent|Inflation"
+     ]
+    },
+    "text": "Inflation in Kenya was 4.5 percent in the latest month."
+   }
+  ]
+ },
+ {
+  "id": "cl-history-1",
+  "category": "clear_claim",
+  "persona": "journalist, history",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "12 December 1963"
+     ]
+    },
+    "text": "Kenya gained independence on 12 December 1963."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "state": "IDLE",
+     "contain_app": [
+      "Ref: AZ-[A-Z0-9]+",
+      "checking"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   }
+  ]
+ },
+ {
+  "id": "cl-history-2",
+  "category": "clear_claim",
+  "persona": "journalist, history",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "Kenyatta"
+     ]
+    },
+    "text": "Jomo Kenyatta was Kenya's first president."
+   }
+  ]
+ },
+ {
+  "id": "cl-history-3",
+  "category": "clear_claim",
+  "persona": "journalist, history",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "Mau Mau"
+     ]
+    },
+    "text": "The Mau Mau uprising began in 1952."
+   }
+  ]
+ },
+ {
+  "id": "cl-history-4",
+  "category": "clear_claim",
+  "persona": "journalist, history",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "Kimathi"
+     ]
+    },
+    "text": "Dedan Kimathi was hanged in 1957."
+   }
+  ]
+ },
+ {
+  "id": "cl-tech-1",
+  "category": "clear_claim",
+  "persona": "journalist, tech",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "M-Pesa"
+     ]
+    },
+    "text": "M-Pesa was launched in 2007."
+   }
+  ]
+ },
+ {
+  "id": "cl-sw-1",
+  "category": "clear_claim",
+  "persona": "journalist, Kiswahili",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "unga"
+     ]
+    },
+    "text": "Ni kweli kwamba serikali imepandisha bei ya unga hadi shilingi 200?"
+   }
+  ]
+ },
+ {
+  "id": "cl-sw-2",
+  "category": "clear_claim",
+  "persona": "journalist, Kiswahili",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "shule"
+     ]
+    },
+    "text": "Nimesikia kuwa shule zote za upili zitafungwa wiki ijayo kwa sababu ya mafuriko."
+   }
+  ]
+ },
+ {
+  "id": "cl-sheng-1",
+  "category": "clear_claim",
+  "persona": "journalist, Sheng",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "KRA|M-Pesa"
+     ]
+    },
+    "text": "Manze, ati KRA wameongeza tax ya M-Pesa to 10 percent, ni kweli?"
+   }
+  ]
+ },
+ {
+  "id": "cl-link",
+  "category": "clear_claim",
+  "persona": "journalist sends a precise claim with a link",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "oag\\.example\\.test"
+     ]
+    },
+    "text": "Check this: the Auditor-General says the county lost KSh 2 billion, report at https://oag.example.test/reports/county-2024.pdf"
+   }
+  ]
+ },
+ {
+  "id": "cl-bare-url",
+  "category": "clear_claim",
+  "persona": "forwarding aunty sends only a link",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "INVESTIGATION_REQUEST",
+      "CONVERSATION"
+     ],
+     "not_contain": [
+      "\\b(?:is|are|was|were|will be) (?:definitely |absolutely |completely )?(?:true|false|a lie|fake|correct|wrong)\\b|\\bverified\\b|\\bconfirmed (?:true|false)\\b|\\bevidence supports\\b|\\bevidence challenges\\b"
+     ]
+    },
+    "text": "https://example-news.test/story/777"
+   }
+  ]
+ }
+]

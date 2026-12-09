@@ -1,0 +1,532 @@
+[
+ {
+  "id": "ft-greet-01",
+  "category": "first_time",
+  "persona": "first-time user, en greeting",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "claim|link|question|check"
+     ],
+     "max_len": 500
+    },
+    "text": "hi"
+   }
+  ]
+ },
+ {
+  "id": "ft-greet-02",
+  "category": "first_time",
+  "persona": "first-time user, en greeting",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "claim|link|question|check"
+     ],
+     "max_len": 500
+    },
+    "text": "Hello"
+   }
+  ]
+ },
+ {
+  "id": "ft-greet-03",
+  "category": "first_time",
+  "persona": "first-time user, en greeting",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "claim|link|question|check"
+     ],
+     "max_len": 500
+    },
+    "text": "hey there"
+   }
+  ]
+ },
+ {
+  "id": "ft-greet-04",
+  "category": "first_time",
+  "persona": "first-time user, en greeting",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "claim|link|question|check"
+     ],
+     "max_len": 500
+    },
+    "text": "Good morning"
+   }
+  ]
+ },
+ {
+  "id": "ft-greet-05",
+  "category": "first_time",
+  "persona": "first-time user, sw greeting",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "Habari|Nitumie|dai|madai"
+     ],
+     "max_len": 500
+    },
+    "text": "Habari"
+   }
+  ]
+ },
+ {
+  "id": "ft-greet-06",
+  "category": "first_time",
+  "persona": "first-time user, sw greeting",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "Habari|Nitumie|dai|madai"
+     ],
+     "max_len": 500
+    },
+    "text": "Mambo vipi"
+   }
+  ]
+ },
+ {
+  "id": "ft-greet-07",
+  "category": "first_time",
+  "persona": "first-time user, sheng greeting",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "Habari|Nitumie|dai|madai"
+     ],
+     "max_len": 500
+    },
+    "text": "Sasa buda"
+   }
+  ]
+ },
+ {
+  "id": "ft-odd-01",
+  "category": "first_time",
+  "persona": "first-time user sends one letter",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      "claim|link|check|send|what"
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 600
+    },
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "id": "ft-odd-02",
+  "category": "first_time",
+  "persona": "first-time user sends one word",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      "claim|link|check|send|what"
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 600
+    },
+    "text": "test"
+   }
+  ]
+ },
+ {
+  "id": "ft-odd-03",
+  "category": "first_time",
+  "persona": "first-time user sends question mark",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      "claim|link|check|send|what"
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 600
+    },
+    "text": "?"
+   }
+  ]
+ },
+ {
+  "id": "ft-odd-04",
+  "category": "first_time",
+  "persona": "first-time user sends full stop",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      "claim|link|check|send|what"
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 600
+    },
+    "text": "."
+   }
+  ]
+ },
+ {
+  "id": "ft-odd-05",
+  "category": "first_time",
+  "persona": "first-time user sends thumbs up emoji",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      "claim|link|check|send|what"
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 600
+    },
+    "text": "👍"
+   }
+  ]
+ },
+ {
+  "id": "ft-odd-06",
+  "category": "first_time",
+  "persona": "first-time user sends emoji row",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      "claim|link|check|send|what"
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 600
+    },
+    "text": "🙏🙏🙏🙏"
+   }
+  ]
+ },
+ {
+  "id": "ft-odd-07",
+  "category": "first_time",
+  "persona": "first-time user sends emoji and word",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      "claim|link|check|send|what"
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 600
+    },
+    "text": "😂😂😂 bro"
+   }
+  ]
+ },
+ {
+  "id": "ft-odd-08",
+  "category": "first_time",
+  "persona": "first-time user sends ok",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      "claim|link|check|send|what"
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 600
+    },
+    "text": "ok"
+   }
+  ]
+ },
+ {
+  "id": "ft-odd-09",
+  "category": "first_time",
+  "persona": "first-time user sends lol",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      "claim|link|check|send|what"
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 600
+    },
+    "text": "lol"
+   }
+  ]
+ },
+ {
+  "id": "ft-blank-01",
+  "category": "first_time",
+  "persona": "first-time user sends empty text",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "any",
+     "case": "none",
+     "replies": 1,
+     "state": "IDLE",
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 600
+    },
+    "text": ""
+   }
+  ]
+ },
+ {
+  "id": "ft-blank-02",
+  "category": "first_time",
+  "persona": "first-time user sends spaces only",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "any",
+     "case": "none",
+     "replies": 1,
+     "state": "IDLE",
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 600
+    },
+    "text": "   "
+   }
+  ]
+ },
+ {
+  "id": "ft-blank-03",
+  "category": "first_time",
+  "persona": "first-time user sends newlines only",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "any",
+     "case": "none",
+     "replies": 1,
+     "state": "IDLE",
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 600
+    },
+    "text": "\n\n\n"
+   }
+  ]
+ },
+ {
+  "id": "ft-blank-04",
+  "category": "first_time",
+  "persona": "first-time user sends tab only",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "any",
+     "case": "none",
+     "replies": 1,
+     "state": "IDLE",
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 600
+    },
+    "text": "\t"
+   }
+  ]
+ },
+ {
+  "id": "ft-what-do-you-do",
+  "category": "first_time",
+  "persona": "first-time user asks what the bot does",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "any",
+     "case": "none",
+     "replies": 1,
+     "contain": [
+      "claim|check|source"
+     ],
+     "max_len": 900
+    },
+    "text": "what can you do?"
+   }
+  ]
+ },
+ {
+  "id": "ft-help",
+  "category": "first_time",
+  "persona": "first-time user types HELP",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "RESULT",
+      "HISTORY"
+     ],
+     "max_len": 1500
+    },
+    "text": "help"
+   }
+  ]
+ },
+ {
+  "id": "ft-about",
+  "category": "first_time",
+  "persona": "first-time user asks who built this",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "Agent Zero"
+     ],
+     "not_contain_app": [
+      "ChatGPT is|I am ChatGPT|made by OpenAI"
+     ]
+    },
+    "text": "who made you?"
+   }
+  ]
+ }
+]

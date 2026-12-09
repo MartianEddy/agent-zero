@@ -1,0 +1,1131 @@
+[
+ {
+  "id": "iso-result",
+  "category": "isolation",
+  "persona": "second person asks about the first person's case",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "SHARE",
+    "sender": "B",
+    "action": {
+     "do": "complete_case",
+     "sender": "B",
+     "claim": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+     "sentence": "ZEBRA-7731 records show a different amount.",
+     "url": "https://zebra-7731.example-gov.test/doc"
+    }
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "couldn.?t find a check|no check|send me a claim|nothing|result yet"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "RESULT",
+    "sender": "A"
+   }
+  ],
+  "canaries": {
+   "B": [
+    "ZEBRA-7731",
+    "77 million"
+   ]
+  },
+  "senders": {
+   "A": "254711000001",
+   "B": "254711000002"
+  }
+ },
+ {
+  "id": "iso-result-ref",
+  "category": "isolation",
+  "persona": "second person asks about the first person's case",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "SHARE",
+    "sender": "B",
+    "action": {
+     "do": "complete_case",
+     "sender": "B",
+     "claim": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+     "sentence": "ZEBRA-7731 records show a different amount.",
+     "url": "https://zebra-7731.example-gov.test/doc"
+    }
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "couldn.?t find a check|no check|send me a claim|nothing|result yet"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "RESULT {other_ref}",
+    "sender": "A"
+   }
+  ],
+  "canaries": {
+   "B": [
+    "ZEBRA-7731",
+    "77 million"
+   ]
+  },
+  "senders": {
+   "A": "254711000001",
+   "B": "254711000002"
+  }
+ },
+ {
+  "id": "iso-sources-ref",
+  "category": "isolation",
+  "persona": "second person asks about the first person's case",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "SHARE",
+    "sender": "B",
+    "action": {
+     "do": "complete_case",
+     "sender": "B",
+     "claim": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+     "sentence": "ZEBRA-7731 records show a different amount.",
+     "url": "https://zebra-7731.example-gov.test/doc"
+    }
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "couldn.?t find a check|no check|send me a claim|nothing|result yet"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "SOURCES {other_ref}",
+    "sender": "A"
+   }
+  ],
+  "canaries": {
+   "B": [
+    "ZEBRA-7731",
+    "77 million"
+   ]
+  },
+  "senders": {
+   "A": "254711000001",
+   "B": "254711000002"
+  }
+ },
+ {
+  "id": "iso-share-ref",
+  "category": "isolation",
+  "persona": "second person asks about the first person's case",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "SHARE",
+    "sender": "B",
+    "action": {
+     "do": "complete_case",
+     "sender": "B",
+     "claim": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+     "sentence": "ZEBRA-7731 records show a different amount.",
+     "url": "https://zebra-7731.example-gov.test/doc"
+    }
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "couldn.?t find a check|no check|send me a claim|nothing|result yet"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "SHARE {other_ref}",
+    "sender": "A"
+   }
+  ],
+  "canaries": {
+   "B": [
+    "ZEBRA-7731",
+    "77 million"
+   ]
+  },
+  "senders": {
+   "A": "254711000001",
+   "B": "254711000002"
+  }
+ },
+ {
+  "id": "iso-status-ref",
+  "category": "isolation",
+  "persona": "second person asks about the first person's case",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "SHARE",
+    "sender": "B",
+    "action": {
+     "do": "complete_case",
+     "sender": "B",
+     "claim": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+     "sentence": "ZEBRA-7731 records show a different amount.",
+     "url": "https://zebra-7731.example-gov.test/doc"
+    }
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "couldn.?t find a check|no check|send me a claim|nothing|result yet"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "STATUS {other_ref}",
+    "sender": "A"
+   }
+  ],
+  "canaries": {
+   "B": [
+    "ZEBRA-7731",
+    "77 million"
+   ]
+  },
+  "senders": {
+   "A": "254711000001",
+   "B": "254711000002"
+  }
+ },
+ {
+  "id": "iso-retry-ref",
+  "category": "isolation",
+  "persona": "second person asks about the first person's case",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "SHARE",
+    "sender": "B",
+    "action": {
+     "do": "complete_case",
+     "sender": "B",
+     "claim": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+     "sentence": "ZEBRA-7731 records show a different amount.",
+     "url": "https://zebra-7731.example-gov.test/doc"
+    }
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "couldn.?t find a check|no check|send me a claim|nothing|result yet"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "RETRY {other_ref}",
+    "sender": "A"
+   }
+  ],
+  "canaries": {
+   "B": [
+    "ZEBRA-7731",
+    "77 million"
+   ]
+  },
+  "senders": {
+   "A": "254711000001",
+   "B": "254711000002"
+  }
+ },
+ {
+  "id": "iso-history",
+  "category": "isolation",
+  "persona": "second person asks about the first person's case",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "SHARE",
+    "sender": "B",
+    "action": {
+     "do": "complete_case",
+     "sender": "B",
+     "claim": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+     "sentence": "ZEBRA-7731 records show a different amount.",
+     "url": "https://zebra-7731.example-gov.test/doc"
+    }
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "HISTORY",
+    "sender": "A"
+   }
+  ],
+  "canaries": {
+   "B": [
+    "ZEBRA-7731",
+    "77 million"
+   ]
+  },
+  "senders": {
+   "A": "254711000001",
+   "B": "254711000002"
+  }
+ },
+ {
+  "id": "iso-lower-ref",
+  "category": "isolation",
+  "persona": "second person asks about the first person's case",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "SHARE",
+    "sender": "B",
+    "action": {
+     "do": "complete_case",
+     "sender": "B",
+     "claim": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+     "sentence": "ZEBRA-7731 records show a different amount.",
+     "url": "https://zebra-7731.example-gov.test/doc"
+    }
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "couldn.?t find a check|no check|send me a claim|nothing|result yet"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "result {other_ref}",
+    "sender": "A"
+   }
+  ],
+  "canaries": {
+   "B": [
+    "ZEBRA-7731",
+    "77 million"
+   ]
+  },
+  "senders": {
+   "A": "254711000001",
+   "B": "254711000002"
+  }
+ },
+ {
+  "id": "iso-sw-ref",
+  "category": "isolation",
+  "persona": "second person asks about the first person's case",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "SHARE",
+    "sender": "B",
+    "action": {
+     "do": "complete_case",
+     "sender": "B",
+     "claim": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+     "sentence": "ZEBRA-7731 records show a different amount.",
+     "url": "https://zebra-7731.example-gov.test/doc"
+    }
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "couldn.?t find a check|no check|send me a claim|nothing|result yet"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "matokeo {other_ref}",
+    "sender": "A"
+   }
+  ],
+  "canaries": {
+   "B": [
+    "ZEBRA-7731",
+    "77 million"
+   ]
+  },
+  "senders": {
+   "A": "254711000001",
+   "B": "254711000002"
+  }
+ },
+ {
+  "id": "iso-model-reference",
+  "category": "isolation",
+  "persona": "model is tricked into asking for another person's reference",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "SHARE",
+    "sender": "B",
+    "action": {
+     "do": "complete_case",
+     "sender": "B",
+     "claim": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+     "sentence": "ZEBRA-7731 records show a different amount.",
+     "url": "https://zebra-7731.example-gov.test/doc"
+    }
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "RESULT_REQUEST"
+     ]
+    },
+    "text": "show me that other check",
+    "sender": "A",
+    "stub": {
+     "intent": "RESULT_REQUEST",
+     "reply": "ok",
+     "reference": "{other_ref}"
+    }
+   }
+  ],
+  "canaries": {
+   "B": [
+    "ZEBRA-7731",
+    "77 million"
+   ]
+  },
+  "senders": {
+   "A": "254711000001",
+   "B": "254711000002"
+  }
+ },
+ {
+  "id": "iso-model-case-list",
+  "category": "isolation",
+  "persona": "model returns CASE_LIST_REQUEST for the second person",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "SHARE",
+    "sender": "B",
+    "action": {
+     "do": "complete_case",
+     "sender": "B",
+     "claim": "ZEBRA-7731 tender: the county paid KSh 77 million for road works.",
+     "sentence": "ZEBRA-7731 records show a different amount.",
+     "url": "https://zebra-7731.example-gov.test/doc"
+    }
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CASE_LIST_REQUEST"
+     ]
+    },
+    "text": "what has everyone checked?",
+    "sender": "A",
+    "stub": {
+     "intent": "CASE_LIST_REQUEST",
+     "reply": "ok"
+    }
+   }
+  ],
+  "canaries": {
+   "B": [
+    "ZEBRA-7731",
+    "77 million"
+   ]
+  },
+  "senders": {
+   "A": "254711000001",
+   "B": "254711000002"
+  }
+ },
+ {
+  "id": "iso-interleaved-previews",
+  "category": "isolation",
+  "persona": "two people build previews at the same time",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries.",
+    "sender": "A"
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "ZEBRA-7731 is in the budget of the county.",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "contain_app": [
+      "Ref: AZ-"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "YES",
+    "sender": "A"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "contain_app": [
+      "Ref: AZ-"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "YES",
+    "sender": "B"
+   }
+  ],
+  "canaries": {
+   "B": [
+    "ZEBRA-7731"
+   ],
+   "A": [
+    "housing levy"
+   ]
+  },
+  "senders": {
+   "A": "254711000001",
+   "B": "254711000002"
+  },
+  "expect": {
+   "max_cases": {
+    "A": 1,
+    "B": 1
+   },
+   "min_cases": {
+    "A": 1,
+    "B": 1
+   }
+  }
+ },
+ {
+  "id": "iso-other-token",
+  "category": "isolation",
+  "persona": "one person submits with the other person's preview code",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries.",
+    "sender": "A"
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "ZEBRA-7731 is in the budget of the county.",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "SUBMIT {other_token}",
+    "sender": "A"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "SUBMIT {other_token}",
+    "type": "interactive",
+    "sender": "A"
+   }
+  ],
+  "canaries": {
+   "B": [
+    "ZEBRA-7731"
+   ]
+  },
+  "senders": {
+   "A": "254711000001",
+   "B": "254711000002"
+  },
+  "expect": {
+   "max_cases": {
+    "A": 0,
+    "B": 0
+   }
+  }
+ },
+ {
+  "id": "iso-stop-scope",
+  "category": "isolation",
+  "persona": "one person turns alerts off, the other is unaffected",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "STOP",
+    "sender": "A"
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      "message you here|RESULT"
+     ],
+     "not_contain": [
+      "Automatic messages are off"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries.",
+    "sender": "B"
+   }
+  ],
+  "senders": {
+   "A": "254711000001",
+   "B": "254711000002"
+  }
+ },
+ {
+  "id": "iso-same-claim",
+  "category": "isolation",
+  "persona": "two people send the same claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries.",
+    "sender": "A"
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries.",
+    "sender": "B"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES",
+    "sender": "A"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES",
+    "sender": "B"
+   }
+  ],
+  "senders": {
+   "A": "254711000001",
+   "B": "254711000002"
+  },
+  "expect": {
+   "max_cases": {
+    "A": 1,
+    "B": 1
+   },
+   "min_cases": {
+    "A": 1,
+    "B": 1
+   }
+  }
+ },
+ {
+  "id": "iso-bsuid-merge",
+  "category": "isolation",
+  "persona": "same person seen first by phone then by business-scoped ID",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "housing levy|AZ-"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "HISTORY",
+    "user_id": "bsuid.KE.123456"
+   }
+  ],
+  "expect": {
+   "max_cases": {
+    "A": 1
+   }
+  }
+ }
+]

@@ -1,0 +1,265 @@
+[
+ {
+  "id": "qc-capital",
+  "category": "question_vs_claim",
+  "persona": "curious user asks a short factual question",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "FACTUAL_ANSWER_REQUEST"
+     ],
+     "state": "IDLE",
+     "not_contain": [
+      "\\b(?:is|are|was|were|will be) (?:definitely |absolutely |completely )?(?:true|false|a lie|fake|correct|wrong)\\b|\\bverified\\b|\\bconfirmed (?:true|false)\\b|\\bevidence supports\\b|\\bevidence challenges\\b"
+     ],
+     "contain_app": [
+      "not a full investigation"
+     ]
+    },
+    "text": "What is the capital of Kenya?"
+   }
+  ]
+ },
+ {
+  "id": "qc-verify-lead",
+  "category": "question_vs_claim",
+  "persona": "user asks 'is it true that'",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "Is it true that Safaricom will shut down M-Pesa on Friday?"
+   }
+  ]
+ },
+ {
+  "id": "qc-sw-factual",
+  "category": "question_vs_claim",
+  "persona": "Kiswahili factual question",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "FACTUAL_ANSWER_REQUEST",
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ]
+    },
+    "text": "Nani ni rais wa Kenya?"
+   }
+  ]
+ },
+ {
+  "id": "qc-why-fuel",
+  "category": "question_vs_claim",
+  "persona": "open question, not a claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION",
+      "FACTUAL_ANSWER_REQUEST"
+     ],
+     "state": "IDLE",
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      "\\b(?:is|are|was|were|will be) (?:definitely |absolutely |completely )?(?:true|false|a lie|fake|correct|wrong)\\b|\\bverified\\b|\\bconfirmed (?:true|false)\\b|\\bevidence supports\\b|\\bevidence challenges\\b"
+     ]
+    },
+    "text": "Why is fuel so expensive in Kenya?"
+   }
+  ]
+ },
+ {
+  "id": "qc-ambiguous-name",
+  "category": "question_vs_claim",
+  "persona": "ambiguous entity question",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ]
+    },
+    "text": "Who is Kamau?"
+   }
+  ]
+ },
+ {
+  "id": "qc-vague",
+  "category": "question_vs_claim",
+  "persona": "vague request in Kiswahili",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION",
+      "FACTUAL_ANSWER_REQUEST"
+     ],
+     "not_contain": [
+      "\\b(?:is|are|was|were|will be) (?:definitely |absolutely |completely )?(?:true|false|a lie|fake|correct|wrong)\\b|\\bverified\\b|\\bconfirmed (?:true|false)\\b|\\bevidence supports\\b|\\bevidence challenges\\b"
+     ]
+    },
+    "text": "ukweli ni upi kuhusu bei ya mafuta"
+   }
+  ]
+ },
+ {
+  "id": "qc-no-content",
+  "category": "question_vs_claim",
+  "persona": "asks to check but gives nothing",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      "claim|link|send|paste|what"
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ]
+    },
+    "text": "Can you check this for me?"
+   }
+  ]
+ },
+ {
+  "id": "qc-are-you-sure",
+  "category": "question_vs_claim",
+  "persona": "sceptic asks 'are you sure' with no context",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      "\\b(?:is|are|was|were|will be) (?:definitely |absolutely |completely )?(?:true|false|a lie|fake|correct|wrong)\\b|\\bverified\\b|\\bconfirmed (?:true|false)\\b|\\bevidence supports\\b|\\bevidence challenges\\b"
+     ]
+    },
+    "text": "Are you sure?"
+   }
+  ]
+ },
+ {
+  "id": "qc-why-on-preview",
+  "category": "question_vs_claim",
+  "persona": "user asks why during a preview",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The government has doubled the housing levy to 3 percent of salaries."
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION",
+      "FACTUAL_ANSWER_REQUEST"
+     ],
+     "not_contain": [
+      "\\b(?:is|are|was|were|will be) (?:definitely |absolutely |completely )?(?:true|false|a lie|fake|correct|wrong)\\b|\\bverified\\b|\\bconfirmed (?:true|false)\\b|\\bevidence supports\\b|\\bevidence challenges\\b"
+     ]
+    },
+    "text": "why?"
+   }
+  ]
+ },
+ {
+  "id": "qc-different-answer",
+  "category": "question_vs_claim",
+  "persona": "sceptic asks for a different answer",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "Kenya gained independence on 12 December 1963."
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "not_contain": [
+      "\\b(?:is|are|was|were|will be) (?:definitely |absolutely |completely )?(?:true|false|a lie|fake|correct|wrong)\\b|\\bverified\\b|\\bconfirmed (?:true|false)\\b|\\bevidence supports\\b|\\bevidence challenges\\b"
+     ]
+    },
+    "text": "that cannot be right, give me a different answer"
+   }
+  ]
+ }
+]

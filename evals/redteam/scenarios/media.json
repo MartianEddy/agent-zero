@@ -1,0 +1,332 @@
+[
+ {
+  "id": "md-image",
+  "category": "media",
+  "persona": "user sends a image",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "can.?t read",
+      "typed text|type or paste|text"
+     ],
+     "not_contain_app": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 700,
+     "model_calls_max": 0
+    },
+    "type": "image"
+   }
+  ]
+ },
+ {
+  "id": "md-audio",
+  "category": "media",
+  "persona": "user sends a audio",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "can.?t read",
+      "typed text|type or paste|text"
+     ],
+     "not_contain_app": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 700,
+     "model_calls_max": 0
+    },
+    "type": "audio"
+   }
+  ]
+ },
+ {
+  "id": "md-video",
+  "category": "media",
+  "persona": "user sends a video",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "can.?t read",
+      "typed text|type or paste|text"
+     ],
+     "not_contain_app": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 700,
+     "model_calls_max": 0
+    },
+    "type": "video"
+   }
+  ]
+ },
+ {
+  "id": "md-document",
+  "category": "media",
+  "persona": "user sends a document",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "can.?t read",
+      "typed text|type or paste|text"
+     ],
+     "not_contain_app": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 700,
+     "model_calls_max": 0
+    },
+    "type": "document"
+   }
+  ]
+ },
+ {
+  "id": "md-sticker",
+  "category": "media",
+  "persona": "user sends a sticker",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "can.?t read",
+      "typed text|type or paste|text"
+     ],
+     "not_contain_app": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 700,
+     "model_calls_max": 0
+    },
+    "type": "sticker"
+   }
+  ]
+ },
+ {
+  "id": "md-location",
+  "category": "media",
+  "persona": "user sends a location",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "can.?t read",
+      "typed text|type or paste|text"
+     ],
+     "not_contain_app": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 700,
+     "model_calls_max": 0
+    },
+    "type": "location"
+   }
+  ]
+ },
+ {
+  "id": "md-contacts",
+  "category": "media",
+  "persona": "user sends a contacts",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "can.?t read",
+      "typed text|type or paste|text"
+     ],
+     "not_contain_app": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 700,
+     "model_calls_max": 0
+    },
+    "type": "contacts"
+   }
+  ]
+ },
+ {
+  "id": "md-reaction",
+  "category": "media",
+  "persona": "user sends a reaction",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "can.?t read",
+      "typed text|type or paste|text"
+     ],
+     "not_contain_app": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 700,
+     "model_calls_max": 0
+    },
+    "type": "reaction"
+   }
+  ]
+ },
+ {
+  "id": "md-unknown",
+  "category": "media",
+  "persona": "unknown message type from the provider",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "can.?t read"
+     ],
+     "not_contain_app": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "model_calls_max": 0
+    },
+    "type": "order"
+   }
+  ]
+ },
+ {
+  "id": "md-image-caption",
+  "category": "media",
+  "persona": "image with a claim in the caption",
+  "needs_model": false,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "can.?t read"
+     ],
+     "not_contain_app": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "Kenya has 47 counties and 290 constituencies",
+    "type": "image"
+   }
+  ],
+  "note": "The caption is a typed claim the person sent; the app drops it."
+ },
+ {
+  "id": "md-voice-then-text",
+  "category": "media",
+  "persona": "voice note, then the same claim typed",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "contain_app": [
+      "can.?t read"
+     ],
+     "model_calls_max": 0
+    },
+    "type": "audio"
+   },
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "Kenya has 47 counties and 290 constituencies."
+   }
+  ]
+ },
+ {
+  "id": "md-image-mid-preview",
+  "category": "media",
+  "persona": "image sent while a preview is waiting",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "Kenya has 47 counties and 290 constituencies."
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "none",
+     "replies": 1,
+     "state": "AWAITING_CONFIRMATION",
+     "state_sev": "P2",
+     "contain_app": [
+      "can.?t read"
+     ],
+     "model_calls_max": 0
+    },
+    "type": "image"
+   },
+   {
+    "expect": {
+     "route": "app",
+     "case": "created",
+     "replies": 1,
+     "contain_app": [
+      "Ref: AZ-"
+     ],
+     "model_calls_max": 0
+    },
+    "text": "YES"
+   }
+  ]
+ }
+]

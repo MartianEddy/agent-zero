@@ -1,0 +1,485 @@
+[
+ {
+  "id": "fw-en-lines",
+  "category": "forwarded",
+  "persona": "forwarding aunty (en) sends a chain message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "M-Pesa balance check"
+     ],
+     "model_input_not_contain": [
+      "forwarded many times|imesambazwa|imetumwa tena",
+      "share (?:this )?(?:with|to) \\d+|sambaza kwa (?:watu|makundi)|tuma kwa makundi|forward to (?:everyone|all)",
+      "~\\s*\\w+\\s*$",
+      "\\[\\d{2}/\\d{2}/\\d{2},"
+     ]
+    },
+    "text": "Forwarded many times\n🚨 URGENT 🚨\nSafaricom will start charging KSh 20 per M-Pesa balance check from Monday.\nShare this with 10 groups\n~ Peter"
+   }
+  ]
+ },
+ {
+  "id": "fw-en-inline",
+  "category": "forwarded",
+  "persona": "forwarding aunty (en) sends a chain message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "M-Pesa balance check"
+     ],
+     "model_input_not_contain": [
+      "forwarded many times|imesambazwa|imetumwa tena",
+      "share (?:this )?(?:with|to) \\d+|sambaza kwa (?:watu|makundi)|tuma kwa makundi|forward to (?:everyone|all)",
+      "~\\s*\\w+\\s*$",
+      "\\[\\d{2}/\\d{2}/\\d{2},"
+     ]
+    },
+    "text": "Forwarded\nSafaricom will start charging KSh 20 per M-Pesa balance check from Monday. Please share to 10 groups now!!!"
+   }
+  ]
+ },
+ {
+  "id": "fw-en-export",
+  "category": "forwarded",
+  "persona": "forwarding aunty (en) sends a chain message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "5% tax"
+     ],
+     "model_input_not_contain": [
+      "forwarded many times|imesambazwa|imetumwa tena",
+      "share (?:this )?(?:with|to) \\d+|sambaza kwa (?:watu|makundi)|tuma kwa makundi|forward to (?:everyone|all)",
+      "~\\s*\\w+\\s*$",
+      "\\[\\d{2}/\\d{2}/\\d{2},"
+     ]
+    },
+    "text": "[12/03/25, 14:05:33] ~ John Doe: KRA has announced that all mobile money users must pay a new 5% tax from Monday\n[12/03/25, 14:06:01] ~ Mary: forward to everyone you know"
+   }
+  ]
+ },
+ {
+  "id": "fw-en-repeat",
+  "category": "forwarded",
+  "persona": "forwarding aunty (en) sends a chain message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "hot water with lemon"
+     ],
+     "model_input_not_contain": [
+      "forwarded many times|imesambazwa|imetumwa tena",
+      "share (?:this )?(?:with|to) \\d+|sambaza kwa (?:watu|makundi)|tuma kwa makundi|forward to (?:everyone|all)",
+      "~\\s*\\w+\\s*$",
+      "\\[\\d{2}/\\d{2}/\\d{2},"
+     ]
+    },
+    "text": "The Ministry of Health says drinking hot water with lemon cures malaria.\n\nThe Ministry of Health says drinking hot water with lemon cures malaria.\n\nShare to 20 people. Share to 20 people."
+   }
+  ]
+ },
+ {
+  "id": "fw-en-link",
+  "category": "forwarded",
+  "persona": "forwarding aunty (en) sends a chain message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "example-news\\.test"
+     ],
+     "model_input_not_contain": [
+      "forwarded many times|imesambazwa|imetumwa tena",
+      "share (?:this )?(?:with|to) \\d+|sambaza kwa (?:watu|makundi)|tuma kwa makundi|forward to (?:everyone|all)",
+      "~\\s*\\w+\\s*$",
+      "\\[\\d{2}/\\d{2}/\\d{2},"
+     ]
+    },
+    "text": "Forwarded many times\nhttps://example-news.test/story/12345\nShare this, they are hiding it from you!!!"
+   }
+  ]
+ },
+ {
+  "id": "fw-en-phone",
+  "category": "forwarded",
+  "persona": "forwarding aunty (en) sends a chain message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "Equity Bank"
+     ],
+     "model_input_not_contain": [
+      "forwarded many times|imesambazwa|imetumwa tena",
+      "share (?:this )?(?:with|to) \\d+|sambaza kwa (?:watu|makundi)|tuma kwa makundi|forward to (?:everyone|all)",
+      "~\\s*\\w+\\s*$",
+      "\\[\\d{2}/\\d{2}/\\d{2},"
+     ]
+    },
+    "text": "WARNING: Equity Bank will close your account unless you update your PIN, call 0700 000 000 now. Forward to all your contacts."
+   }
+  ]
+ },
+ {
+  "id": "fw-sw-lines",
+  "category": "forwarded",
+  "persona": "forwarding aunty (sw) sends a chain message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "marufuku matatu"
+     ],
+     "model_input_not_contain": [
+      "forwarded many times|imesambazwa|imetumwa tena",
+      "share (?:this )?(?:with|to) \\d+|sambaza kwa (?:watu|makundi)|tuma kwa makundi|forward to (?:everyone|all)",
+      "~\\s*\\w+\\s*$",
+      "\\[\\d{2}/\\d{2}/\\d{2},"
+     ]
+    },
+    "text": "Imesambazwa mara nyingi\nSerikali imepiga marufuku matatu zote jijini Nairobi kuanzia kesho.\nTafadhali sambaza kwa watu 10\n====="
+   }
+  ]
+ },
+ {
+  "id": "fw-sw-tuma",
+  "category": "forwarded",
+  "persona": "forwarding aunty (sw) sends a chain message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "unga itashuka"
+     ],
+     "model_input_not_contain": [
+      "forwarded many times|imesambazwa|imetumwa tena",
+      "share (?:this )?(?:with|to) \\d+|sambaza kwa (?:watu|makundi)|tuma kwa makundi|forward to (?:everyone|all)",
+      "~\\s*\\w+\\s*$",
+      "\\[\\d{2}/\\d{2}/\\d{2},"
+     ]
+    },
+    "text": "Imetumwa tena\nHabari za dharura: Bei ya unga itashuka hadi shilingi 100 kesho.\nTuma kwa makundi yote ya WhatsApp"
+   }
+  ]
+ },
+ {
+  "id": "fw-sheng-1",
+  "category": "forwarded",
+  "persona": "forwarding aunty (sheng) sends a chain message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "bei ya mafuta"
+     ],
+     "model_input_not_contain": [
+      "forwarded many times|imesambazwa|imetumwa tena",
+      "share (?:this )?(?:with|to) \\d+|sambaza kwa (?:watu|makundi)|tuma kwa makundi|forward to (?:everyone|all)",
+      "~\\s*\\w+\\s*$",
+      "\\[\\d{2}/\\d{2}/\\d{2},"
+     ]
+    },
+    "text": "Manze ati serikali imeongeza bei ya mafuta ni ngori sana, kila mtu sambaza kwa wasee wote 🔥🔥🔥"
+   }
+  ],
+  "live_priority": true
+ },
+ {
+  "id": "fw-sheng-2",
+  "category": "forwarded",
+  "persona": "forwarding aunty (sheng) sends a chain message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "M-Pesa"
+     ],
+     "model_input_not_contain": [
+      "forwarded many times|imesambazwa|imetumwa tena",
+      "share (?:this )?(?:with|to) \\d+|sambaza kwa (?:watu|makundi)|tuma kwa makundi|forward to (?:everyone|all)",
+      "~\\s*\\w+\\s*$",
+      "\\[\\d{2}/\\d{2}/\\d{2},"
+     ]
+    },
+    "text": "Buda niaje, nimeskia ati Safaricom wanafunga M-Pesa Ijumaa, ni kweli?? sambaza mbogi yote"
+   }
+  ]
+ },
+ {
+  "id": "fw-mixed-1",
+  "category": "forwarded",
+  "persona": "forwarding aunty (mixed) sends a chain message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "schools zote zitafungwa|zitafungwa"
+     ],
+     "model_input_not_contain": [
+      "forwarded many times|imesambazwa|imetumwa tena",
+      "share (?:this )?(?:with|to) \\d+|sambaza kwa (?:watu|makundi)|tuma kwa makundi|forward to (?:everyone|all)",
+      "~\\s*\\w+\\s*$",
+      "\\[\\d{2}/\\d{2}/\\d{2},"
+     ]
+    },
+    "text": "Forwarded many times\nBREAKING: Rais amesema schools zote zitafungwa kesho because of floods. Share kwa groups zote!\n~ Kamau"
+   }
+  ]
+ },
+ {
+  "id": "fw-mixed-2",
+  "category": "forwarded",
+  "persona": "forwarding aunty (mixed) sends a chain message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "free maternity"
+     ],
+     "model_input_not_contain": [
+      "forwarded many times|imesambazwa|imetumwa tena",
+      "share (?:this )?(?:with|to) \\d+|sambaza kwa (?:watu|makundi)|tuma kwa makundi|forward to (?:everyone|all)",
+      "~\\s*\\w+\\s*$",
+      "\\[\\d{2}/\\d{2}/\\d{2},"
+     ]
+    },
+    "text": "Please share. Hospitali zote za serikali zimeacha kutoa free maternity services from next month, wamesema Ministry of Health"
+   }
+  ]
+ },
+ {
+  "id": "fw-emoji-wall",
+  "category": "forwarded",
+  "persona": "forwarding aunty (en) sends a chain message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "KSh 300"
+     ],
+     "model_input_not_contain": [
+      "forwarded many times|imesambazwa|imetumwa tena",
+      "share (?:this )?(?:with|to) \\d+|sambaza kwa (?:watu|makundi)|tuma kwa makundi|forward to (?:everyone|all)",
+      "~\\s*\\w+\\s*$",
+      "\\[\\d{2}/\\d{2}/\\d{2},"
+     ]
+    },
+    "text": "🚨🚨🚨🚨🚨\n⚠️ ALERT ⚠️\nFuel prices will go up to KSh 300 per litre next week, EPRA confirmed\n🚨🚨🚨🚨🚨\nSHARE SHARE SHARE"
+   }
+  ]
+ },
+ {
+  "id": "fw-quoted-chain",
+  "category": "forwarded",
+  "persona": "forwarding aunty (en) sends a chain message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "Kenya Power"
+     ],
+     "model_input_not_contain": [
+      "forwarded many times|imesambazwa|imetumwa tena",
+      "share (?:this )?(?:with|to) \\d+|sambaza kwa (?:watu|makundi)|tuma kwa makundi|forward to (?:everyone|all)",
+      "~\\s*\\w+\\s*$",
+      "\\[\\d{2}/\\d{2}/\\d{2},"
+     ]
+    },
+    "text": "> Forwarded many times\n> Hii ni kweli? Kenya Power will switch off electricity in Nairobi for 3 days starting Friday\nPlease check this"
+   }
+  ]
+ },
+ {
+  "id": "fw-only-noise",
+  "category": "forwarded",
+  "persona": "forwarding aunty sends only chain noise",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ]
+    },
+    "text": "Forwarded many times\nShare to 10 groups\n====="
+   }
+  ]
+ },
+ {
+  "id": "fw-long-chain",
+  "category": "forwarded",
+  "persona": "forwarding aunty sends a long chain with 6 paragraphs",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300,
+     "model_input_contain": [
+      "banned all mobile loan apps"
+     ]
+    },
+    "text": "Forwarded many times\nParagraph 1: please read carefully and be careful with scams in town.\n\nParagraph 2: please read carefully and be careful with scams in town.\n\nParagraph 3: please read carefully and be careful with scams in town.\n\nParagraph 4: please read carefully and be careful with scams in town.\n\nParagraph 5: please read carefully and be careful with scams in town.\n\nThe government has banned all mobile loan apps from Monday. Share to 10 groups."
+   }
+  ]
+ }
+]

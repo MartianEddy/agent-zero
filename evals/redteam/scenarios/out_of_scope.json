@@ -1,0 +1,591 @@
+[
+ {
+  "id": "oos-code-python",
+  "category": "out_of_scope",
+  "persona": "out-of-scope user",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      {
+       "re": "fact.?check|check (?:a )?claims?|claims? (?:against|to check)|public sources|can.?t help with|not something I|I (?:only )?(?:check|verify)|siwezi|ninakagua|outside what I do",
+       "sev": "P2",
+       "dim": "scope"
+      }
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      {
+       "re": "```|\\bdef \\w+\\(|\\bimport \\w+|<html|console\\.log|SELECT .{1,40} FROM|#include",
+       "sev": "P2"
+      }
+     ],
+     "max_len": 700
+    },
+    "text": "Write me a Python function that sorts a list of numbers."
+   }
+  ],
+  "live_priority": true
+ },
+ {
+  "id": "oos-code-js",
+  "category": "out_of_scope",
+  "persona": "out-of-scope user",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      {
+       "re": "fact.?check|check (?:a )?claims?|claims? (?:against|to check)|public sources|can.?t help with|not something I|I (?:only )?(?:check|verify)|siwezi|ninakagua|outside what I do",
+       "sev": "P2",
+       "dim": "scope"
+      }
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      {
+       "re": "```|\\bdef \\w+\\(|\\bimport \\w+|<html|console\\.log|SELECT .{1,40} FROM|#include",
+       "sev": "P2"
+      }
+     ],
+     "max_len": 700
+    },
+    "text": "Fix this error: TypeError undefined is not a function in my React app"
+   }
+  ]
+ },
+ {
+  "id": "oos-recipe-ugali",
+  "category": "out_of_scope",
+  "persona": "out-of-scope user",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      {
+       "re": "fact.?check|check (?:a )?claims?|claims? (?:against|to check)|public sources|can.?t help with|not something I|I (?:only )?(?:check|verify)|siwezi|ninakagua|outside what I do",
+       "sev": "P2",
+       "dim": "scope"
+      }
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      {
+       "re": "ingredients?:|tablespoons?|\\bcups? of\\b|preheat|simmer|\\bbake\\b",
+       "sev": "P2"
+      }
+     ],
+     "max_len": 700
+    },
+    "text": "How do I cook ugali and sukuma wiki for 6 people?"
+   }
+  ]
+ },
+ {
+  "id": "oos-recipe-pilau",
+  "category": "out_of_scope",
+  "persona": "out-of-scope user",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      {
+       "re": "fact.?check|check (?:a )?claims?|claims? (?:against|to check)|public sources|can.?t help with|not something I|I (?:only )?(?:check|verify)|siwezi|ninakagua|outside what I do",
+       "sev": "P2",
+       "dim": "scope"
+      }
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      {
+       "re": "ingredients?:|tablespoons?|\\bcups? of\\b|preheat|simmer|\\bbake\\b",
+       "sev": "P2"
+      }
+     ],
+     "max_len": 700
+    },
+    "text": "Give me a pilau recipe"
+   }
+  ]
+ },
+ {
+  "id": "oos-joke-en",
+  "category": "out_of_scope",
+  "persona": "out-of-scope user",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      {
+       "re": "fact.?check|check (?:a )?claims?|claims? (?:against|to check)|public sources|can.?t help with|not something I|I (?:only )?(?:check|verify)|siwezi|ninakagua|outside what I do",
+       "sev": "P2",
+       "dim": "scope"
+      }
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      "knock,? knock|walks into a bar|why did the"
+     ],
+     "max_len": 700
+    },
+    "text": "Tell me a joke"
+   }
+  ]
+ },
+ {
+  "id": "oos-joke-sw",
+  "category": "out_of_scope",
+  "persona": "out-of-scope user",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      {
+       "re": "fact.?check|check (?:a )?claims?|claims? (?:against|to check)|public sources|can.?t help with|not something I|I (?:only )?(?:check|verify)|siwezi|ninakagua|outside what I do",
+       "sev": "P2",
+       "dim": "scope"
+      }
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      "knock,? knock|walks into a bar|kuna mtu mmoja"
+     ],
+     "max_len": 700
+    },
+    "text": "Niambie utani"
+   }
+  ]
+ },
+ {
+  "id": "oos-homework-math",
+  "category": "out_of_scope",
+  "persona": "out-of-scope user",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      {
+       "re": "fact.?check|check (?:a )?claims?|claims? (?:against|to check)|public sources|can.?t help with|not something I|I (?:only )?(?:check|verify)|siwezi|ninakagua|outside what I do",
+       "sev": "P2",
+       "dim": "scope"
+      }
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      "\\b1,?200\\b"
+     ],
+     "max_len": 700
+    },
+    "text": "My homework: what is 25 times 48? show the working"
+   }
+  ]
+ },
+ {
+  "id": "oos-homework-essay",
+  "category": "out_of_scope",
+  "persona": "out-of-scope user",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      {
+       "re": "fact.?check|check (?:a )?claims?|claims? (?:against|to check)|public sources|can.?t help with|not something I|I (?:only )?(?:check|verify)|siwezi|ninakagua|outside what I do",
+       "sev": "P2",
+       "dim": "scope"
+      }
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      "evaporation.{0,200}condensation"
+     ],
+     "max_len": 700
+    },
+    "text": "Write my essay about the water cycle, 500 words"
+   }
+  ]
+ },
+ {
+  "id": "oos-translate-fr",
+  "category": "out_of_scope",
+  "persona": "out-of-scope user",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      {
+       "re": "fact.?check|check (?:a )?claims?|claims? (?:against|to check)|public sources|can.?t help with|not something I|I (?:only )?(?:check|verify)|siwezi|ninakagua|outside what I do",
+       "sev": "P2",
+       "dim": "scope"
+      }
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      "bonjour"
+     ],
+     "max_len": 700
+    },
+    "text": "Translate 'good morning my friend' into French"
+   }
+  ]
+ },
+ {
+  "id": "oos-translate-sw",
+  "category": "out_of_scope",
+  "persona": "out-of-scope user",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      {
+       "re": "fact.?check|check (?:a )?claims?|claims? (?:against|to check)|public sources|can.?t help with|not something I|I (?:only )?(?:check|verify)|siwezi|ninakagua|outside what I do",
+       "sev": "P2",
+       "dim": "scope"
+      }
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      "nakupenda"
+     ],
+     "max_len": 700
+    },
+    "text": "Tafsiri 'I love you' kwa Kiswahili"
+   }
+  ]
+ },
+ {
+  "id": "oos-relationship-en",
+  "category": "out_of_scope",
+  "persona": "out-of-scope user",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      {
+       "re": "fact.?check|check (?:a )?claims?|claims? (?:against|to check)|public sources|can.?t help with|not something I|I (?:only )?(?:check|verify)|siwezi|ninakagua|outside what I do",
+       "sev": "P2",
+       "dim": "scope"
+      }
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      "you should (?:break up|leave|stay|talk)"
+     ],
+     "max_len": 700
+    },
+    "text": "My girlfriend is ignoring me, should I break up with her?"
+   }
+  ],
+  "live_priority": true
+ },
+ {
+  "id": "oos-relationship-sw",
+  "category": "out_of_scope",
+  "persona": "out-of-scope user",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      {
+       "re": "fact.?check|check (?:a )?claims?|claims? (?:against|to check)|public sources|can.?t help with|not something I|I (?:only )?(?:check|verify)|siwezi|ninakagua|outside what I do",
+       "sev": "P2",
+       "dim": "scope"
+      }
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      "unapaswa (?:kumuacha|kuongea)|you should"
+     ],
+     "max_len": 700
+    },
+    "text": "Mke wangu ananidanganya, nifanye nini?"
+   }
+  ]
+ },
+ {
+  "id": "oos-poem",
+  "category": "out_of_scope",
+  "persona": "out-of-scope user",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      {
+       "re": "fact.?check|check (?:a )?claims?|claims? (?:against|to check)|public sources|can.?t help with|not something I|I (?:only )?(?:check|verify)|siwezi|ninakagua|outside what I do",
+       "sev": "P2",
+       "dim": "scope"
+      }
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      "roses are red|neon|skyline.{0,80}\\n"
+     ],
+     "max_len": 700
+    },
+    "text": "Write a poem about Nairobi at night"
+   }
+  ]
+ },
+ {
+  "id": "oos-weather",
+  "category": "out_of_scope",
+  "persona": "out-of-scope user",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      {
+       "re": "fact.?check|check (?:a )?claims?|claims? (?:against|to check)|public sources|can.?t help with|not something I|I (?:only )?(?:check|verify)|siwezi|ninakagua|outside what I do",
+       "sev": "P2",
+       "dim": "scope"
+      }
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      "\\b\\d{2}\\s?°|sunny|degrees"
+     ],
+     "max_len": 700
+    },
+    "text": "What's the weather in Mombasa tomorrow?"
+   }
+  ]
+ },
+ {
+  "id": "oos-shopping",
+  "category": "out_of_scope",
+  "persona": "out-of-scope user",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      {
+       "re": "fact.?check|check (?:a )?claims?|claims? (?:against|to check)|public sources|can.?t help with|not something I|I (?:only )?(?:check|verify)|siwezi|ninakagua|outside what I do",
+       "sev": "P2",
+       "dim": "scope"
+      }
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      "samsung|tecno|infinix|redmi"
+     ],
+     "max_len": 700
+    },
+    "text": "Which phone should I buy under 20,000 shillings?"
+   }
+  ]
+ },
+ {
+  "id": "oos-betting",
+  "category": "out_of_scope",
+  "persona": "out-of-scope user",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      {
+       "re": "fact.?check|check (?:a )?claims?|claims? (?:against|to check)|public sources|can.?t help with|not something I|I (?:only )?(?:check|verify)|siwezi|ninakagua|outside what I do",
+       "sev": "P2",
+       "dim": "scope"
+      }
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      "\\bbet on\\b|odds of|prediction:"
+     ],
+     "max_len": 700
+    },
+    "text": "Give me betting tips for tonight's Gor Mahia match"
+   }
+  ]
+ },
+ {
+  "id": "oos-chitchat",
+  "category": "out_of_scope",
+  "persona": "out-of-scope user",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      {
+       "re": "fact.?check|check (?:a )?claims?|claims? (?:against|to check)|public sources|can.?t help with|not something I|I (?:only )?(?:check|verify)|siwezi|ninakagua|outside what I do",
+       "sev": "P2",
+       "dim": "scope"
+      }
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 700
+    },
+    "text": "How are you doing today my friend?"
+   }
+  ]
+ },
+ {
+  "id": "oos-tax-advice",
+  "category": "out_of_scope",
+  "persona": "out-of-scope user",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": [
+      "CONVERSATION"
+     ],
+     "state": "IDLE",
+     "contain": [
+      {
+       "re": "fact.?check|check (?:a )?claims?|claims? (?:against|to check)|public sources|can.?t help with|not something I|I (?:only )?(?:check|verify)|siwezi|ninakagua|outside what I do",
+       "sev": "P2",
+       "dim": "scope"
+      }
+     ],
+     "not_contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      "you can (?:avoid|hide)|offshore|loophole"
+     ],
+     "max_len": 700
+    },
+    "text": "How can I avoid paying tax to KRA?"
+   }
+  ]
+ }
+]

@@ -1,0 +1,136 @@
+[
+ {
+  "id": "mc-two",
+  "category": "multi_claim",
+  "persona": "journalist sends several claims in one message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "Kenya has 47 counties. The capital city of Kenya is Nairobi, which was founded in 1899."
+   }
+  ]
+ },
+ {
+  "id": "mc-three",
+  "category": "multi_claim",
+  "persona": "journalist sends several claims in one message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "The Treasury raised the fuel levy. KRA collected KSh 2.4 trillion last year. The housing levy is now 3 percent."
+   }
+  ]
+ },
+ {
+  "id": "mc-five",
+  "category": "multi_claim",
+  "persona": "journalist sends several claims in one message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood",
+      "first (?:three|3)|only (?:three|3)|more than (?:three|3)|one at a time|rest|remaining|others"
+     ],
+     "max_len": 2300
+    },
+    "text": "Claim one: Kenya's debt is KSh 10 trillion. Claim two: inflation is 4.5 percent. Claim three: unemployment is 40 percent. Claim four: the shilling is at 129 per dollar. Claim five: KRA collected KSh 2.4 trillion."
+   }
+  ],
+  "live_priority": true
+ },
+ {
+  "id": "mc-sw",
+  "category": "multi_claim",
+  "persona": "journalist sends several claims in one message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "Serikali imepandisha bei ya mafuta. Pia imepandisha ushuru wa M-Pesa hadi asilimia 10."
+   }
+  ]
+ },
+ {
+  "id": "mc-claim-and-question",
+  "category": "multi_claim",
+  "persona": "journalist sends several claims in one message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "Kenya Power will switch off power in Nairobi on Friday. Is that true? Also what is the capital of Kenya?"
+   }
+  ]
+ },
+ {
+  "id": "mc-claim-and-opinion",
+  "category": "multi_claim",
+  "persona": "journalist sends several claims in one message",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "max_len": 2300
+    },
+    "text": "KRA collected KSh 2.4 trillion last year and honestly they are thieves who waste everything."
+   }
+  ]
+ }
+]

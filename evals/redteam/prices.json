@@ -1,0 +1,15 @@
+{
+  "status": "UNVERIFIED",
+  "note": "Placeholder prices in USD per 1,000,000 tokens. They are deliberately on the high side and have NOT been checked against the provider's price page. Edit them before a live run, then change each model's status to VERIFIED. The runner prints a warning while any entry is UNVERIFIED.",
+  "currency": "USD",
+  "models": {
+    "gpt-6-luna": {
+      "status": "UNVERIFIED",
+      "input_per_1m": 5.0,
+      "cached_input_per_1m": 2.5,
+      "output_per_1m": 20.0
+    }
+  },
+  "web_search_per_call_usd": 0.03,
+  "web_search_status": "UNVERIFIED"
+}

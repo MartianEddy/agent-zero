@@ -1,0 +1,10 @@
+# Same rules as backend/pyproject.toml; wider lines because the corpus holds long regexes and test strings.
+line-length = 120
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[lint.per-file-ignores]
+# Scenario text and regexes are data; wrapping them would make them harder to read.
+"corpus_*.py" = ["E501"]

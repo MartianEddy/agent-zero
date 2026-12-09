@@ -20,3 +20,6 @@ backend/.local-storage/
 node_modules/
 .next/
 backups/
+
+# red-team run output (transcripts, may contain generated text)
+evals/redteam/runs/
