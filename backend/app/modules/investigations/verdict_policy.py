@@ -118,11 +118,18 @@ def assess_verdict(
     contradicting = [item for item in eligible if item.stance == "CONTRADICTS"]
     support_groups = _counted_groups(supporting)
     contradiction_groups = _counted_groups(contradicting)
-    uses_unregistered = any(
-        item.source_tier in ANCHOR_REQUIRED_TIERS
-        and item.independence_group_id in (support_groups | contradiction_groups)
-        for item in eligible
-    )
+    def _needs_unregistered(items: list[EvidenceSignal], groups: set[str], authority: set[str]):
+        """True only when the verdict would fail without the unregistered sites.
+
+        A site we cannot vouch for that merely agrees with sources we can vouch for must
+        not lower confidence: more agreement is never less certain.
+        """
+        registered = {
+            item.independence_group_id
+            for item in items
+            if item.source_tier not in ANCHOR_REQUIRED_TIERS
+        }
+        return bool(groups - registered) and not meets_threshold(registered, authority)
     support_authority = {
         item.independence_group_id for item in supporting if _is_authoritative(item, claim_type)
     }
@@ -218,6 +225,14 @@ def assess_verdict(
     relevant_groups = support_groups | contradiction_groups
     authoritative_groups = support_authority | contradiction_authority
     decided = verdict in {"SUPPORTED", "CONTRADICTED"}
+    if verdict == "SUPPORTED":
+        uses_unregistered = _needs_unregistered(supporting, support_groups, support_authority)
+    elif verdict == "CONTRADICTED":
+        uses_unregistered = _needs_unregistered(
+            contradicting, contradiction_groups, contradiction_authority
+        )
+    else:
+        uses_unregistered = False
     opposed = bool(contradiction_groups if verdict == "SUPPORTED" else support_groups) and decided
 
     if verdict == "NOT_VERIFIABLE" or not relevant_groups:

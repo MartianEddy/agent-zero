@@ -4,7 +4,9 @@ import type { Claim, Evidence, Finding } from "@/app/investigate/types";
 import { Card } from "@/components/ui/card";
 import { VerdictBadge } from "@/components/workspace/VerdictBadge";
 import { CLAIM_TYPE_LABEL } from "@/lib/api";
+import { readOutcome } from "@/lib/outcome.mjs";
 import { ConfidencePanel } from "./ConfidencePanel";
+import { EvidenceSplit } from "./EvidenceSplit";
 import { citedEvidence } from "./model";
 
 function citationLabel(evidence: Evidence | undefined, fallback: number) {
@@ -16,6 +18,7 @@ export function ClaimResult({ claim, finding, evidence, finished, dateBasis, onC
   claim: Claim; finding?: Finding; evidence: Evidence[]; finished: boolean; dateBasis: string | null; onCite: (evidenceId: string) => void;
 }) {
   const cited = finding ? citedEvidence(finding, evidence) : [];
+  const outcome = finding ? (readOutcome(finding.confidence_detail) as { headline: string; why: string; nextStep: string; technical: boolean } | null) : null;
   return (
     <Card className="overflow-hidden">
       <div className="border-b border-line bg-subtle/60 px-5 py-3 sm:px-6">
@@ -29,7 +32,13 @@ export function ClaimResult({ claim, finding, evidence, finished, dateBasis, onC
           <>
             <div>
               <VerdictBadge status={finding.status} className="px-3 py-2 text-sm" />
-              <p className="mt-3 max-w-2xl leading-7 text-muted">{statusPresentation(finding.status).explanation as string}</p>
+              {outcome ? (
+                <div className="mt-3 max-w-2xl">
+                  <p className="text-lg font-semibold leading-snug">{safeEvidenceText(outcome.headline)}</p>
+                  <p className="mt-1 leading-7 text-muted">{safeEvidenceText(outcome.why)}</p>
+                  {outcome.nextStep && <p className="mt-2 text-sm font-medium text-ink-soft">What to do next: {safeEvidenceText(outcome.nextStep)}</p>}
+                </div>
+              ) : <p className="mt-3 max-w-2xl leading-7 text-muted">{statusPresentation(finding.status).explanation as string}</p>}
             </div>
 
             <div className="max-w-2xl leading-7 text-ink-soft">
@@ -41,6 +50,7 @@ export function ClaimResult({ claim, finding, evidence, finished, dateBasis, onC
             </div>
             {finding.unsupported_statements_removed && <p className="text-sm text-muted" role="status">Some statements were removed because they could not be tied to a source.</p>}
 
+            <EvidenceSplit claim={claim.text} cited={cited} onCite={onCite} />
             <ConfidencePanel finding={finding} />
             {finding.limitations && <p className="text-sm leading-6 text-muted">{safeEvidenceText(finding.limitations)}</p>}
 

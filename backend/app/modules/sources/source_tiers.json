@@ -13,7 +13,17 @@
     "imf.org",
     "fifa.com",
     "cafonline.com",
-    "olympics.com"
+    "olympics.com",
+    "unesco.org",
+    "unfpa.org",
+    "unicef.org",
+    "unhcr.org",
+    "fao.org",
+    "undp.org",
+    "wfp.org",
+    "ilo.org",
+    "unep.org",
+    "africacdc.org"
   ],
   "FACT_CHECK": [
     "africacheck.org",
@@ -51,7 +61,8 @@
     "bloomberg.com",
     "ft.com",
     "economist.com",
-    "npr.org"
+    "npr.org",
+    "capitalfm.africa"
   ],
   "SECONDARY_AGGREGATOR": [],
   "UNVERIFIED_SOCIAL": [

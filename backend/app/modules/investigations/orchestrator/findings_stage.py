@@ -25,6 +25,7 @@ from app.modules.investigations.models import (
     VerificationBrief,
 )
 from app.modules.investigations.orchestrator import common
+from app.modules.investigations.outcome import classify_outcome
 from app.modules.investigations.summary import finding_result_summary
 from app.modules.investigations.verdict_policy import (
     EvidenceSignal,
@@ -32,7 +33,7 @@ from app.modules.investigations.verdict_policy import (
     assess_verdict,
     build_independence_groups,
 )
-from app.modules.sources.registry import authority_fits_claim
+from app.modules.sources.registry import SUFFIX_ENTRIES, authority_fits_claim, lookup_source
 from app.modules.sources.tiers import effective_source_tier
 
 
@@ -332,12 +333,14 @@ def _persist_findings(
             status=status,
             statement=statement,
             evidence_confidence=evidence_confidence,
-            confidence_detail=score_confidence(
-                claim.claim_type,
+            confidence_detail=_detail_with_outcome(
+                session,
+                claim,
                 status,
                 citation_signals,
-                confidence_label=evidence_confidence,
-            ).to_dict(),
+                evidence_confidence,
+                source_by_id,
+            ),
             confidence_rationale=confidence_rationale[:1000],
             explanation_json=checked_sentences,
             unsupported_statements_removed=unsupported_removed,
@@ -545,6 +548,48 @@ def _passage_addresses_claim(claim_text: str, passage: str, *, rebuttal: bool = 
     shared = {term for term in claim_terms if term in passage_terms or term[:6] in stems}
     needed = 1 if len(claim_terms) <= 2 or rebuttal else 2
     return len(shared) >= needed
+
+
+def _display_name(source) -> str:
+    domain = (source.domain or "").removeprefix("www.")
+    entry = lookup_source(domain) if domain else None
+    if entry is not None and entry.domain not in SUFFIX_ENTRIES:
+        return entry.name
+    return source.publisher or domain or "a source"
+
+
+def _detail_with_outcome(
+    session: Session, claim, status: str, signals, confidence_label: str, source_by_id
+) -> dict[str, object]:
+    """The numeric score plus a plain explanation of why this result came out as it did."""
+    detail = score_confidence(
+        claim.claim_type, status, signals, confidence_label=confidence_label
+    ).to_dict()
+    names: dict[str, list[str]] = {"SUPPORTS": [], "CONTRADICTS": []}
+    domains: set[str] = set()
+    for signal in signals:
+        try:
+            evidence = session.get(Evidence, UUID(signal.evidence_id))
+        except ValueError:
+            continue
+        source = source_by_id.get(evidence.source_id) if evidence and evidence.source_id else None
+        if source is None or signal.stance not in names:
+            continue
+        names[signal.stance].append(_display_name(source))
+        if signal.stance == "SUPPORTS" and source.domain:
+            domains.add(source.domain.removeprefix("www."))
+    sources = list(source_by_id.values())
+    outcome = classify_outcome(
+        verdict=status,
+        signals=signals,
+        retrieved_sources=sum(1 for s in sources if s.retrieval_status == "RETRIEVED"),
+        failed_sources=sum(1 for s in sources if s.retrieval_status == "FAILED"),
+        support_names=names["SUPPORTS"],
+        challenge_names=names["CONTRADICTS"],
+        support_domains=len(domains),
+    )
+    detail["outcome"] = outcome.to_dict()
+    return detail
 
 
 def _nothing_countable_statement(session: Session, accepted, source_by_id) -> str:

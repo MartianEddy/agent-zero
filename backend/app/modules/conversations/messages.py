@@ -216,6 +216,23 @@ def related_line(related: list[tuple[str, str]]) -> str | None:
     return f"*Related earlier cases:* {items}. Reply *RESULT <ref>* to open one."
 
 
+def _outcome(item: "FindingView") -> dict | None:
+    """The plain explanation stored with a finding, when it is well formed."""
+    detail = getattr(item, "confidence_detail", None)
+    outcome = detail.get("outcome") if isinstance(detail, dict) else None
+    if isinstance(outcome, dict) and outcome.get("headline") and outcome.get("why"):
+        return outcome
+    return None
+
+
+def _undecided_label(item: "FindingView") -> str:
+    """For an undecided result, say why, not just 'not enough evidence'."""
+    outcome = _outcome(item)
+    if item.status == "INSUFFICIENT_EVIDENCE" and outcome:
+        return str(outcome["headline"])
+    return VERDICT_HEADLINES.get(item.status, "No result yet")
+
+
 def result_message(
     findings: list[FindingView],
     *,
@@ -246,12 +263,17 @@ def result_message(
         )
     elif len(findings) == 1:
         item = findings[0]
-        lines.append(f"*{VERDICT_HEADLINES.get(item.status, 'No result yet')}*")
-        lines.append(f"“{clip(item.claim, 200)}”\n{clip(item.headline, 360)}")
+        outcome = _outcome(item)
+        lines.append(f"*{_undecided_label(item)}*")
+        if item.status == "INSUFFICIENT_EVIDENCE" and outcome:
+            body = f"{outcome['why']} {outcome['next_step']}"
+        else:
+            body = item.headline
+        lines.append(f"“{clip(item.claim, 200)}”\n{clip(body, 360)}")
     else:
         lines.append(f"*{len(findings)} claims checked*")
         for number, item in enumerate(findings, start=1):
-            label = VERDICT_HEADLINES.get(item.status, "No result yet")
+            label = _undecided_label(item)
             words = CONFIDENCE_PHRASES.get(item.confidence)
             tag = f" ({words})" if words and item.status not in _NO_CONFIDENCE else ""
             lines.append(

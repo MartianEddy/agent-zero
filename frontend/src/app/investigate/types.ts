@@ -129,6 +129,8 @@ export type ConfidenceDetail = {
   groups_against?: number;
   drivers?: ConfidenceDriver[] | null;
   method?: string;
+  /** Plain reason for the result, from the evidence engine. Absent on older cases. */
+  outcome?: { code: string; headline: string; why: string; next_step?: string; technical?: boolean } | null;
 };
 
 export type Finding = {
