@@ -4,8 +4,8 @@ import { Logo } from "@/components/brand/Logo";
 import { WHATSAPP_CONTACT_URL } from "@/lib/contact";
 
 const columns = [
-  { title: "Product", links: [{ label: "How it works", href: "/how-it-works" }, { label: "Methodology", href: "/methodology" }, { label: "WhatsApp", href: "/whatsapp" }, { label: "Open workspace", href: "/dashboard" }] },
-  { title: "Company", links: [{ label: "About", href: "/about" }, { label: "For teams", href: "/newsrooms" }, { label: "FAQ", href: "/faq" }, { label: "Privacy", href: "/privacy" }] },
+  { title: "Product", links: [{ label: "Check a claim", href: "/investigate" }, { label: "My cases", href: "/investigations" }, { label: "Graph", href: "/graph" }, { label: "How it works", href: "/how-it-works" }, { label: "Account", href: "/account" }] },
+  { title: "Learn and company", links: [{ label: "Methodology", href: "/methodology" }, { label: "WhatsApp", href: "/whatsapp" }, { label: "For teams", href: "/newsrooms" }, { label: "FAQ", href: "/faq" }, { label: "About", href: "/about" }, { label: "Privacy", href: "/privacy" }] },
 ];
 
 export function SiteFooter() {

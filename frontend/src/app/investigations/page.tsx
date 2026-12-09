@@ -52,8 +52,8 @@ export default function CasesPage() {
   return (
     <WorkspaceShell>
       <WorkspacePage>
-        <PageHeader eyebrow="Case history" title="Cases" description="Reopen any claim, link, image or video that was checked in this demo."
-          actions={<Button asChild><Link href="/investigate"><Plus /> New check</Link></Button>} />
+        <PageHeader eyebrow="My cases" title="My cases" description="Reopen any claim, link, image or video you have checked. Cases made in this browser stay here."
+          actions={<Button asChild><Link href="/investigate"><Plus /> Check a claim</Link></Button>} />
 
         <div className="mb-6 grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
@@ -78,9 +78,9 @@ export default function CasesPage() {
 
         <Card className="overflow-hidden">
           {loading && <div className="divide-y divide-line">{[0, 1, 2, 3].map((key) => <div key={key} className="flex items-center gap-4 px-5 py-4"><Skeleton className="size-9" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-2/3" /><Skeleton className="h-3 w-1/4" /></div></div>)}</div>}
-          {error && <div className="px-5 py-10 text-center"><p className="font-medium">Cases could not be loaded</p><p className="mt-1 text-sm text-muted">Please check your connection and try again.</p><Button className="mt-4" variant="outline" onClick={() => window.location.reload()}>Try again</Button></div>}
-          {items && items.length === 0 && <div className="px-5 py-14 text-center"><p className="font-medium">No checks yet</p><p className="mt-1 text-sm text-muted">Check a claim, link or image to get started.</p><Button asChild className="mt-4"><Link href="/investigate">Start a check</Link></Button></div>}
-          {items && items.length > 0 && filtered.length === 0 && <div className="px-5 py-12 text-center"><p className="font-medium">No matching cases</p><p className="mt-1 text-sm text-muted">Try a different search or filter.</p></div>}
+          {error && <div className="px-5 py-10 text-center"><p className="font-medium">Your cases could not be loaded</p><p className="mt-1 text-sm text-muted">Please check your connection and try again. You can still check a new claim.</p><div className="mt-4 flex flex-wrap justify-center gap-3"><Button variant="outline" onClick={() => window.location.reload()}>Try again</Button><Button asChild><Link href="/investigate">Check a claim</Link></Button></div></div>}
+          {items && items.length === 0 && <div className="px-5 py-14 text-center"><p className="font-medium">You have not checked anything yet</p><p className="mt-1 text-sm text-muted">Paste a claim, a link or an image. Agent 0 will show you what it understood before it starts.</p><div className="mt-4 flex flex-wrap justify-center gap-3"><Button asChild><Link href="/investigate">Check a claim</Link></Button><Button asChild variant="outline"><Link href="/how-it-works">How it works</Link></Button></div></div>}
+          {items && items.length > 0 && filtered.length === 0 && <div className="px-5 py-12 text-center"><p className="font-medium">No matching cases</p><p className="mt-1 text-sm text-muted">Try a different search or filter.</p><Button className="mt-4" variant="outline" onClick={() => { setQuery(""); setFilter("ALL"); }}>Clear search and filter</Button></div>}
           {filtered.length > 0 && <div className="divide-y divide-line">{filtered.map((item) => <CaseRow key={item.id} item={item} />)}</div>}
         </Card>
         {items?.length === 50 && <p className="mt-3 text-xs text-faint">Showing the latest 50 cases. Use a reference to open an older one.</p>}

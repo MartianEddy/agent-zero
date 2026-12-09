@@ -3,21 +3,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { ArrowUpRight, BookOpen, CircleHelp, FolderOpen, LayoutDashboard, Plus, Smartphone } from "lucide-react";
+import { ArrowUpRight, BookOpen, CircleHelp, LayoutDashboard, Plus, Smartphone } from "lucide-react";
+import { PRIMARY_NAV } from "@/components/site/nav";
 import { Logo } from "@/components/brand/Logo";
 import { WHATSAPP_CONTACT_URL } from "@/lib/contact";
 import { cn } from "@/lib/utils";
 
-const primary = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard, match: (path: string) => path === "/dashboard" },
-  { href: "/investigate", label: "New check", icon: Plus, match: (path: string) => path === "/investigate" },
-  { href: "/investigations", label: "Cases", icon: FolderOpen, match: (path: string) => path.startsWith("/investigations") },
-];
 const learn = [
+  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/methodology", label: "How results are decided", icon: BookOpen },
   { href: "/faq", label: "Help and FAQ", icon: CircleHelp },
   { href: "/whatsapp", label: "Check on WhatsApp", icon: Smartphone },
 ];
+
+const TAB_LABEL: Record<string, string> = { "Check a claim": "Check", "My cases": "Cases", "How it works": "How" };
 
 function NavLink({ href, label, icon: Icon, active }: { href: string; label: string; icon: typeof Plus; active?: boolean }) {
   return (
@@ -35,10 +34,10 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       <aside aria-label="Workspace" className="sticky top-0 hidden h-screen flex-col gap-1 overflow-y-auto border-r border-line bg-surface px-4 py-5 lg:flex">
         <Link href="/" aria-label="Agent 0 home" className="mb-5 ml-1 inline-flex w-fit"><Logo /></Link>
         <nav aria-label="Workspace navigation" className="grid gap-1">
-          {primary.map((item) => <NavLink key={item.href} {...item} active={item.match(pathname)} />)}
+          {PRIMARY_NAV.map(({ href, label, icon, match }) => <NavLink key={href} href={href} label={label} icon={icon} active={match(pathname)} />)}
         </nav>
-        <p className="mb-1 mt-6 px-3 text-[11px] font-semibold uppercase tracking-wider text-faint">Learn</p>
-        <nav aria-label="Help" className="grid gap-1">{learn.map((item) => <NavLink key={item.href} {...item} />)}</nav>
+        <p className="mb-1 mt-6 px-3 text-[11px] font-semibold uppercase tracking-wider text-faint">More</p>
+        <nav aria-label="More" className="grid gap-1">{learn.map((item) => <NavLink key={item.href} {...item} active={pathname === item.href} />)}</nav>
         <div className="mt-auto rounded-lg border border-mixed-fg/20 bg-mixed-bg p-3.5">
           <p className="text-xs font-semibold text-mixed-fg">Shared demo</p>
           <p className="mt-1 text-xs leading-5 text-mixed-fg/90">Case history is visible to other visitors. Use public, non-sensitive claims only.</p>
@@ -52,15 +51,15 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       <div className="min-w-0 pb-20 lg:pb-0">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-bg/90 px-4 backdrop-blur-md lg:hidden">
           <Link href="/" aria-label="Agent 0 home"><Logo className="h-8 w-[98px]" /></Link>
-          <Link href="/investigate" className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand px-3.5 text-sm font-semibold text-ink"><Plus className="size-4" aria-hidden />New check</Link>
+          <Link href="/investigate" className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand px-3.5 text-sm font-semibold text-ink"><Plus className="size-4" aria-hidden />Check a claim</Link>
         </header>
         <main id="content">{children}</main>
       </div>
 
-      <nav aria-label="Workspace tabs" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
-        {[...primary, { href: "/faq", label: "Help", icon: CircleHelp, match: (path: string) => path === "/faq" }].map(({ href, label, icon: Icon, match }) => (
-          <Link key={href} href={href} aria-current={match(pathname) ? "page" : undefined} className={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted", match(pathname) && "text-brand-ink")}>
-            <Icon className="size-5" aria-hidden />{label}
+      <nav aria-label="Workspace tabs" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+        {PRIMARY_NAV.map(({ href, label: full, icon: Icon, match }) => (
+          <Link key={href} href={href} aria-label={full} aria-current={match(pathname) ? "page" : undefined} className={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted", match(pathname) && "text-brand-ink")}>
+            <Icon className="size-5" aria-hidden />{TAB_LABEL[full] ?? full}
           </Link>
         ))}
       </nav>

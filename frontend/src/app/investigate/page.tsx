@@ -103,14 +103,14 @@ export default function InvestigatePage() {
       <WorkspacePage>
         {!triage ? (
           <>
-            <PageHeader eyebrow="New check" title="What do you want to check?" description="Paste a claim or a public link, or add an image or short video with the question you have. You will review what Agent 0 understood before any research starts." />
+            <PageHeader eyebrow="Check a claim · Step 1 of 2" title="What do you want to check?" description="Paste a claim or a public link, or add an image or short video with your question. Agent 0 will first show you what it understood. Nothing is researched until you say so." />
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
               <form onSubmit={submit} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}
                 onPaste={(event) => { const pasted = Array.from(event.clipboardData.items).find((item) => item.kind === "file" && MEDIA_TYPES.includes(item.type))?.getAsFile(); if (pasted) { event.preventDefault(); chooseFile(pasted); } }}
                 className={cn("rounded-xl border bg-surface p-5 shadow-card transition-colors sm:p-6", dragging ? "border-brand-ink bg-brand-soft/40" : "border-line")}>
                 <Label htmlFor={textId}>Claim, link or question</Label>
                 <Textarea id={textId} rows={6} maxLength={20000} value={content} onChange={(event) => setContent(event.target.value)} placeholder="For example: The county announced that schools will stay closed tomorrow." aria-describedby={`${textId}-help`} />
-                <p id={`${textId}-help`} className="mt-2 text-xs text-faint">Include who, what, where and when. A focused statement is easier to check.</p>
+                <p id={`${textId}-help`} className="mt-2 text-xs text-faint">Say who, what, where and when. One clear statement is easier to check than a long story.</p>
 
                 <input ref={fileRef} type="file" className="sr-only" tabIndex={-1} aria-label="Choose an image or video" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,.jpg,.jpeg,.png,.webp,.mp4,.webm" onChange={(event) => chooseFile(event.target.files?.[0] ?? null)} />
                 {file && (
@@ -128,17 +128,17 @@ export default function InvestigatePage() {
                     <Button type="button" variant="outline" onClick={() => fileRef.current?.click()}><Paperclip /> Add image or video</Button>
                     <span className="hidden items-center gap-1.5 text-xs text-faint sm:inline-flex"><UploadCloud className="size-3.5" aria-hidden /> or drop a file here</span>
                   </div>
-                  <Button type="submit" size="lg" disabled={busy || (!file && !content.trim())}>{busy ? <LoaderCircle className="animate-spin" /> : null}{busy ? "Reading your claim" : "Review claim"}{!busy && <ArrowRight />}</Button>
+                  <Button type="submit" size="lg" disabled={busy || (!file && !content.trim())}>{busy ? <LoaderCircle className="animate-spin" /> : null}{busy ? "Reading your message" : "Show what you understood"}{!busy && <ArrowRight />}</Button>
                 </div>
                 {error && <Alert tone="error" className="mt-4">{error}</Alert>}
-                <p className="mt-4 text-xs text-faint">Video audio is not transcribed. This is a shared demo: use public information only.</p>
+                <p className="mt-4 text-xs text-faint">Agent 0 cannot hear video audio, so tell it in words what is said. This is a shared demo: use public information only.</p>
               </form>
 
               <aside className="grid content-start gap-4">
                 <Card><CardBody>
                   <h2 className="text-sm font-semibold">What happens next</h2>
                   <ol className="mt-3 grid gap-3 text-sm text-muted">
-                    {["Agent 0 picks out the claims it can check.", "You review and edit them. Nothing starts yet.", "You confirm, and it researches sources."].map((text, index) => <li key={text} className="flex gap-3"><span className="font-mono text-xs leading-5 text-faint">0{index + 1}</span>{text}</li>)}
+                    {["Agent 0 reads your message and lists the claims it can check.", "You read the list and edit it. Nothing has started yet.", "You confirm. Agent 0 searches official records, news and earlier fact-checks, reads the pages it finds, and compares them with your claim.", "You get a result with its sources, usually within a few minutes. You can leave and come back from My cases."].map((text, index) => <li key={text} className="flex gap-3"><span className="font-mono text-xs leading-5 text-faint">0{index + 1}</span>{text}</li>)}
                   </ol>
                 </CardBody></Card>
                 <Card><CardBody>
@@ -150,13 +150,13 @@ export default function InvestigatePage() {
           </>
         ) : (
           <>
-            <PageHeader eyebrow="Step 2 of 2" title="Review what will be checked" description="Edit a claim, or split a long statement into separate claims. Research only starts when you confirm." />
+            <PageHeader eyebrow="Check a claim · Step 2 of 2" title="Is this what you want checked?" description="This is how Agent 0 understood your message. Fix the wording, remove anything you do not want checked, or add another claim. Nothing has started yet. Research begins only when you confirm." />
             <div className="grid max-w-3xl gap-4">
               {claims.map((claim, index) => (
                 <Card key={index}><CardBody className="grid gap-4">
                   <div className="flex items-center justify-between"><p className="text-sm font-semibold">Claim {index + 1}</p>{claims.length > 1 && <Button type="button" variant="ghost" size="sm" onClick={() => setClaims((items) => items.filter((_, i) => i !== index))}><Trash2 /> Remove</Button>}</div>
                   <div><Label htmlFor={`claim-${index}`}>What will be checked</Label><Textarea id={`claim-${index}`} rows={2} value={claim.text} onChange={(event) => updateClaim(index, { text: event.target.value })} className="min-h-20" /></div>
-                  <div><Label htmlFor={`type-${index}`}>What kind of claim is it?</Label>
+                  <div><Label htmlFor={`type-${index}`}>What kind of claim is it? This decides how deeply Agent 0 looks.</Label>
                     <Select id={`type-${index}`} value={claim.claim_type} onChange={(event) => { const claim_type = event.target.value as ClaimType; updateClaim(index, { claim_type, needs_deep_investigation: claim_type !== "SETTLED_FACT" }); }}>
                       {CLAIM_TYPES.map((type) => <option key={type} value={type}>{CLAIM_TYPE_LABEL[type]}</option>)}
                     </Select>
@@ -165,9 +165,16 @@ export default function InvestigatePage() {
               ))}
               <div><Button type="button" variant="outline" disabled={claims.length >= 3} onClick={() => setClaims((items) => [...items, { text: "", claim_type: "CHECKABLE_EVENT", needs_deep_investigation: true }])}><Plus /> Add another claim</Button>{claims.length >= 3 && <span className="ml-3 text-xs text-faint">Up to three claims per check.</span>}</div>
               {error && <Alert tone="error">{error}</Alert>}
+              <Card className="bg-subtle/60"><CardBody>
+                <h2 className="text-sm font-semibold">After you confirm, Agent 0 will</h2>
+                <ol className="mt-3 grid gap-2 text-sm text-muted sm:grid-cols-2">
+                  {["Search official records first, then news and earlier fact-checks.", "Open and read the pages it finds. Pages it cannot open are listed as gaps.", "Compare what each source says with your claim.", "Write a result with its evidence strength and what is still unknown."].map((text, index) => <li key={text} className="flex gap-3"><span className="font-mono text-xs leading-5 text-faint">0{index + 1}</span>{text}</li>)}
+                </ol>
+                <p className="mt-3 text-xs text-faint">It gives you evidence, not a ruling. You make the decision. You can follow progress on the next page.</p>
+              </CardBody></Card>
               <div className="flex flex-wrap justify-between gap-3 border-t border-line pt-5">
                 <Button type="button" variant="ghost" onClick={() => { setTriage(null); setError(""); }}>Back and edit</Button>
-                <Button type="button" size="lg" disabled={busy || claims.some((claim) => claim.text.trim().length < 5)} onClick={() => void confirm()}>{busy ? <LoaderCircle className="animate-spin" /> : null}{busy ? "Starting" : "Confirm and start checking"}{!busy && <ArrowRight />}</Button>
+                <Button type="button" size="lg" disabled={busy || claims.some((claim) => claim.text.trim().length < 5)} onClick={() => void confirm()}>{busy ? <LoaderCircle className="animate-spin" /> : null}{busy ? "Starting the check" : "Confirm and start checking"}{!busy && <ArrowRight />}</Button>
               </div>
             </div>
           </>

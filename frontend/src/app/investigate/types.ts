@@ -120,12 +120,25 @@ export type Evidence = {
   provenance?: ProvenanceSummary | null;
 };
 
+export type ConfidenceDriver = { group: string; direction: "SUPPORTS" | "CONTRADICTS"; weight: number; tier?: string | null };
+export type ConfidenceDetail = {
+  score: number | null;
+  interval?: [number, number] | null;
+  p_true?: number | null;
+  groups_for?: number;
+  groups_against?: number;
+  drivers?: ConfidenceDriver[] | null;
+  method?: string;
+};
+
 export type Finding = {
   id: string;
   claim_id: string;
   status: FindingStatus;
   statement: string;
   evidence_confidence?: "LOW" | "MEDIUM" | "HIGH";
+  /** Optional numeric detail from the confidence module. Absent on older cases. */
+  confidence_detail?: ConfidenceDetail | null;
   confidence_rationale?: string;
   explanation?: { sentence: string; evidence_ids: string[] }[];
   unsupported_statements_removed?: boolean;

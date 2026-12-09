@@ -13,7 +13,7 @@ export function ProgressCard({ investigation, results }: { investigation: Invest
       <CardBody>
         <div className="flex items-center gap-3" role="status" aria-live="polite">
           <LoaderCircle className="size-5 animate-spin text-info-fg" aria-hidden />
-          <div><p className="font-semibold">{stagePresentation(investigation.current_stage, results) as string}</p><p className="text-sm text-muted">This usually takes a few minutes. You can leave this page and come back with your reference.</p></div>
+          <div><p className="font-semibold">{stagePresentation(investigation.current_stage, results) as string}</p><p className="text-sm text-muted">Step {Math.min(active + 1, STEPS.length)} of {STEPS.length}. This usually takes a few minutes. You can leave and come back from My cases, or with your case reference.</p></div>
         </div>
         <ol className="mt-5 grid gap-3 sm:grid-cols-4" aria-label="Progress">
           {STEPS.map((step, index) => {

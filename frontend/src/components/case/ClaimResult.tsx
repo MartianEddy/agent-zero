@@ -4,10 +4,8 @@ import type { Claim, Evidence, Finding } from "@/app/investigate/types";
 import { Card } from "@/components/ui/card";
 import { VerdictBadge } from "@/components/workspace/VerdictBadge";
 import { CLAIM_TYPE_LABEL } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { ConfidencePanel } from "./ConfidencePanel";
 import { citedEvidence } from "./model";
-
-const STRENGTH = { LOW: 1, MEDIUM: 2, HIGH: 3 } as const;
 
 function citationLabel(evidence: Evidence | undefined, fallback: number) {
   if (!evidence?.source?.url) return String(fallback);
@@ -18,7 +16,6 @@ export function ClaimResult({ claim, finding, evidence, finished, dateBasis, onC
   claim: Claim; finding?: Finding; evidence: Evidence[]; finished: boolean; dateBasis: string | null; onCite: (evidenceId: string) => void;
 }) {
   const cited = finding ? citedEvidence(finding, evidence) : [];
-  const strength = finding?.evidence_confidence ? STRENGTH[finding.evidence_confidence] : 0;
   return (
     <Card className="overflow-hidden">
       <div className="border-b border-line bg-subtle/60 px-5 py-3 sm:px-6">
@@ -44,16 +41,7 @@ export function ClaimResult({ claim, finding, evidence, finished, dateBasis, onC
             </div>
             {finding.unsupported_statements_removed && <p className="text-sm text-muted" role="status">Some statements were removed because they could not be tied to a source.</p>}
 
-            {finding.evidence_confidence && (
-              <div className="rounded-lg border border-line p-4">
-                <div className="flex items-center gap-3">
-                  <p className="text-sm font-semibold">Evidence strength: {finding.evidence_confidence.charAt(0) + finding.evidence_confidence.slice(1).toLowerCase()}</p>
-                  <div className="flex gap-1" aria-hidden>{[1, 2, 3].map((n) => <span key={n} className={cn("h-1.5 w-7 rounded-full", n <= strength ? "bg-brand-ink" : "bg-line-strong")} />)}</div>
-                </div>
-                {finding.confidence_rationale && <p className="mt-2 text-sm leading-6 text-muted">{safeEvidenceText(finding.confidence_rationale)}</p>}
-                <p className="mt-2 text-xs text-faint">This shows how much solid evidence was found. It is not the chance the claim is true.</p>
-              </div>
-            )}
+            <ConfidencePanel finding={finding} />
             {finding.limitations && <p className="text-sm leading-6 text-muted">{safeEvidenceText(finding.limitations)}</p>}
 
             <div className="flex flex-wrap gap-2">

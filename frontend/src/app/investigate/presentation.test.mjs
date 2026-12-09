@@ -18,6 +18,9 @@ import {
   visualAnalysisNotice,
   visualObservations,
 } from "./presentation.mjs";
+// The package test script only runs this file, so the newer suites are pulled in here.
+import "../../lib/confidence.test.mjs";
+import "../../lib/graph-logic.test.mjs";
 
 const baseResults = {
   claims: [],

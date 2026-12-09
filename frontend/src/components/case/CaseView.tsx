@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Download, Link2, LoaderCircle, RotateCcw } from "lucide-react";
+import { Download, Link2, LoaderCircle, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { relationshipPresentation, safeEvidenceText } from "@/app/investigate/presentation.mjs";
+import { Breadcrumbs } from "@/components/workspace/Breadcrumbs";
 import { PageHeader, WorkspacePage, WorkspaceShell } from "@/components/workspace/WorkspaceShell";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import { EvidenceTab, type EvidenceFilter } from "./EvidenceTab";
 import { MediaTab } from "./MediaTab";
 import { buildCaseModel, citedEvidence } from "./model";
 import { ProgressCard } from "./ProgressCard";
+import { RelatedCases } from "./RelatedCases";
 
 export function CaseView({ id }: { id: string }) {
   const { investigation, results, lastChecked, error, loading, retry } = useCase(id);
@@ -57,11 +59,11 @@ export function CaseView({ id }: { id: string }) {
   if (!investigation || !model) {
     return (
       <WorkspaceShell><WorkspacePage>
-        <Link href="/investigations" className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink"><ArrowLeft className="size-4" /> Cases</Link>
+        <Breadcrumbs items={[{ label: "My cases", href: "/investigations" }, { label: "Case not found" }]} />
         <Card><CardBody className="py-12 text-center">
           <h1 className="text-xl font-semibold">We could not open this case</h1>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted">{error || "It may have been removed, or the link may be incorrect."}</p>
-          <Button asChild className="mt-6"><Link href="/investigations">Back to cases</Link></Button>
+          <div className="mt-6 flex flex-wrap justify-center gap-3"><Button asChild><Link href="/investigations">Back to my cases</Link></Button><Button asChild variant="outline"><Link href="/investigate">Check a claim</Link></Button></div>
         </CardBody></Card>
       </WorkspacePage></WorkspaceShell>
     );
@@ -76,7 +78,7 @@ export function CaseView({ id }: { id: string }) {
   return (
     <WorkspaceShell>
       <WorkspacePage>
-        <Link href="/investigations" className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink"><ArrowLeft className="size-4" aria-hidden /> Cases</Link>
+        <Breadcrumbs items={[{ label: "My cases", href: "/investigations" }, { label: investigation.reference }]} />
         <PageHeader eyebrow={`Case ${investigation.reference}`} title={title}
           description={lastChecked ? `Last updated ${new Date(lastChecked).toLocaleTimeString()}` : undefined}
           actions={<>
@@ -137,6 +139,8 @@ export function CaseView({ id }: { id: string }) {
                   </CardBody></Card>
                 </div>
               )}
+
+              {finished && <RelatedCases id={investigation.id} />}
             </TabsContent>
 
             <TabsContent value="evidence"><EvidenceTab results={results} model={model} filter={filter} onFilter={setFilter} /></TabsContent>
