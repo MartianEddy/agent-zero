@@ -51,6 +51,6 @@ Feature-flag account enforcement. With the flag off, the system behaves as today
 - Needs the owner before go-live: set `TURNSTILE_SECRET_KEY` on Render, confirm the template button, set `ACCOUNTS_ENABLED=true` with the full WhatsApp configuration, and resume the suspended API.
 
 
-## Implementation note (2026-12-09): where the build differs from the decision
+## Implementation note (2026-12-09): ownership is by account for every channel
 
-Investigations did not gain an `account_id`. Web cases are owned by the account's own `users` row, and WhatsApp cases stay under the shared WhatsApp owner, readable by a signed-in account through linked sender references. The reasons, the isolation consequences and the staged path to one unified identity are in [identity-and-services.md](../architecture/identity-and-services.md). Migration 0025 indexes the `sender_ref` lookup that this arrangement depends on.
+Investigations did not gain an `account_id`. Instead `investigations.owner_id` is the account's own `users` row for web and WhatsApp alike. Every WhatsApp sender gets an account on their first message, accounts for the same person are merged, and migration 0026 moved existing WhatsApp cases to their senders' accounts (an earlier step the same day kept them under a shared owner behind a read-only bridge; that bridge is now redundant). Details, the merge rules and the remaining steps are in [identity-and-services.md](../architecture/identity-and-services.md).
