@@ -120,6 +120,7 @@ def _save_retrieved_source(
     source: Source,
     *,
     timeout_seconds: float | None = None,
+    prefetched: object | None = None,
 ) -> str | None:
     settings = ports.get_settings()
     if source.retrieval_status == "RETRIEVED" and source.content_storage_key:
@@ -157,7 +158,13 @@ def _save_retrieved_source(
         ports.add_limitation(session, investigation.id, "Source retrieval limit reached.")
         return None
     try:
-        page = reader.read_page(settings, source.url, timeout_seconds or 12.0)
+        if isinstance(prefetched, BaseException):
+            raise prefetched
+        page = (
+            prefetched
+            if prefetched is not None
+            else reader.read_page(settings, source.url, timeout_seconds or 12.0)
+        )
     except SourceRetrievalError as exc:
         source.retrieval_status = "FAILED"
         category = reader.category_of(exc)

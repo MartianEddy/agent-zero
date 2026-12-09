@@ -608,7 +608,13 @@ def _detail_with_outcome(
         verdict=status,
         signals=signals,
         retrieved_sources=sum(1 for s in sources if s.retrieval_status == "RETRIEVED"),
-        failed_sources=sum(1 for s in sources if s.retrieval_status == "FAILED"),
+        # Found but never read (failed, or cut by the deadline or the page limit) all mean
+        # "pages exist that I could not check". None of them means "nothing was found".
+        failed_sources=sum(
+            1
+            for s in sources
+            if s.retrieval_status in {"FAILED", "NOT_ATTEMPTED_DEADLINE", "NOT_ATTEMPTED_LIMIT"}
+        ),
         support_names=names["SUPPORTS"],
         challenge_names=names["CONTRADICTS"],
         support_domains=len(domains),

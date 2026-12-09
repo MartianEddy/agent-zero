@@ -184,7 +184,8 @@ def classify_outcome(
         return Outcome(
             SOURCES_NOT_READ,
             "I found pages but couldn't read them",
-            "The pages that might answer this didn't load for me, so nothing was checked.",
+            "Pages that might answer this were found, but they didn't open in the time I had, "
+            "so nothing was checked. This is not a finding about the claim.",
             "Try again in a few minutes.",
             technical=True,
         )

@@ -238,3 +238,39 @@ def test_when_every_reader_fails_the_most_telling_reason_is_reported():
     ):
         reader.read_page(s, "https://a.example/big.pdf", 5)
     assert reader.category_of(caught.value) == "TOO_LARGE"
+
+
+def test_pages_are_fetched_in_parallel_and_a_slow_batch_is_cut_off():
+    import time
+    from types import SimpleNamespace as NS
+
+    from app.modules.investigations.orchestrator import search_stage
+
+    settings = NS(source_reader_provider="trafilatura", max_retrieved_sources=8)
+    sources = [NS(id=i, url=f"https://s{i}.example/", retrieval_status="CANDIDATE",
+                  discovery_trace_id=None) for i in range(4)]
+
+    def slow(_settings, url, _timeout):
+        time.sleep(0.5)
+        return _page(url)
+
+    start = time.monotonic()
+    with (
+        patch.object(search_stage.ports, "monotonic", return_value=0.0),
+        patch("app.modules.providers.reader.read_page", side_effect=slow),
+    ):
+        results = search_stage._prefetch_pages(sources, settings, 100.0, None, {})
+    assert time.monotonic() - start < 1.5  # four 0.5 s reads at once, not 2 s in a row
+    assert set(results) == {0, 1, 2, 3}
+
+    def stuck(_settings, url, _timeout):
+        time.sleep(1.0)
+        return _page(url)
+
+    with (
+        patch.object(search_stage.ports, "monotonic", return_value=0.0),
+        patch.object(search_stage, "PREFETCH_BATCH_SECONDS", 0.2),
+        patch("app.modules.providers.reader.read_page", side_effect=stuck),
+    ):
+        results = search_stage._prefetch_pages(sources, settings, 100.0, None, {})
+    assert all(reader.category_of(v) == "TIMEOUT" for v in results.values())

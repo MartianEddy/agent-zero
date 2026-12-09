@@ -544,6 +544,33 @@ class CostControlledPipelineTests(unittest.TestCase):
         self.assertTrue(seen)
         self.assertEqual(set(seen), {120.0 - pipeline.REASONING_RESERVE_SECONDS})
 
+    def test_a_late_pass_never_erases_pages_that_were_already_read(self) -> None:
+        # Production case "Nairobi is the capital of Kenya." (2026-12-09): four pages were read,
+        # then a later widening pass ran after the deadline and rewrote their status to
+        # NOT_ATTEMPTED_DEADLINE. The case then said "no evidence" and "0 of 13 sources read".
+        from app.modules.investigations.orchestrator import search_stage
+
+        self._run_with_patches(self._provider_patches(final_error=True))
+        read = list(self.session.scalars(select(Source).where(Source.retrieval_status == "RETRIEVED")))
+        self.assertTrue(read)
+        from app.modules.investigations.models import Investigation
+
+        investigation = self.session.scalar(select(Investigation))
+        with (
+            patch("app.modules.investigations.orchestrator.ports.monotonic", return_value=1e9),
+            patch(
+                "app.modules.investigations.orchestrator.ports.get_private_object",
+                return_value=b"stored page text",
+            ),
+        ):
+            texts = search_stage._retrieve_candidates(self.session, investigation, case_deadline=1.0)
+        self.session.expire_all()
+        still = list(self.session.scalars(select(Source).where(Source.retrieval_status == "RETRIEVED")))
+        self.assertEqual({item.id for item in read}, {item.id for item in still})
+        self.assertFalse(
+            any(item.retrieval_status == "NOT_ATTEMPTED_DEADLINE" for item in still), texts
+        )
+
     def test_retrieval_budget_limits_pages(self) -> None:
         self.settings.max_retrieved_sources = 1
         self._run_with_patches(self._provider_patches(final_error=True, queries=["one", "two"]))

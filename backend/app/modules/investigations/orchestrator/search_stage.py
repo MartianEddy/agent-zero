@@ -245,17 +245,16 @@ def _retrieve_candidates(
         context_by_source[source.id] = " ".join(context_parts)
     sources = _diversify(prioritize_sources(sources, claims, context_by_source=context_by_source))
     retrieved: dict[UUID, str] = {}
+    already = common._usage(session, investigation.id).sources_retrieved
+    cap = min(
+        settings.max_retrieved_sources,
+        retrieval_cap if retrieval_cap is not None else settings.max_retrieved_sources,
+    )
+    prefetched = _prefetch_pages(
+        sources, settings, case_deadline, source_lanes, lane_by_trace, slots=cap - already
+    )
     for source in sources:
         remaining_seconds = case_deadline - ports.monotonic() if case_deadline is not None else 12.0
-        if remaining_seconds <= 0:
-            source.retrieval_status = "NOT_ATTEMPTED_DEADLINE"
-            session.commit()
-            ports.add_limitation(
-                session,
-                investigation.id,
-                "Case deadline reached; remaining source retrieval steps were cut.",
-            )
-            continue
         if source_lanes is not None and source.discovery_trace_id:
             if lane_by_trace.get(source.discovery_trace_id, "PRIMARY") not in source_lanes:
                 continue
@@ -273,6 +272,17 @@ def _retrieve_candidates(
             continue
         if source.retrieval_status not in {"CANDIDATE", "SUBMITTED", "NOT_ENABLED"}:
             continue
+        if remaining_seconds <= 0:
+            # Only a page that was never tried is "not attempted". A page already read keeps
+            # its RETRIEVED status: a later pass must never erase evidence that was gathered.
+            source.retrieval_status = "NOT_ATTEMPTED_DEADLINE"
+            session.commit()
+            ports.add_limitation(
+                session,
+                investigation.id,
+                "Case deadline reached; remaining source retrieval steps were cut.",
+            )
+            continue
         current_count = common._usage(session, investigation.id).sources_retrieved
         effective_retrieval_cap = min(
             settings.max_retrieved_sources,
@@ -287,7 +297,11 @@ def _retrieve_candidates(
             continue
         text = (
             sourcing._save_retrieved_source(
-                session, investigation, source, timeout_seconds=remaining_seconds
+                session,
+                investigation,
+                source,
+                timeout_seconds=min(remaining_seconds, PAGE_READ_SECONDS),
+                prefetched=prefetched.get(source.id),
             )
             if case_deadline is not None
             else sourcing._save_retrieved_source(session, investigation, source)
@@ -298,6 +312,79 @@ def _retrieve_candidates(
 
 
 PAGES_PER_SITE_PER_ROUND = 2
+# One slow site must never use the whole case's time. A page that has not answered in this
+# long is given up on, and the next one is tried.
+PAGE_READ_SECONDS = 20.0
+# Pages are fetched in parallel, so eight pages take about as long as the slowest two.
+PREFETCH_WORKERS = 4
+PREFETCH_BATCH_SECONDS = 40.0
+
+
+def _prefetch_pages(
+    sources, settings, case_deadline, source_lanes, lane_by_trace, slots: int | None = None
+) -> dict:
+    """Fetch the next pages at the same time. Only the network read runs in threads; the
+    database is still written one source at a time by the caller. Returns page or error."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.modules.providers import reader
+
+    reader_off = getattr(settings, "source_reader_provider", "disabled") == "disabled"
+    if case_deadline is None or reader_off:
+        return {}
+    # Read exactly the pages the loop below would read, never more: extra reads cost money
+    # (hosted readers) and time.
+    slots = settings.max_retrieved_sources if slots is None else slots
+    if slots < 2:
+        return {}
+    budget = (case_deadline - ports.monotonic()) if case_deadline is not None else 12.0
+    if budget <= 1:
+        return {}
+    timeout = min(budget, PAGE_READ_SECONDS)
+    todo = []
+    seen_urls: set[str] = set()
+    for source in sources:
+        if source.retrieval_status not in {"CANDIDATE", "SUBMITTED", "NOT_ENABLED"}:
+            continue
+        keys = {source.url, getattr(source, "canonical_url", None) or source.url}
+        if keys & seen_urls:
+            continue  # a copy of a page already in this batch; the loop handles it
+        seen_urls |= keys
+        if source_lanes is not None and source.discovery_trace_id:
+            if lane_by_trace.get(source.discovery_trace_id, "PRIMARY") not in source_lanes:
+                continue
+        todo.append(source)
+        if len(todo) >= slots:
+            break
+    if len(todo) < 2:
+        return {}
+
+    def fetch(item):
+        try:
+            return item.id, reader.read_page(settings, item.url, timeout)
+        except Exception as exc:  # the caller turns this into the usual failure handling
+            return item.id, exc
+
+    from concurrent.futures import wait
+
+    from app.modules.sources.retrieval import SourceRetrievalError
+
+    pool = ThreadPoolExecutor(max_workers=PREFETCH_WORKERS)
+    futures = [pool.submit(fetch, item) for item in todo]
+    # The whole batch is bounded, not just each page: three readers per page could otherwise
+    # add up to more than the case has left.
+    done, late = wait(futures, timeout=min(budget, PREFETCH_BATCH_SECONDS))
+    pool.shutdown(wait=False, cancel_futures=True)
+    results: dict = {}
+    for future in done:
+        source_id, outcome = future.result()
+        results[source_id] = outcome
+    for item, future in zip(todo, futures, strict=True):
+        if future in late:
+            error = SourceRetrievalError("The page did not answer in time")
+            error.category = "TIMEOUT"  # type: ignore[attr-defined]
+            results[item.id] = error
+    return results
 
 
 def _diversify(sources: list) -> list:
