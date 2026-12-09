@@ -67,6 +67,16 @@ def main() -> int:
             gs.add_edge(a, b, weight=s)
     lou_s = [sorted(c) for c in nx.community.louvain_communities(gs, weight="weight", seed=1) if len(c) >= 2]
     out["louvain_0.70"] = pair_quality(lou_s, truth)
+    # The code the service runs (case_graph.algorithms.clusters), to confirm it matches the table.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
+    from app.modules.case_graph import algorithms as alg  # noqa: E402
+
+    t0 = time.perf_counter()
+    mine = alg.clusters(ids, [alg.Edge(a, b, sc, "SUGGESTED", ()) for (a, b), sc in edges.items()])
+    out["service_clusters"] = {
+        **pair_quality([list(c.case_ids) for c in mine], truth),
+        "seconds": round(time.perf_counter() - t0, 2),
+    }
     print(json.dumps(out, indent=1))
     return 0
 

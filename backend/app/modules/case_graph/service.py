@@ -44,6 +44,7 @@ class CaseRow:
     verdict: str | None
     features: alg.CaseFeatures
     confidence_score: int | None = None
+    claim_texts: tuple[str, ...] = ()
 
 
 def _now() -> datetime:
@@ -102,7 +103,16 @@ def load_cases(session: Session, owner_id: UUID, *, limit: int = MAX_CASES) -> l
             urls.get(inv.id, []),
             cl[0].claim_type if cl else "",
         )
-        rows.append(CaseRow(inv, title, verdicts.get(inv.id), features, scores.get(inv.id)))
+        rows.append(
+            CaseRow(
+                inv,
+                title,
+                verdicts.get(inv.id),
+                features,
+                scores.get(inv.id),
+                tuple(c.text for c in cl),
+            )
+        )
     return rows
 
 
@@ -260,6 +270,17 @@ def _kept_edges(session: Session, owner_id: UUID) -> list[CaseEdge]:
     )
 
 
+def _burst_json(burst: alg.Burst) -> dict[str, object]:
+    return {
+        "claim": burst.claim,
+        "case_ids": [str(c) for c in burst.case_ids],
+        "count": len(burst.case_ids),
+        "started_at": burst.started_at.isoformat(),
+        "ended_at": burst.ended_at.isoformat(),
+        "reason": burst.reason,
+    }
+
+
 def graph(session: Session, owner_id: UUID, *, include_rejected: bool = False) -> dict[str, object]:
     rows = load_cases(session, owner_id)
     by_id = {r.investigation.id: r for r in rows}
@@ -272,6 +293,10 @@ def graph(session: Session, owner_id: UUID, *, include_rejected: bool = False) -
     ]
     groups = alg.clusters(by_id.keys(), algo_edges)
     cluster_of = {cid: g.id for g in groups for cid in g.case_ids}
+    central = alg.centrality(by_id.keys(), algo_edges)
+    bursts = alg.detect_bursts(
+        (r.investigation.id, r.investigation.created_at, r.claim_texts) for r in rows
+    )
     shown = stored if include_rejected else kept
     return {
         "nodes": [
@@ -284,6 +309,7 @@ def graph(session: Session, owner_id: UUID, *, include_rejected: bool = False) -
                 "confidence_score": r.confidence_score,
                 "cluster_id": cluster_of.get(r.investigation.id),
                 "created_at": r.investigation.created_at.isoformat(),
+                "centrality": central.get(r.investigation.id, 0.0),
             }
             for r in rows
         ],
@@ -293,18 +319,24 @@ def graph(session: Session, owner_id: UUID, *, include_rejected: bool = False) -
                 "id": g.id,
                 "label": g.label,
                 "size": len(g.case_ids),
-                "case_ids": [str(c) for c in g.case_ids],
+                "case_ids": [str(c) for c in g.case_ids[: alg.MAX_CLUSTER_REPORT]],
                 "verdict_mix": dict(Counter(by_id[c].verdict or "UNKNOWN" for c in g.case_ids)),
+                "cohesion": g.cohesion,
+                "truncated": len(g.case_ids) > alg.MAX_CLUSTER_REPORT,
+                "bursts": [
+                    _burst_json(b) for b in bursts if any(c in set(g.case_ids) for c in b.case_ids)
+                ],
             }
             for g in groups
         ],
+        "bursts": [_burst_json(b) for b in bursts],
     }
 
 
 def _reasons_for_cluster(edge: CaseEdge) -> tuple[alg.Reason, ...]:
     """Just enough of a stored edge to label clusters: its shared features."""
     feats = tuple(edge.shared_features or ())
-    return (alg.Reason("entity_overlap", 1.0, "", feats),) if feats else ()
+    return (alg.Reason("entity_overlap", edge.score, "", feats),) if feats else ()
 
 
 def _titles(session: Session, investigations: list[Investigation]) -> dict[UUID, str]:
@@ -338,7 +370,6 @@ def related(session: Session, owner_id: UUID, case_id: UUID) -> dict[str, object
             )
         )
     )
-    edges.sort(key=lambda e: (-e.score, str(e.id)))
     other = {e.id: (e.case_b_id if e.case_a_id == case_id else e.case_a_id) for e in edges}
     ids = list(other.values())
     invs = {
@@ -355,6 +386,15 @@ def related(session: Session, owner_id: UUID, case_id: UUID) -> dict[str, object
         .order_by(Finding.created_at, Finding.id)
     ):
         verdicts.setdefault(finding.investigation_id, finding.status)
+    central = _owner_centrality(session, owner_id)
+    # Best first: link score, nudged by how central the other case is in the owner's graph.
+    edges.sort(
+        key=lambda e: (
+            -(e.score + CENTRALITY_WEIGHT * central.get(other[e.id], 0.0)),
+            -e.score,
+            str(e.id),
+        )
+    )
     items = [
         {
             "id": str(other[e.id]),
@@ -366,11 +406,69 @@ def related(session: Session, owner_id: UUID, case_id: UUID) -> dict[str, object
             "strength": e.strength,
             "status": e.status,
             "verdict": verdicts.get(other[e.id]),
+            "centrality": central.get(other[e.id], 0.0),
         }
         for e in edges
         if other[e.id] in invs
     ]
-    return {"items": items}
+    result: dict[str, object] = {"items": items}
+    burst = _burst_for(session, owner_id, case_id)
+    if burst is not None:
+        result["burst"] = _burst_json(burst)
+    return result
+
+
+# How much a case's centrality (0..1) can lift a related case above a slightly higher score.
+CENTRALITY_WEIGHT = 0.1
+
+
+def _owner_centrality(session: Session, owner_id: UUID) -> dict[UUID, float]:
+    """Centrality of the owner's cases. Reads only this owner's edges and cases."""
+    eligible = set(
+        session.scalars(
+            select(Investigation.id).where(
+                case_scope(owner_id), Investigation.status.in_(GRAPH_STATUSES)
+            )
+        )
+    )
+    edges = [
+        alg.Edge(e.case_a_id, e.case_b_id, e.score, e.strength, ())
+        for e in _kept_edges(session, owner_id)
+        if e.case_a_id in eligible and e.case_b_id in eligible
+    ]
+    return alg.centrality(eligible, edges)
+
+
+def _burst_for(session: Session, owner_id: UUID, case_id: UUID) -> alg.Burst | None:
+    """The claim burst this case belongs to, looking only at this owner's nearby cases."""
+    created = session.scalar(
+        select(Investigation.created_at).where(Investigation.id == case_id, case_scope(owner_id))
+    )
+    if created is None:
+        return None
+    lo, hi = created - alg.BURST_WINDOW, created + alg.BURST_WINDOW
+    near = [
+        (i, c)
+        for i, c in session.execute(
+            select(Investigation.id, Investigation.created_at)
+            .where(
+                case_scope(owner_id),
+                Investigation.status.in_(GRAPH_STATUSES),
+                Investigation.created_at >= lo,
+                Investigation.created_at <= hi,
+            )
+            .limit(MAX_CASES)
+        )
+    ]
+    texts: dict[UUID, list[str]] = defaultdict(list)
+    for inv_id, text in session.execute(
+        select(Claim.investigation_id, Claim.text)
+        .where(Claim.investigation_id.in_([i for i, _ in near]))
+        .order_by(Claim.created_at, Claim.id)
+    ):
+        texts[inv_id].append(text)
+    found = alg.detect_bursts((i, c, texts.get(i, [])) for i, c in near)
+    return next((b for b in found if case_id in b.case_ids), None)
 
 
 def review(

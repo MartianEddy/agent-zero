@@ -375,6 +375,11 @@ def process_investigation(session: Session, *, job_id: UUID) -> str:
         common._audit(session, investigation.id, "INVESTIGATION_COMPLETED", {})
         notifications._queue_whatsapp_result_notification(session, investigation, job)
         session.commit()
+        # Link the finished case to the account's other cases. A no-op unless
+        # CASE_GRAPH_AUTO_REFRESH is on, and it never raises, so it cannot fail the case.
+        from app.modules.case_graph import service as case_graph_service
+
+        case_graph_service.refresh_after_completion(session, investigation)
         return "complete"
     except Exception as exc:
         if isinstance(exc, JobLeaseLost):

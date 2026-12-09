@@ -135,7 +135,8 @@ def test_rebuild_and_graph_shape(world):
     body = world.http.get("/api/v1/graph", headers=headers(ALICE)).json()
     assert {n["id"] for n in body["nodes"]} == {str(a.id), str(b.id), str(c.id)}
     node = next(n for n in body["nodes"] if n["id"] == str(a.id))
-    assert set(node) == {
+    # Original fields stay; optional fields (centrality) may be added.
+    assert set(node) - {"centrality"} == {
         "id",
         "reference",
         "title",

@@ -11,7 +11,8 @@ Pipeline (contract section 2):
    feature are ever touched, so cost is the sum of posting-list sizes (squared per list),
    not n^2 over all cases. Each posting list is capped at ``MAX_POSTING``.
 4. Component evidences in [0, 1] are combined by noisy-OR.
-5. ``clusters``: union-find over kept edges.
+5. ``clusters``: label-propagation communities over kept edges (connected components
+   chain into one giant cluster). ``centrality`` and ``detect_bursts`` add per-case hints.
 
 Scores describe overlap in evidence. They never say a claim is true.
 """
@@ -23,7 +24,10 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from urllib.parse import parse_qsl, urlencode, urlsplit
+
+import networkx as nx
 
 # Contract constants.
 LAMBDA = {"shared_url": 0.9, "shared_domain": 0.6, "claim_sim": 0.9, "entity_overlap": 0.7}
@@ -579,39 +583,185 @@ class UnionFind:
 class Cluster:
     id: str
     label: str
-    case_ids: tuple[CaseId, ...]
+    case_ids: tuple[CaseId, ...]  # every member, sorted; callers cap what they report
+    cohesion: float = 0.0  # mean edge score over all member pairs, 0..1
+
+
+# Fixed seed: label propagation is random, so a fixed seed over sorted input makes
+# the same graph give the same clusters and the same ids on every rebuild.
+COMMUNITY_SEED = 1
+# Clusters report at most this many member ids; ``size`` always carries the true count.
+MAX_CLUSTER_REPORT = 100
 
 
 def clusters(
     case_ids: Iterable[CaseId], edges: Iterable[Edge], *, min_size: int = 2
 ) -> list[Cluster]:
-    """Connected components over ``edges`` (the caller passes only kept edges).
+    """Communities over ``edges`` (the caller passes only kept edges).
+
+    Uses asynchronous label propagation weighted by edge score. Connected components
+    chain: one weak link between two stories merges them, and on the synthetic benchmark
+    that put 2,051 of 10,000 cases in one cluster (pair precision 0.005). Label propagation
+    scored pair precision 0.635 at 1,000 cases and 0.502 at 2,000, recall about 0.9
+    (``evals/calibration/graph_communities.py``). It beat Louvain on precision (0.306, 0.229).
 
     The label is the shared feature (URL, domain or entity) with the largest total weight
-    across the cluster's edges, falling back to a plain description.
+    across the edges inside the cluster, falling back to a plain description.
     """
-    edges = list(edges)
-    uf = UnionFind(case_ids)
+    ids = sorted(set(case_ids), key=str)
+    graph: nx.Graph = nx.Graph()
+    graph.add_nodes_from(ids)
+    edges = sorted(edges, key=lambda e: tuple(sorted((str(e.a), str(e.b)))))
     for e in edges:
-        uf.union(e.a, e.b)
-    members: dict[CaseId, list[CaseId]] = defaultdict(list)
-    for cid in list(uf.parent):
-        members[uf.find(cid)].append(cid)
-    tally: dict[CaseId, Counter[str]] = defaultdict(Counter)
+        if e.a in graph and e.b in graph and e.a != e.b:
+            graph.add_edge(e.a, e.b, weight=e.score)
+    groups = [
+        sorted(c, key=str)
+        for c in nx.community.asyn_lpa_communities(graph, weight="weight", seed=COMMUNITY_SEED)
+        if len(c) >= min_size
+    ]
+    where = {cid: k for k, g in enumerate(groups) for cid in g}
+    tally: dict[int, Counter[str]] = defaultdict(Counter)
+    inner: dict[int, float] = defaultdict(float)
     for e in edges:
-        root = uf.find(e.a)
+        k = where.get(e.a)
+        if k is None or k != where.get(e.b):
+            continue
+        inner[k] += e.score
         for r in e.reasons:
             for feat in r.features:
-                tally[root][feat] += LAMBDA[r.kind] * r.value
+                tally[k][feat] += LAMBDA.get(r.kind, 0.5) * r.value
     out: list[Cluster] = []
-    for root, ids in members.items():
-        if len(ids) < min_size:
-            continue
-        ids = sorted(ids, key=str)
-        top = tally[root].most_common(1)
+    for k, members in enumerate(groups):
+        top = tally[k].most_common(1)
         label = _title(domain_label(top[0][0])) if top else "Related claims"
-        out.append(Cluster(id=f"c-{str(ids[0])[:8]}", label=label, case_ids=tuple(ids)))
+        pairs = len(members) * (len(members) - 1) / 2
+        out.append(
+            Cluster(
+                id=f"c-{str(members[0])[:8]}",
+                label=label,
+                case_ids=tuple(members),
+                cohesion=round(min(1.0, inner[k] / pairs), 4) if pairs else 0.0,
+            )
+        )
     out.sort(key=lambda c: (-len(c.case_ids), c.id))
+    return out
+
+
+def centrality(case_ids: Iterable[CaseId], edges: Iterable[Edge]) -> dict[CaseId, float]:
+    """PageRank over the score-weighted case graph, scaled so the top case is 1.0.
+
+    A case with no kept edge scores 0.0. A high value means many strong links lead to
+    the case, so it is a good "start here" for a story. Deterministic for a given graph.
+    """
+    graph: nx.Graph = nx.Graph()
+    for e in sorted(edges, key=lambda e: tuple(sorted((str(e.a), str(e.b))))):
+        if e.a != e.b:
+            graph.add_edge(e.a, e.b, weight=e.score)
+    out = {cid: 0.0 for cid in case_ids}
+    if graph.number_of_edges() == 0:
+        return out
+    rank = nx.pagerank(graph, alpha=0.85, weight="weight")
+    top = max(rank.values())
+    for cid, value in rank.items():
+        if cid in out:
+            out[cid] = round(value / top, 4)
+    return out
+
+
+# ---------------------------------------------------------------- claim bursts
+
+BURST_WINDOW = timedelta(hours=24)
+BURST_MIN_CASES = 3
+_FILLER_PREFIXES = (
+    "is it true that",
+    "is it true",
+    "is this true",
+    "true or false",
+    "fact check",
+    "please verify",
+    "verify",
+)
+
+
+@dataclass(frozen=True)
+class Burst:
+    claim: str  # one example of the repeated claim
+    case_ids: tuple[CaseId, ...]  # the cases inside the busiest window, oldest first
+    started_at: datetime
+    ended_at: datetime
+    reason: str  # plain language
+
+
+def claim_key(text: str) -> str:
+    """Normalised claim text: lower case words, with question filler removed."""
+    words = " ".join(normalize_words(text))
+    for prefix in _FILLER_PREFIXES:
+        if words.startswith(prefix + " "):
+            words = words[len(prefix) :].strip()
+            break
+    return words
+
+
+def _span_text(delta: timedelta) -> str:
+    minutes = max(1, round(delta.total_seconds() / 60))
+    if minutes < 90:
+        return f"{minutes} minutes"
+    hours = round(minutes / 60)
+    return f"{hours} hours"
+
+
+def detect_bursts(
+    cases: Iterable[tuple[CaseId, datetime, Sequence[str]]],
+    *,
+    window: timedelta = BURST_WINDOW,
+    min_cases: int = BURST_MIN_CASES,
+) -> list[Burst]:
+    """Claims that one account submitted in several cases inside a short window.
+
+    ``cases`` must all belong to ONE account; this function does not know about owners.
+    Two cases carry the same claim when their normalised claim text is equal. A burst is
+    the busiest ``window`` for that claim, reported when it holds ``min_cases`` or more
+    cases. This is a hint (the same person re-checking, or a story spreading), not proof.
+    """
+    by_claim: dict[str, list[tuple[datetime, str, CaseId, str]]] = defaultdict(list)
+    for case_id, created_at, texts in cases:
+        seen: set[str] = set()
+        for text in texts:
+            key = claim_key(text)
+            if len(key.split()) < 3 or key in seen:  # one-word claims match too easily
+                continue
+            seen.add(key)
+            by_claim[key].append((created_at, str(case_id), case_id, text.strip()))
+    out: list[Burst] = []
+    for key in sorted(by_claim):
+        items = sorted(by_claim[key], key=lambda t: (t[0], t[1]))
+        best: tuple[int, int] | None = None
+        lo = 0
+        for hi in range(len(items)):
+            while items[hi][0] - items[lo][0] > window:
+                lo += 1
+            if hi - lo + 1 >= min_cases and (best is None or hi - lo > best[1] - best[0]):
+                best = (lo, hi)
+        if best is None:
+            continue
+        chosen = items[best[0] : best[1] + 1]
+        span = chosen[-1][0] - chosen[0][0]
+        n = len(chosen)
+        out.append(
+            Burst(
+                claim=chosen[0][3][:200],
+                case_ids=tuple(c[2] for c in chosen),
+                started_at=chosen[0][0],
+                ended_at=chosen[-1][0],
+                reason=(
+                    f"This claim was checked in {n} cases within {_span_text(span)}. "
+                    "Repeated checks in a short time can mean it is spreading, "
+                    "or that the same message keeps arriving."
+                ),
+            )
+        )
+    out.sort(key=lambda b: (-len(b.case_ids), str(b.case_ids[0])))
     return out
 
 
