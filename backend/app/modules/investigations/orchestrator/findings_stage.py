@@ -33,7 +33,7 @@ from app.modules.investigations.verdict_policy import (
     build_independence_groups,
 )
 from app.modules.sources.registry import authority_fits_claim
-from app.modules.sources.tiers import source_tier_for_domain
+from app.modules.sources.tiers import effective_source_tier
 
 
 def _persist_findings(
@@ -151,7 +151,7 @@ def _persist_findings(
                 continue
             if relationship not in {"SUPPORTS", "CONTRADICTS"}:
                 continue
-            tier = source_tier_for_domain(source.domain)
+            tier = effective_source_tier(source)
             if not _passage_addresses_claim(
                 claim.text,
                 evidence.content,

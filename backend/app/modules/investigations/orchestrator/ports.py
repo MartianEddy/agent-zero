@@ -20,6 +20,7 @@ from app.modules.sources.retrieval import (
     read_public_page,
 )
 from app.modules.sources.settled_fact import lookup_settled_fact
+from app.modules.sources.trafilatura_reader import read_public_page_local
 from app.storage.s3 import get_private_object, put_private_object
 
 __all__ = [
@@ -32,6 +33,7 @@ __all__ = [
     "monotonic",
     "put_private_object",
     "read_public_page",
+    "read_public_page_local",
     "search_exa",
     "search_openai_web",
 ]

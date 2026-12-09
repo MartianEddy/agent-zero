@@ -27,6 +27,18 @@ _GOVERNMENT = re.compile(
 _ACADEMIC = re.compile(r"(^|\.)(ac|edu)\.[a-z]{2}$|(^|\.)edu$")
 
 
+def effective_source_tier(source: object) -> str:
+    """The tier a retrieved source counts as.
+
+    A page found through a fact-check database is a fact-check lead, whatever its domain.
+    This keeps a publisher missing from the registry from being counted as an independent
+    source (ADR-012).
+    """
+    if getattr(source, "discovery_method", None) == "FACT_CHECK_TOOLS":
+        return "FACT_CHECK"
+    return source_tier_for_domain(getattr(source, "domain", None))
+
+
 def source_tier_for_domain(domain: str | None) -> str:
     normalized = (domain or "").strip().casefold().removeprefix("www.").rstrip(".")
     if not normalized:

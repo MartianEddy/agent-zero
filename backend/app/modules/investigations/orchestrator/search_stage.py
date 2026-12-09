@@ -14,8 +14,7 @@ from app.modules.investigations.models import (
     utcnow,
 )
 from app.modules.investigations.orchestrator import common, ports, sourcing
-from app.modules.sources.exa_search import ExaSearchError
-from app.modules.sources.openai_web_search import OpenAIWebSearchError
+from app.modules.providers import discovery
 from app.modules.sources.source_prioritization import prioritize_sources
 from app.modules.sources.urls import normalize_source_url
 
@@ -39,7 +38,6 @@ def _execute_searches(
     case_deadline: float | None = None,
 ) -> None:
     settings = ports.get_settings()
-    key = settings.exa_api_key.get_secret_value().strip() if settings.exa_api_key else ""
     traces = list(
         session.scalars(
             select(SearchTrace)
@@ -66,7 +64,7 @@ def _execute_searches(
             str((trace.route_metadata or {}).get("source_lane", "PRIMARY")), 0
         )
     )
-    max_calls = settings.max_search_queries * 2
+    max_calls = settings.max_search_queries * max(2, len(discovery.planned_providers(settings)))
     for trace in traces[:max_calls]:
         remaining_seconds = case_deadline - ports.monotonic() if case_deadline is not None else 30.0
         if remaining_seconds <= 0:
@@ -87,19 +85,28 @@ def _execute_searches(
                 "Direct social-platform search is not configured for this investigation.",
             )
             continue
-        openai_key = (
-            getattr(settings, "openai_api_key", None).get_secret_value().strip()
-            if getattr(settings, "openai_api_key", None)
-            else ""
-        )
-        if (provider == "EXA" and not key) or (provider == "OPENAI_WEB_SEARCH" and not openai_key):
+        adapter = discovery.get(provider)
+        if adapter is None or not adapter.configured(settings):
             trace.action = "unavailable"
             trace.created_at = utcnow()
             session.commit()
             ports.add_limitation(
                 session,
                 investigation.id,
-                f"{provider.replace('_', ' ').title()} search is not configured.",
+                f"{adapter.label if adapter else provider.replace('_', ' ').title()} "
+                "search is not configured.",
+            )
+            continue
+        breaker = adapter.breaker()
+        if not breaker.allow():
+            trace.action = "unavailable"
+            trace.created_at = utcnow()
+            session.commit()
+            ports.add_limitation(
+                session,
+                investigation.id,
+                f"{adapter.label} search was paused after repeated failures; other sources "
+                "were used.",
             )
             continue
         query_context = (
@@ -127,39 +134,20 @@ def _execute_searches(
                     "start_published_date": (search_now - timedelta(days=30)).date().isoformat(),
                     "end_published_date": search_now.date().isoformat(),
                 }
-            if provider == "EXA":
-                response = ports.search_exa(
-                    api_key=key,
-                    query=query_context,
-                    num_results=settings.max_search_results_per_query,
-                    timeout_seconds=remaining_seconds,
-                    **date_filters,
-                )
-                provider_results = response.results
-                provider_citations = []
-                request_id = response.request_id
-            elif provider == "OPENAI_WEB_SEARCH":
-                response = ports.search_openai_web(
-                    api_key=openai_key,
-                    model=settings.openai_model,
-                    query=query_context,
-                    timeout_seconds=remaining_seconds,
-                )
-                provider_results = response.results
-                provider_citations = response.citations
-                request_id = response.request_id
-            else:
-                trace.action = "unavailable"
-                session.commit()
-                continue
-        except (ExaSearchError, OpenAIWebSearchError):
+            found = adapter.search(settings, query_context, remaining_seconds, date_filters)
+            breaker.record_success()
+            provider_results = found.results
+            provider_citations = found.citations
+            request_id = found.request_id
+        except adapter.error_types as exc:
+            breaker.record_failure(discovery.failure_category(adapter, exc))
             trace.action = "error"
             trace.created_at = utcnow()
             session.commit()
             ports.add_limitation(
                 session,
                 investigation.id,
-                f"{provider.replace('_', ' ').title()} search could not be completed.",
+                f"{adapter.label} search could not be completed.",
             )
             continue
         normalized_results: list[dict[str, object]] = []

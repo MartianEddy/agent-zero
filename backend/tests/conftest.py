@@ -24,6 +24,16 @@ def mock_owner(sender_ref: str) -> UUID:
 
 
 @pytest.fixture(autouse=True)
+def _fresh_provider_health():
+    """Circuit-breaker state is process-wide; every test starts with all providers healthy."""
+    from app.modules.providers import health
+
+    health.reset_all()
+    yield
+    health.reset_all()
+
+
+@pytest.fixture(autouse=True)
 def _owner_for_mock_sessions(monkeypatch):
     real_resolve = accounts.resolve_chat_account
     real_owner_for = common.owner_for

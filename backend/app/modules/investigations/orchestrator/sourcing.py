@@ -13,6 +13,7 @@ from app.modules.investigations.models import (
     utcnow,
 )
 from app.modules.investigations.orchestrator import common, ports
+from app.modules.providers import reader
 from app.modules.sources.registry import classify_source, publisher_for_domain
 from app.modules.sources.retrieval import (
     SourceRetrievalError,
@@ -140,16 +141,18 @@ def _save_retrieved_source(
         ports.add_limitation(session, investigation.id, "Source retrieval limit reached.")
         return None
     try:
-        page = ports.read_public_page(source.url, timeout_seconds=timeout_seconds or 12.0)
+        page = reader.read_page(settings, source.url, timeout_seconds or 12.0)
     except SourceRetrievalError as exc:
         source.retrieval_status = "FAILED"
-        error_text = str(exc)
-        if "HTTP 429" in error_text:
+        category = reader.category_of(exc)
+        if category == "rate_limited":
             source.retrieval_failure_reason = "JINA_RATE_LIMITED"
-        elif "HTTP 402" in error_text:
+        elif category == "quota_exhausted":
             source.retrieval_failure_reason = "JINA_QUOTA_EXHAUSTED"
-        elif "HTTP 401" in error_text or "HTTP 403" in error_text:
+        elif category == "authentication_failed":
             source.retrieval_failure_reason = "JINA_AUTHENTICATION_FAILED"
+        elif category == "NEEDS_JAVASCRIPT":
+            source.retrieval_failure_reason = "NEEDS_JAVASCRIPT"
         else:
             source.retrieval_failure_reason = "PUBLIC_PAGE_UNAVAILABLE"
         session.commit()

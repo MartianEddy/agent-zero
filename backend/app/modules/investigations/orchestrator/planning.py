@@ -19,6 +19,7 @@ from app.modules.investigations.models import (
 )
 from app.modules.investigations.orchestrator import common, ports
 from app.modules.investigations.triage import normalize_claim_text
+from app.modules.providers import discovery
 from app.modules.sources.urls import normalize_source_url
 
 
@@ -161,7 +162,9 @@ def _persist_plan(
             if claim.claim_type != "OPINION_OR_PREDICTION"
         ]
     for query, route_metadata in queries[: settings.max_search_queries]:
-        for provider in ("EXA", "OPENAI_WEB_SEARCH"):
+        for provider in discovery.planned_providers(
+            settings, str(route_metadata.get("source_lane", "PRIMARY"))
+        ):
             if (query, provider) in already_planned:
                 continue
             session.add(
@@ -308,7 +311,7 @@ def _plan_widened_queries(
                 else "Independent reporting pass still lacks two retrieved source domains."
             ),
         }
-        for provider in ("EXA", "OPENAI_WEB_SEARCH"):
+        for provider in discovery.planned_providers(settings, source_lane):
             session.add(
                 SearchTrace(
                     investigation_id=investigation.id,

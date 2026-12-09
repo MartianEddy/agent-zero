@@ -30,6 +30,7 @@ from app.modules.investigations.usage import (
     fail_model_call,
     maybe_capture_sample,
 )
+from app.modules.providers.health import breaker_for
 
 logger = logging.getLogger(__name__)
 # A retry that cannot finish inside the caller's deadline only spends budget, so skip it.
@@ -204,11 +205,78 @@ def _web_citations(raw_responses: list[object]) -> tuple[dict[str, str], ...]:
     return tuple(citations[:5])
 
 
+@dataclass(frozen=True)
+class ModelBackend:
+    """One place a model task can run: hosted OpenAI, a local server, or our own model."""
+
+    name: str
+    provider: str
+    model: str
+    api_key: str
+    base_url: str | None = None
+
+
+# Failures that mean "this backend cannot do it right now", so the next backend should try.
+FAILOVER_CATEGORIES = frozenset(
+    {
+        FailureCategory.RATE_LIMITED,
+        FailureCategory.QUOTA_EXHAUSTED,
+        FailureCategory.AUTHENTICATION_FAILED,
+        FailureCategory.PROVIDER_UNAVAILABLE,
+        FailureCategory.TIMEOUT,
+        FailureCategory.INVALID_MODEL_OUTPUT,
+    }
+)
+_BREAKER_CATEGORY = {
+    FailureCategory.RATE_LIMITED: "rate_limited",
+    FailureCategory.QUOTA_EXHAUSTED: "quota_exhausted",
+    FailureCategory.AUTHENTICATION_FAILED: "authentication_failed",
+    FailureCategory.PROVIDER_UNAVAILABLE: "unavailable",
+    FailureCategory.TIMEOUT: "timeout",
+    # Bad output says something about this call, not about the backend being down.
+    FailureCategory.INVALID_MODEL_OUTPUT: "bad_request",
+}
+
+
 class ModelGateway:
     """Thin OpenAI gateway for explicit, bounded model tasks."""
 
     def __init__(self) -> None:
         self.settings = get_settings()
+
+    def _backends(self, purpose: str) -> list[ModelBackend]:
+        """Backends to try for this task, best first."""
+        settings = self.settings
+        primary_key = (
+            settings.openai_api_key.get_secret_value().strip() if settings.openai_api_key else ""
+        )
+        backends = [
+            ModelBackend(
+                "PRIMARY",
+                "openai",
+                settings.openai_model,
+                primary_key,
+                getattr(settings, "openai_base_url", None) or None,
+            )
+        ]
+        fallback_model = getattr(settings, "model_fallback_model", None)
+        allowed = {
+            item.strip()
+            for item in str(getattr(settings, "model_fallback_purposes", "")).split(",")
+            if item.strip()
+        }
+        if fallback_model and purpose in allowed:
+            fallback_key = getattr(settings, "model_fallback_api_key", None)
+            backends.append(
+                ModelBackend(
+                    "FALLBACK",
+                    getattr(settings, "model_fallback_name", "local"),
+                    fallback_model,
+                    (fallback_key.get_secret_value().strip() if fallback_key else "") or "local",
+                    getattr(settings, "model_fallback_base_url", None) or None,
+                )
+            )
+        return backends
 
     async def interpret_whatsapp_turn(
         self,
@@ -578,8 +646,47 @@ class ModelGateway:
             )
         )
 
-    async def _structured_call(
+    async def _structured_call(self, *, purpose: str, **kwargs) -> ModelRun:
+        """Run a model task on the first backend that can do it.
+
+        With one backend this is a plain call. With a fallback configured, a backend that
+        keeps failing is skipped for a while (circuit breaker) and the task moves to the
+        next one. Which backend answered is recorded on the usage record and in the result.
+        """
+        backends = self._backends(purpose)
+        if len(backends) == 1:
+            return await self._structured_call_on(backends[0], purpose=purpose, **kwargs)
+        last: ModelInvocationFailed | None = None
+        for position, backend in enumerate(backends):
+            breaker = breaker_for(f"model:{backend.name}")
+            is_last = position == len(backends) - 1
+            if not breaker.allow() and not is_last:
+                continue
+            try:
+                run = await self._structured_call_on(backend, purpose=purpose, **kwargs)
+            except ModelInvocationFailed as exc:
+                if exc.category not in FAILOVER_CATEGORIES:
+                    raise
+                breaker.record_failure(_BREAKER_CATEGORY.get(exc.category))
+                last = exc
+                logger.warning(
+                    "Model backend %s failed (%s) for %s; trying the next one",
+                    backend.name,
+                    exc.category.value,
+                    purpose,
+                )
+                continue
+            breaker.record_success()
+            return run
+        raise last or ModelInvocationFailed(
+            provider=backends[-1].provider,
+            model=backends[-1].model,
+            category=FailureCategory.PROVIDER_UNAVAILABLE,
+        )
+
+    async def _structured_call_on(
         self,
+        backend: ModelBackend,
         *,
         purpose: str,
         instructions: str,
@@ -596,13 +703,9 @@ class ModelGateway:
         max_turns: int = 1,
         parallel_tool_calls: bool | None = None,
     ) -> ModelRun:
-        provider = "openai"
-        api_key = (
-            self.settings.openai_api_key.get_secret_value().strip()
-            if self.settings.openai_api_key
-            else ""
-        )
-        model_name = self.settings.openai_model
+        provider = backend.provider
+        api_key = backend.api_key
+        model_name = backend.model
         if not api_key:
             raise ModelInvocationFailed(
                 provider=provider,
@@ -614,6 +717,7 @@ class ModelGateway:
 
         client = AsyncOpenAI(
             api_key=api_key,
+            base_url=backend.base_url,
             max_retries=0,
             timeout=min(
                 self.settings.model_request_timeout_seconds,

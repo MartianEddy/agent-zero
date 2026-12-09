@@ -25,11 +25,29 @@ class Settings(BaseSettings):
     otel_exporter_otlp_endpoint: str | None = None
     openai_api_key: SecretStr | None = None
     openai_model: str = "gpt-6-luna"
+    # Point the model client at another OpenAI-compatible server (for example a local Ollama
+    # at http://localhost:11434/v1). Unset means the hosted OpenAI API.
+    openai_base_url: str | None = None
+    # Optional second model backend, used when the primary fails (unavailable, rate limited,
+    # out of quota, timing out, or returning unusable output). Any OpenAI-compatible server
+    # works, for example a local Ollama (http://localhost:11434/v1, model qwen3:4b) or a
+    # self-trained model later. It only serves the purposes listed below, so a weaker model
+    # never silently does work it is not trusted with. Unset means no fallback.
+    model_fallback_model: str | None = None
+    model_fallback_base_url: str | None = None
+    model_fallback_api_key: SecretStr | None = None
+    model_fallback_name: str = "local"
+    model_fallback_purposes: str = "WHATSAPP_CONVERSATION,CLAIM_EXTRACTION"
     openai_reasoning_effort: Literal["low", "medium"] = "low"
     exa_api_key: SecretStr | None = None
+    # Optional extra discovery providers. Off unless set; see ADR-012 and ADR-013.
+    google_factcheck_api_key: SecretStr | None = None
+    gdelt_search_enabled: bool = False
     max_media_bytes: int = 25_000_000
     max_image_pixels: int = 20_000_000
-    source_reader_provider: Literal["disabled", "jina_reader"] = "jina_reader"
+    source_reader_provider: Literal[
+        "disabled", "jina_reader", "trafilatura", "trafilatura_then_jina"
+    ] = "jina_reader"
     jina_api_key: SecretStr | None = None
     max_model_calls_per_investigation: int = 4
     # Off by default. When on, redacted prompts and outputs are stored for evaluation and

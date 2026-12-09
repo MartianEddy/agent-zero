@@ -275,6 +275,49 @@ class CostControlledPipelineTests(unittest.TestCase):
         )
         self.assertNotIn("PROVIDER_UNAVAILABLE", self.investigation.failure_reason)
 
+    def test_one_search_provider_failing_does_not_stop_the_case(self) -> None:
+        """Exa is down; OpenAI search still finds sources and the case completes."""
+        from app.modules.sources.exa_search import ExaSearchError
+
+        patches = self._provider_patches(final_error=False)
+        patches.append(
+            patch(
+                "app.modules.investigations.orchestrator.ports.search_exa",
+                side_effect=ExaSearchError("down"),
+            )
+        )
+        result = self._run_with_patches(patches)
+        self.assertEqual(result, "complete")
+        self.assertGreater(self.session.scalar(select(func.count()).select_from(Source)), 0)
+        actions = {
+            (trace.provider, trace.action)
+            for trace in self.session.scalars(select(SearchTrace))
+        }
+        self.assertIn(("EXA", "error"), actions)
+        self.assertTrue(any(p == "OPENAI_WEB_SEARCH" and a == "search" for p, a in actions))
+        limitations = self.session.scalar(select(InvestigationUsage.limitations))
+        self.assertTrue(any("Exa search could not be completed" in text for text in limitations))
+
+    def test_a_provider_with_an_open_breaker_is_skipped_without_being_called(self) -> None:
+        from app.modules.providers.health import breaker_for
+
+        breaker = breaker_for("EXA")
+        for _ in range(3):
+            breaker.record_failure("unavailable")
+        called = []
+        patches = self._provider_patches(final_error=False)
+        patches.append(
+            patch(
+                "app.modules.investigations.orchestrator.ports.search_exa",
+                side_effect=lambda **kw: called.append(kw),
+            )
+        )
+        result = self._run_with_patches(patches)
+        self.assertEqual(result, "complete")
+        self.assertEqual(called, [])
+        limitations = self.session.scalar(select(InvestigationUsage.limitations))
+        self.assertTrue(any("paused after repeated failures" in text for text in limitations))
+
     def test_freshness_intent_is_encoded_in_dispatched_search_query(self) -> None:
         current_query = _query_for_freshness("Mwai Kibaki death report", "CURRENT")
         self.assertIn(

@@ -22,6 +22,10 @@ dependencies = [
     "opentelemetry-exporter-otlp-proto-http>=1.45,<1.46",
 ]
 
+[project.optional-dependencies]
+# Local page reader (ADR-012). Off unless installed and selected in settings.
+free-sources = ["trafilatura>=2.0,<3.0"]
+
 [tool.poetry]
 package-mode = false
 

@@ -35,7 +35,7 @@ from app.modules.sources.registry import classify_source, role_for_claim
 from app.modules.sources.retrieval import (
     excerpt_is_present,
 )
-from app.modules.sources.tiers import source_tier_for_domain
+from app.modules.sources.tiers import effective_source_tier
 from app.modules.sources.urls import extract_markdown_link_urls, normalize_source_url
 
 
@@ -119,7 +119,7 @@ def _persist_evidence(
                 source_id=source_id,
                 content=candidate.excerpt,
                 method="CLAIM_ANCHOR_MATCH",
-                source_tier=source_tier_for_domain(source.domain),
+                source_tier=effective_source_tier(source),
                 stance="UNKNOWN",
                 independence_group_id="unknown",
                 published_date=source.published_at,
@@ -436,7 +436,7 @@ def _evidence_packet(session: Session, investigation: Investigation) -> str:
                     "domain": source.domain,
                     "url": source.url[:1000],
                     "source_type": source.source_type,
-                    "source_tier": source_tier_for_domain(source.domain),
+                    "source_tier": effective_source_tier(source),
                     "independence_group_id": source_group_id,
                     "authoritative_for": list(source_registry.authoritative_for),
                     "role": (
