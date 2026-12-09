@@ -51,6 +51,10 @@ def estimate_cost(session, prices) -> float:
         )
     ).one()
     tokens_in, cached, tokens_out, searches = (int(x) for x in row)
+    estimate_cost.last_usage = {
+        "input_tokens": tokens_in, "cached_tokens": cached, "output_tokens": tokens_out,
+        "web_search_calls": searches,
+    }
     fresh = max(0, tokens_in - cached)
     return (
         fresh * model["input_per_1m"] / 1e6
@@ -207,6 +211,7 @@ def main() -> int:
             info["outcome"] = outcome
             info["claim_text"] = text
             info["estimated_cost_so_far"] = round(estimate_cost(session, prices), 4)
+            info["usage"] = dict(getattr(estimate_cost, "last_usage", {}))
             results.append(info)
             print(json.dumps(info, indent=1, default=str) if args.json else _brief(info))
     out = ROOT / "docs/verification/live-probe-latest.json"
@@ -235,7 +240,10 @@ def _brief(info: dict) -> str:
         lines.append(f"  reason: {f['reason']}")
     for item in info["limitations"]:
         lines.append(f"limitation: {item}")
-    lines.append(f"estimated cost so far (upper bound): ${info['estimated_cost_so_far']}")
+    lines.append(
+        f"estimated cost so far (upper bound): ${info['estimated_cost_so_far']}  "
+        f"usage so far: {info.get('usage')}"
+    )
     return "\n".join(lines)
 
 

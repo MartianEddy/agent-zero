@@ -48,3 +48,56 @@ These could still be causes. None can be confirmed without a live run, and none 
 - WhatsApp results lead with the specific reason for an undecided result. The web result card shows the reason and next step, and a "What supports it / What challenges it" panel with the claim's words highlighted in each passage.
 - Registry: UN agencies, Africa CDC and Capital FM's new domain added.
 - Tests: 22 backend tests for outcomes and the confidence fix, 7 frontend tests for highlighting and outcome reading.
+
+
+## Update: live results with a valid key (2026-12-09, later the same day)
+
+The OpenAI key was replaced and the pipeline was run end to end on three claims, with real search, real page reading and the real model (`evals/live_probe.py`). Reader failures were measured separately on 32 real URLs (`evals/reader_probe.py`).
+
+### Results
+
+| Claim | Verdict | Confidence | What decided it |
+|---|---|---|---|
+| Nairobi is the capital city of Kenya | SUPPORTED | MEDIUM (before the fix below) | The Constitution text on `parliament.go.ke`, and Wikipedia |
+| Mount Kenya is the tallest mountain in Africa (false) | CONTRADICTED | HIGH, score 100 (inflated, see below) | Three Wikipedia pages (all one site) |
+| 2019 census population was 47.6 million | SUPPORTED | MEDIUM | KNBS: "The total enumerated population was 47,564,296" |
+
+All three are correct, and each took one case with two to five search calls. So for well-known facts the pipeline reaches a decisive, correct, sourced answer. The earlier "inconclusive for everything" was caused mainly by the invalid key, and by results that never explained themselves.
+
+Real usage for the three cases together: about 14,000 input tokens, 1,500 output tokens and 8 hosted search calls, plus about 15 search or page calls to Exa. Prices are unverified placeholders, so no dollar figure is stated; the estimate is an upper bound.
+
+### Defects the live run exposed, now fixed
+1. **One site counted as several independent sources.** Reference lookups gave each Wikipedia page its own independence group, so three pages of one site produced "3 independent source groups", HIGH confidence and a score of 100. Groups are now by owner, so one site is one source.
+2. **Confidence explanations showed internal ids** (`source-group:1869ea66...`). They now name the sources.
+3. **A settled fact confirmed by a reference and an official body scored only MEDIUM** because the registry did not list Parliament as an authority on "capital cities". A settled fact agreed by two independent reference or official sources is now HIGH. The same pair for an event claim is not boosted.
+4. **The displayed confidence range was misleading.** Measured against its own estimate it was consistent in 77% of random cases. It is no longer shown; the API still returns it until a replacement is built.
+
+### Why pages "could not be read", and the fix
+
+Measured on 32 real URLs, by reader:
+
+| Reader | Before | After |
+|---|---:|---:|
+| Local (trafilatura) | 16 of 32 | 21 of 32 |
+| Jina | 26 of 32 | 30 of 32 (varies run to run) |
+| Exa contents | not tried | 32 of 32 |
+| Any reader in the chain | 28 of 32 | 32 of 32 |
+
+Causes found, and what was done:
+
+| Cause | Share | Fix |
+|---|---|---|
+| PDFs, which the local reader refused (CBK, IEBC, Safaricom reports) | 8 of 32 URLs were PDFs | Read with pypdf; scans with no text layer are reported as unreadable, not as empty text |
+| Government sites that do not send their intermediate certificate (`knbs.or.ke`, `governmentpress.go.ke`) | 3 sites | The missing intermediate is fetched from the certificate's AIA link, then the chain is verified against the system trust roots. `knbs.or.ke` now reads. Self-signed or incomplete chains (`energy.go.ke`, `governmentpress.go.ke`) are still refused, correctly |
+| Bot protection (Safaricom returns 403 to every client, Jina included) | 4 URLs | Exa contents is the last reader in the chain and read all of them |
+| A 202 response treated as an error | 1 | Any 2xx counts |
+| Page larger than 2 MB failed | 1 | The start of the page is read |
+| Rate limits or timeouts | 2 | One retry for transient failures |
+| A reader-wide circuit breaker that a few bad sites could switch off for everyone | latent | A broken site no longer opens the local reader's breaker; only a missing package does. Hosted readers still pause on rate limits |
+
+The chain is now local, then Jina, then Exa (about USD 0.001 a page, so last).
+
+### Still open
+- Pages read through a third-party reader after the local reader refused a certificate are not authenticated by us. They should be marked as such in the result. Not done.
+- Stance labelling quality and the passage filter were not stressed: all three claims were easy. A harder set (recent news, mixed claims, Kiswahili, contested statistics) is needed.
+- Recent-news claims were not tried. They are where "reported by one credible source" will matter most.

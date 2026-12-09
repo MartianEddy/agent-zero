@@ -93,6 +93,24 @@ def _counted_groups(items: list[EvidenceSignal]) -> set[str]:
     }
 
 
+def _settled_with_two_credible_groups(claim_type: str, items: list[EvidenceSignal]) -> bool:
+    """A settled fact agreed by two independent reference or official sources is strong.
+
+    The topic-fit test (``authority_fits_claim``) is deliberately strict for statistics and
+    events. For a definition or a stable fact, an encyclopaedia plus an official body, or two
+    official bodies, agreeing independently is strong evidence even when the registry does not
+    list that body as an authority on the exact topic.
+    """
+    if claim_type != "SETTLED_FACT":
+        return False
+    credible = {
+        item.independence_group_id
+        for item in items
+        if item.source_tier in {"PRIMARY", "AUTHORITATIVE_REFERENCE"}
+    }
+    return len(credible) >= 2
+
+
 def assess_verdict(
     claim_type: str,
     proposed_verdict: str,
@@ -118,6 +136,7 @@ def assess_verdict(
     contradicting = [item for item in eligible if item.stance == "CONTRADICTS"]
     support_groups = _counted_groups(supporting)
     contradiction_groups = _counted_groups(contradicting)
+
     def _needs_unregistered(items: list[EvidenceSignal], groups: set[str], authority: set[str]):
         """True only when the verdict would fail without the unregistered sites.
 
@@ -130,6 +149,7 @@ def assess_verdict(
             if item.source_tier not in ANCHOR_REQUIRED_TIERS
         }
         return bool(groups - registered) and not meets_threshold(registered, authority)
+
     support_authority = {
         item.independence_group_id for item in supporting if _is_authoritative(item, claim_type)
     }
@@ -238,7 +258,17 @@ def assess_verdict(
     if verdict == "NOT_VERIFIABLE" or not relevant_groups:
         confidence: Confidence = "LOW"
         confidence_reason = "No eligible retrieved source evidence can establish this claim."
-    elif decided and len(authoritative_groups) >= 2 and not opposed and not uses_unregistered:
+    elif (
+        decided
+        and not opposed
+        and not uses_unregistered
+        and (
+            len(authoritative_groups) >= 2
+            or _settled_with_two_credible_groups(
+                claim_type, supporting if verdict == "SUPPORTED" else contradicting
+            )
+        )
+    ):
         confidence = "HIGH"
         confidence_reason = (
             "Multiple independent official source groups provide relevant retrieved evidence."

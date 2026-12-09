@@ -198,3 +198,77 @@ def test_a_decided_result_keeps_its_verdict_headline():
         [finding("SUPPORTED", outcome)], source_names=["KNBS"], reference="AZ-1"
     )
     assert text.startswith("*Evidence supports this claim*")
+
+
+# ---- found by the first live run (2026-12-09) ---------------------------------------------
+
+
+def test_many_pages_of_one_site_are_one_source_of_corroboration():
+    """Three Wikipedia articles were counted as three independent groups, so one site produced
+    HIGH confidence with a score of 100. One owner is one group."""
+    ids = {owner_key(d) for d in ("en.wikipedia.org", "fr.wikipedia.org", "www.wikidata.org")}
+    assert len(ids) == 1
+    claim = "Mount Kenya is the tallest mountain in Africa."
+    pages = [
+        sig("en.wikipedia.org", "CONTRADICTS", claim, group=owner_key("en.wikipedia.org")),
+        sig("en.wikipedia.org", "CONTRADICTS", claim, group=owner_key("en.wikipedia.org")),
+    ]
+    result = assess_verdict("SETTLED_FACT", "CONTRADICTED", pages, claim_text=claim)
+    assert result.verdict == "CONTRADICTED"
+    assert result.confidence != "HIGH"  # one site, however many of its pages
+
+
+def test_a_settled_fact_agreed_by_a_reference_and_an_official_body_is_high():
+    claim = "Nairobi is the capital city of Kenya."
+    signals = [sig("en.wikipedia.org", claim=claim), sig("parliament.go.ke", claim=claim)]
+    result = assess_verdict("SETTLED_FACT", "SUPPORTED", signals, claim_text=claim)
+    assert result.verdict == "SUPPORTED" and result.confidence == "HIGH"
+
+
+def test_the_same_pair_for_an_event_claim_is_not_boosted_to_high():
+    claim = "Nairobi is the capital city of Kenya."
+    signals = [sig("en.wikipedia.org", claim=claim), sig("parliament.go.ke", claim=claim)]
+    result = assess_verdict("CHECKABLE_EVENT", "SUPPORTED", signals, claim_text=claim)
+    assert result.confidence != "HIGH"
+
+
+def test_two_official_bodies_for_a_settled_fact_are_high_even_when_off_topic_in_the_registry():
+    claim = "Nairobi is the capital city of Kenya."
+    signals = [sig("parliament.go.ke", claim=claim), sig("mfa.go.ke", claim=claim)]
+    assert (
+        assess_verdict("SETTLED_FACT", "SUPPORTED", signals, claim_text=claim).confidence == "HIGH"
+    )
+
+
+def test_the_score_explanation_names_sources_not_internal_ids():
+    from types import SimpleNamespace
+    from uuid import uuid4
+
+    from app.modules.investigations.orchestrator import findings_stage
+
+    evidence_id, source_id = uuid4(), uuid4()
+    source = SimpleNamespace(domain="parliament.go.ke", publisher=None)
+    session = SimpleNamespace(
+        get=lambda model, key: SimpleNamespace(source_id=source_id) if key == evidence_id else None
+    )
+    signals = [
+        EvidenceSignal(
+            evidence_id=str(evidence_id),
+            stance="SUPPORTS",
+            source_tier="PRIMARY",
+            independence_group_id="source-group:1869ea66",
+            retrieved=True,
+        )
+    ]
+    detail = {
+        "drivers": [
+            {
+                "group": "source-group:1869ea66",
+                "text": "source-group:1869ea66, an official source, supports the claim.",
+            }
+        ]
+    }
+    findings_stage._name_the_drivers(session, detail, signals, {source_id: source})
+    assert "source-group" not in detail["drivers"][0]["group"]
+    assert "source-group" not in detail["drivers"][0]["text"]
+    assert "Parliament" in detail["drivers"][0]["text"]

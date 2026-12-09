@@ -1,0 +1,288 @@
+[
+ {
+  "status": "COMPLETE",
+  "stage": "COMPLETE",
+  "failure": null,
+  "claims": [
+   {
+    "text": "Mount Kenya is the tallest mountain in Africa.",
+    "type": "SETTLED_FACT"
+   }
+  ],
+  "searches": [
+   {
+    "provider": "EXA",
+    "action": "planned",
+    "query": "Mount Kenya is the tallest mountain in Africa. original official records and primary sourc",
+    "results": 0
+   },
+   {
+    "provider": "OPENAI_WEB_SEARCH",
+    "action": "planned",
+    "query": "Mount Kenya is the tallest mountain in Africa. original official records and primary sourc",
+    "results": 0
+   },
+   {
+    "provider": "WIKIPEDIA_API",
+    "action": "search",
+    "query": "Mount Kenya is the tallest mountain in Africa.",
+    "results": 3
+   },
+   {
+    "provider": "WIKIDATA_API",
+    "action": "empty",
+    "query": "Mount Kenya is the tallest mountain in Africa.",
+    "results": 0
+   }
+  ],
+  "sources": [
+   {
+    "domain": "en.wikipedia.org",
+    "type": "REFERENCE",
+    "found_by": "SETTLED_FACT_REFERENCE",
+    "status": "RETRIEVED",
+    "why_not": null
+   },
+   {
+    "domain": "en.wikipedia.org",
+    "type": "REFERENCE",
+    "found_by": "SETTLED_FACT_REFERENCE",
+    "status": "RETRIEVED",
+    "why_not": null
+   },
+   {
+    "domain": "en.wikipedia.org",
+    "type": "REFERENCE",
+    "found_by": "SETTLED_FACT_REFERENCE",
+    "status": "RETRIEVED",
+    "why_not": null
+   }
+  ],
+  "evidence": [
+   {
+    "domain": "en.wikipedia.org",
+    "tier": "AUTHORITATIVE_REFERENCE",
+    "stance": "CONTRADICTS",
+    "group": "source-group:7",
+    "text": "Mount Kenya  (Meru: K\u0129r\u0129maara, Kikuyu: K\u0129r\u0129manyaga, or \"K\u012br\u012b-nyaga\", Kamba: Ki nyaa, Embu: K\u0129 nyaga, or \"Kirin"
+   },
+   {
+    "domain": "en.wikipedia.org",
+    "tier": "AUTHORITATIVE_REFERENCE",
+    "stance": "CONTRADICTS",
+    "group": "source-group:3",
+    "text": "This is an incomplete list of the highest mountains of Africa. Peaks with less than 500 metres (1,640 ft) of t"
+   },
+   {
+    "domain": "en.wikipedia.org",
+    "tier": "AUTHORITATIVE_REFERENCE",
+    "stance": "CONTRADICTS",
+    "group": "source-group:0",
+    "text": "Mount Kilimanjaro () is a large dormant stratovolcano in Tanzania. It is the highest mountain in Africa and th"
+   }
+  ],
+  "findings": [
+   {
+    "status": "CONTRADICTED",
+    "confidence": "HIGH",
+    "headline": "Retrieved evidence meets the challenge threshold through 3 independent source group(s). Review the linked passages and context before publication.",
+    "reason": "Multiple independent official source groups provide relevant retrieved evidence.",
+    "detail": {
+     "score": 100,
+     "interval": [
+      0.03,
+      0.51
+     ],
+     "p_true": 0.0,
+     "groups_for": 0,
+     "groups_against": 3,
+     "drivers": [
+      {
+       "group": "source-group:071d3ec5-780b-4b45-972f-65d691d1c5ad",
+       "direction": "CONTRADICTS",
+       "weight": 2.2,
+       "tier": "AUTHORITATIVE_REFERENCE",
+       "text": "source-group:071d3ec5-780b-4b45-972f-65d691d1c5ad, a reference work, moderately contradicts the claim."
+      },
+      {
+       "group": "source-group:3b75b766-9604-45b2-80b0-8d36ea0fc9fd",
+       "direction": "CONTRADICTS",
+       "weight": 2.2,
+       "tier": "AUTHORITATIVE_REFERENCE",
+       "text": "source-group:3b75b766-9604-45b2-80b0-8d36ea0fc9fd, a reference work, moderately contradicts the claim."
+      },
+      {
+       "group": "source-group:75101fa0-2cd5-4ff6-bd97-0ca5fc54a0cd",
+       "direction": "CONTRADICTS",
+       "weight": 2.2,
+       "tier": "AUTHORITATIVE_REFERENCE",
+       "text": "source-group:75101fa0-2cd5-4ff6-bd97-0ca5fc54a0cd, a reference work, moderately contradicts the claim."
+      }
+     ],
+     "method": "logodds-v1",
+     "outcome": {
+      "code": "REFUTED_OFFICIAL",
+      "headline": "Contradicted by an official or reference source",
+      "why": "Wikipedia directly contradict it.",
+      "next_step": "Don't share it as true. The sources show what is accurate.",
+      "technical": false
+     }
+    }
+   }
+  ],
+  "limitations": [],
+  "outcome": "complete",
+  "claim_text": "Mount Kenya is the tallest mountain in Africa.",
+  "estimated_cost_so_far": 0.0533,
+  "usage": {
+   "input_tokens": 3312,
+   "cached_tokens": 0,
+   "output_tokens": 336,
+   "web_search_calls": 1
+  }
+ },
+ {
+  "status": "COMPLETE",
+  "stage": "COMPLETE",
+  "failure": null,
+  "claims": [
+   {
+    "text": "KNBS reported Kenya\u2019s population as 47.6 million in the 2019 national census.",
+    "type": "STATISTICAL"
+   }
+  ],
+  "searches": [
+   {
+    "provider": "EXA",
+    "action": "search",
+    "query": "KNBS 2019 Kenya Population and Housing Census total population 47.6 million official repor",
+    "results": 4
+   },
+   {
+    "provider": "OPENAI_WEB_SEARCH",
+    "action": "search",
+    "query": "KNBS 2019 Kenya Population and Housing Census total population 47.6 million official repor",
+    "results": 4
+   },
+   {
+    "provider": "EXA",
+    "action": "search",
+    "query": "Kenya 2019 census population 47.6 million KNBS report prioritize historical context and or",
+    "results": 4
+   },
+   {
+    "provider": "OPENAI_WEB_SEARCH",
+    "action": "search",
+    "query": "Kenya 2019 census population 47.6 million KNBS report prioritize historical context and or",
+    "results": 4
+   }
+  ],
+  "sources": [
+   {
+    "domain": "www.knbs.or.ke",
+    "type": "OFFICIAL",
+    "found_by": "EXA",
+    "status": "RETRIEVED",
+    "why_not": null
+   },
+   {
+    "domain": "www.knbs.or.ke",
+    "type": "OFFICIAL",
+    "found_by": "EXA",
+    "status": "NOT_ATTEMPTED_LIMIT",
+    "why_not": null
+   },
+   {
+    "domain": "web.archive.org",
+    "type": "UNKNOWN",
+    "found_by": "EXA",
+    "status": "RETRIEVED",
+    "why_not": null
+   },
+   {
+    "domain": "www.knbs.or.ke",
+    "type": "OFFICIAL",
+    "found_by": "EXA",
+    "status": "RETRIEVED",
+    "why_not": null
+   },
+   {
+    "domain": "nation.africa",
+    "type": "NEWS",
+    "found_by": "EXA",
+    "status": "RETRIEVED",
+    "why_not": null
+   }
+  ],
+  "evidence": [
+   {
+    "domain": "www.knbs.or.ke",
+    "tier": "PRIMARY",
+    "stance": "SUPPORTS",
+    "group": "source-group:2",
+    "text": "The total enumerated population was 47,564,296 Of which 23,548,056 were Males, 24,014,716 were Females and 1,5"
+   },
+   {
+    "domain": "www.knbs.or.ke",
+    "tier": "PRIMARY",
+    "stance": "CONTEXT",
+    "group": "source-group:2",
+    "text": "The preparations for the 2019 census commenced in 2016 with Cartographic Mapping."
+   },
+   {
+    "domain": "nation.africa",
+    "tier": "REPUTABLE_REPORTING",
+    "stance": "CONTEXT",
+    "group": "source-group:f",
+    "text": "Kenya's population has expanded by nine million in the last decade, provisional 2019 census data released on M"
+   }
+  ],
+  "findings": [
+   {
+    "status": "SUPPORTED",
+    "confidence": "MEDIUM",
+    "headline": "Retrieved evidence meets the support threshold through 1 independent source group(s). Review the linked passages and context before publication.",
+    "reason": "One official source that matches the topic directly addresses the claim; no independent confirmation was found.",
+    "detail": {
+     "score": 72,
+     "interval": [
+      0.32,
+      0.95
+     ],
+     "p_true": 0.95,
+     "groups_for": 1,
+     "groups_against": 0,
+     "drivers": [
+      {
+       "group": "source-group:2c908313-3e9e-43b9-afab-7499ea7f1ebf",
+       "direction": "SUPPORTS",
+       "weight": 2.94,
+       "tier": "PRIMARY",
+       "text": "source-group:2c908313-3e9e-43b9-afab-7499ea7f1ebf, an official source on this topic, strongly supports the claim."
+      }
+     ],
+     "method": "logodds-v1",
+     "outcome": {
+      "code": "CONFIRMED_OFFICIAL",
+      "headline": "Confirmed by an official or reference source",
+      "why": "Kenya National Bureau of Statistics directly support it.",
+      "next_step": "You can rely on this, and you can open the sources to read the passages.",
+      "technical": false
+     }
+    }
+   }
+  ],
+  "limitations": [
+   "Source retrieval limit reached."
+  ],
+  "outcome": "complete",
+  "claim_text": "Kenya's population was 47.6 million in the 2019 national census, according to KNBS.",
+  "estimated_cost_so_far": 0.2065,
+  "usage": {
+   "input_tokens": 7780,
+   "cached_tokens": 0,
+   "output_tokens": 880,
+   "web_search_calls": 5
+  }
+ }
+]

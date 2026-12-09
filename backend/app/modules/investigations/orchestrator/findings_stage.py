@@ -589,7 +589,32 @@ def _detail_with_outcome(
         support_domains=len(domains),
     )
     detail["outcome"] = outcome.to_dict()
+    _name_the_drivers(session, detail, signals, source_by_id)
     return detail
+
+
+def _name_the_drivers(session: Session, detail: dict, signals, source_by_id) -> None:
+    """Replace internal group ids in the score explanation with the sources' own names."""
+    group_names: dict[str, list[str]] = {}
+    for signal in signals:
+        try:
+            evidence = session.get(Evidence, UUID(signal.evidence_id))
+        except ValueError:
+            continue
+        source = source_by_id.get(evidence.source_id) if evidence and evidence.source_id else None
+        if source is not None:
+            names = group_names.setdefault(signal.independence_group_id, [])
+            name = _display_name(source)
+            if name not in names:
+                names.append(name)
+    for driver in detail.get("drivers") or []:
+        group = str(driver.get("group", ""))
+        names = group_names.get(group)
+        if not names:
+            continue
+        label = ", ".join(names[:2])
+        driver["group"] = label
+        driver["text"] = str(driver.get("text", "")).replace(group, label)
 
 
 def _nothing_countable_statement(session: Session, accepted, source_by_id) -> str:

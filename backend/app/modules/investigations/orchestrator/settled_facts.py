@@ -6,6 +6,7 @@ import json
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.modules.investigations.evidence_ledger import owner_key
 from app.modules.investigations.investigator import (
     ModelInvocationFailed,
 )
@@ -112,7 +113,10 @@ def _persist_settled_reference_evidence(
             stance="UNKNOWN",
             excerpt_start=0,
             excerpt_end=len(item.excerpt[: ports.get_settings().max_source_chars_per_source]),
-            independence_group_id=f"source-group:{source.id}",
+            # One site is one source of corroboration, however many of its pages are read.
+            # (Three Wikipedia articles used to count as three independent groups.)
+            independence_group_id=owner_key(source.domain or source.url)
+            or f"source-group:{source.id}",
             published_date=source.published_at,
             retrieval_timestamp=source.retrieved_at,
             run_id=investigation.id,

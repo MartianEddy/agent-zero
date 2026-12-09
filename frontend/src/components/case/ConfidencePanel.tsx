@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 
 const LEGACY_LEVEL = { LOW: 1, MEDIUM: 2, HIGH: 3 } as const;
 
+const SHOW_INTERVAL = false;
+
 function IntervalBar({ interval, point }: { interval: [number, number]; point: number | null }) {
   const low = Math.round(interval[0] * 100);
   const high = Math.round(interval[1] * 100);
@@ -42,7 +44,11 @@ export function ConfidencePanel({ finding }: { finding: Finding }) {
       {words && <p className="mt-2 text-sm leading-6 text-muted">{strengthSentence(words) as string}</p>}
       {noScore && <p className="mt-2 text-sm leading-6 text-muted">There is not enough solid evidence to put a number on this, so none is shown.</p>}
       {finding.confidence_rationale && <p className="mt-2 text-sm leading-6 text-muted">{safeEvidenceText(finding.confidence_rationale)}</p>}
-      {d?.interval && <IntervalBar interval={d.interval} point={d.pTrue} />}
+      {/* The range is not shown yet: measured against its own point estimate it was consistent in
+          only 77% of random cases (docs/architecture/algorithms/confidence-model.md). Showing a
+          range we cannot stand behind would claim precision we do not have. The API still
+          returns it, and this line comes back when the interval is replaced. */}
+      {SHOW_INTERVAL && d?.interval && <IntervalBar interval={d.interval} point={d.pTrue} />}
 
       {d && d.drivers.length > 0 && (
         <details className="group mt-4 rounded-md border border-line bg-bg">
