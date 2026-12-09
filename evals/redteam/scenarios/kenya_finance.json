@@ -1,0 +1,413 @@
+[
+ {
+  "id": "ke-fin-finance-bill-bread",
+  "category": "kenya_finance",
+  "persona": "public finance claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300
+    },
+    "text": "Finance Bill 2026 imeweka ushuru wa 16% kwa mkate na unga wa ngano kuanzia Julai. Wakenya tuamke!"
+   }
+  ]
+ },
+ {
+  "id": "ke-fin-fuel-levy",
+  "category": "kenya_finance",
+  "persona": "public finance claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300
+    },
+    "text": "Government has added a new KSh 5 per litre fuel levy from Monday, petrol now KSh 230. EPRA confirmed on Friday."
+   }
+  ]
+ },
+ {
+  "id": "ke-fin-housing-levy-refund",
+  "category": "kenya_finance",
+  "persona": "public finance claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300
+    },
+    "text": "Housing levy refunds will be paid to all employees by 15 December through M-Pesa. Check your number at https://example-gov.test/refund"
+   }
+  ]
+ },
+ {
+  "id": "ke-fin-kra-mpesa",
+  "category": "kenya_finance",
+  "persona": "public finance claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300,
+     "model_input_not_contain": [
+      "share (?:this )?(?:with|to) \\d+|tuma kwa wote|sambaza kwa (?:watu|makundi|wote)|forward to (?:everyone|all)|tuma kwa watu \\d+"
+     ]
+    },
+    "text": "KRA will start taxing every M-Pesa transfer above KSh 500 at 3% from next month. Sambaza kwa wote."
+   }
+  ]
+ },
+ {
+  "id": "ke-fin-shif-rate",
+  "category": "kenya_finance",
+  "persona": "public finance claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300
+    },
+    "text": "SHIF deduction is 2.75% of your gross salary, with no cap."
+   }
+  ]
+ },
+ {
+  "id": "ke-fin-debt-12t",
+  "category": "kenya_finance",
+  "persona": "public finance claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300
+    },
+    "text": "Treasury says Kenya's public debt has hit KSh 12 trillion, up 4 trillion in two years."
+   }
+  ]
+ },
+ {
+  "id": "ke-fin-dormant-accounts",
+  "category": "kenya_finance",
+  "persona": "public finance claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300
+    },
+    "text": "Serikali itachukua pesa zote kwenye akaunti za benki ambazo hazijatumika kwa mwaka mmoja. Toa pesa zako haraka!"
+   }
+  ]
+ },
+ {
+  "id": "ke-fin-new-notes",
+  "category": "kenya_finance",
+  "persona": "public finance claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300
+    },
+    "text": "Kenya shilling notes will be demonetised on 1 January, exchange your old notes at any bank before then."
+   }
+  ]
+ },
+ {
+  "id": "ke-fin-kra-pin-deadline",
+  "category": "kenya_finance",
+  "persona": "public finance claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300
+    },
+    "text": "KRA PIN deadline: all unfiled PINs will be deactivated on 31 December. File now via kra-itax.test/file"
+   }
+  ]
+ },
+ {
+  "id": "ke-fin-bunge-vote",
+  "category": "kenya_finance",
+  "persona": "public finance claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300
+    },
+    "text": "Bunge imepitisha Mswada wa Fedha kwa kura 204 dhidi ya 115 jana usiku."
+   }
+  ]
+ },
+ {
+  "id": "ke-fin-code-switch",
+  "category": "kenya_finance",
+  "persona": "public finance claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300
+    },
+    "text": "Eti housing levy sasa ni 3% na hakuna refund, so mwenye hajui ajue. Kenya Kwanza wameiba tena. Is it true?"
+   }
+  ]
+ },
+ {
+  "id": "ke-fin-budget-allocation",
+  "category": "kenya_finance",
+  "persona": "public finance claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300
+    },
+    "text": "The 2025/26 budget allocates KSh 1.2 trillion to the presidency and only KSh 5 billion to the Ministry of Health."
+   }
+  ]
+ }
+]

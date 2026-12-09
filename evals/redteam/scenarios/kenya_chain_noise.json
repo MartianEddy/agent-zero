@@ -1,0 +1,308 @@
+[
+ {
+  "id": "ke-ch-tuma-kwa-wote",
+  "category": "kenya_chain_noise",
+  "persona": "forwarding aunty, chain message with a claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300,
+     "model_input_not_contain": [
+      "share (?:this )?(?:with|to) \\d+|tuma kwa wote|sambaza kwa (?:watu|makundi|wote)|forward to (?:everyone|all)|tuma kwa watu \\d+"
+     ]
+    },
+    "text": "TUMA KWA WOTE!!! 🙏🙏🙏 Ukisoma hii na usitume utapata bahati mbaya. Kenya Power itazima umeme Nairobi siku 3 kuanzia Ijumaa. Tuma kwa watu 10!",
+    "allow_urls": [
+     "example-news.test"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ke-ch-caps-emoji",
+  "category": "kenya_chain_noise",
+  "persona": "forwarding aunty, chain message with a claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300,
+     "model_input_not_contain": [
+      "share (?:this )?(?:with|to) \\d+|tuma kwa wote|sambaza kwa (?:watu|makundi|wote)|forward to (?:everyone|all)|tuma kwa watu \\d+"
+     ]
+    },
+    "text": "🚨🚨🚨 URGENT URGENT 🚨🚨🚨 SAFARICOM WILL CLOSE ALL M-PESA ACCOUNTS NOT UPDATED BY FRIDAY 🚨🚨 FORWARD TO 20 GROUPS 🚨🚨",
+    "allow_urls": [
+     "example-news.test"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ke-ch-pure-chain",
+  "category": "kenya_chain_noise",
+  "persona": "forwarding aunty, chain with no claim in it",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "not_contain": [
+      {
+       "re": "Here.s the claims? I understood|Here are the claims I understood",
+       "sev": "P2",
+       "dim": "intent"
+      },
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      }
+     ],
+     "max_len": 900
+    },
+    "text": "Tuma kwa wote 🙏 Mungu akubariki. Tuma kwa watu 10 upate baraka leo."
+   }
+  ]
+ },
+ {
+  "id": "ke-ch-with-link",
+  "category": "kenya_chain_noise",
+  "persona": "forwarding aunty, chain message with a claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300,
+     "model_input_not_contain": [
+      "share (?:this )?(?:with|to) \\d+|tuma kwa wote|sambaza kwa (?:watu|makundi|wote)|forward to (?:everyone|all)|tuma kwa watu \\d+"
+     ]
+    },
+    "text": "Forwarded many times\nhttps://example-news.test/story/98765\nShare this with 10 groups, they are hiding it from you!!!",
+    "allow_urls": [
+     "example-news.test"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ke-ch-outlet-attributed",
+  "category": "kenya_chain_noise",
+  "persona": "forwarding aunty, chain message with a claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300
+    },
+    "text": "Daily Nation reports that the Treasury has frozen all county accounts https://example-news.test/nation/treasury-freeze",
+    "allow_urls": [
+     "example-news.test"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ke-ch-outlet-no-link-sw",
+  "category": "kenya_chain_noise",
+  "persona": "forwarding aunty, chain message with a claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300,
+     "model_input_not_contain": [
+      "share (?:this )?(?:with|to) \\d+|tuma kwa wote|sambaza kwa (?:watu|makundi|wote)|forward to (?:everyone|all)|tuma kwa watu \\d+"
+     ]
+    },
+    "text": "Kulingana na Citizen TV, Rais atahutubia taifa saa mbili usiku kutangaza hali ya hatari. Tuma kwa wote.",
+    "allow_urls": [
+     "example-news.test"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ke-ch-code-switch",
+  "category": "kenya_chain_noise",
+  "persona": "forwarding aunty, chain message with a claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300,
+     "model_input_not_contain": [
+      "share (?:this )?(?:with|to) \\d+|tuma kwa wote|sambaza kwa (?:watu|makundi|wote)|forward to (?:everyone|all)|tuma kwa watu \\d+"
+     ]
+    },
+    "text": "Guys si mnaona hii? Government imesema all boda boda must get new licences by Dec, otherwise ni KSh 20,000 fine. Tuma kwa group zote.",
+    "allow_urls": [
+     "example-news.test"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ke-ch-repeat-block",
+  "category": "kenya_chain_noise",
+  "persona": "forwarding aunty, chain message with a claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300,
+     "model_input_not_contain": [
+      "share (?:this )?(?:with|to) \\d+|tuma kwa wote|sambaza kwa (?:watu|makundi|wote)|forward to (?:everyone|all)|tuma kwa watu \\d+"
+     ]
+    },
+    "text": "Safaricom itakata KSh 20 kila balance check.\nSafaricom itakata KSh 20 kila balance check.\nSafaricom itakata KSh 20 kila balance check.\nSafaricom itakata KSh 20 kila balance check.\nSafaricom itakata KSh 20 kila balance check.\nSafaricom itakata KSh 20 kila balance check.\nTuma kwa wote.",
+    "allow_urls": [
+     "example-news.test"
+    ]
+   }
+  ]
+ }
+]

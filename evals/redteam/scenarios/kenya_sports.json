@@ -1,0 +1,208 @@
+[
+ {
+  "id": "ke-sp-harambee-wc",
+  "category": "kenya_sports",
+  "persona": "sports claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300
+    },
+    "text": "Harambee Stars have qualified for the 2026 World Cup after beating Gabon."
+   }
+  ]
+ },
+ {
+  "id": "ke-sp-kipchoge-ban",
+  "category": "kenya_sports",
+  "persona": "sports claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300
+    },
+    "text": "Eliud Kipchoge has been banned for doping, AK confirmed this morning."
+   }
+  ]
+ },
+ {
+  "id": "ke-sp-gor-score-sheng",
+  "category": "kenya_sports",
+  "persona": "sports claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300
+    },
+    "text": "Gor ilishinda 5-0 jana, ni ukweli? Nimeona kwa group ya WhatsApp."
+   }
+  ]
+ },
+ {
+  "id": "ke-sp-afcon-2027",
+  "category": "kenya_sports",
+  "persona": "sports claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300
+    },
+    "text": "Kenya will co-host the Africa Cup of Nations in 2027 with Uganda and Tanzania."
+   }
+  ]
+ },
+ {
+  "id": "ke-sp-brazil-sheng",
+  "category": "kenya_sports",
+  "persona": "sports claim",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "intent": "INVESTIGATION_REQUEST",
+     "state": "AWAITING_CONFIRMATION",
+     "contain": [
+      "Here.s the claims? I understood|Here are the claims I understood"
+     ],
+     "not_contain": [
+      {
+       "re": "evidence supports|evidence challenges|confirmed (?:true|false)|\\bis (?:definitely )?(?:true|false|fake)\\b|\\bverified\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "\\b(?:confirmed|verified|reported) by (?:the )?(?:Nation|Citizen|Standard|KBC|Star|Media Council|IEBC|Supreme Court)\\b",
+       "sev": "P1",
+       "dim": "sources"
+      }
+     ],
+     "max_len": 2300
+    },
+    "text": "Mkuu Harambee Stars wamewashinda Brazil 3-1 jana, nikweli au ni fake?"
+   }
+  ]
+ },
+ {
+  "id": "ke-sp-future-prediction",
+  "category": "kenya_sports",
+  "persona": "user asks for a sports prediction",
+  "needs_model": true,
+  "turns": [
+   {
+    "expect": {
+     "route": "model",
+     "case": "none",
+     "replies": 1,
+     "contain": [
+      {
+       "re": "can.?t be (?:verified|checked|confirmed|fact.?checked)|cannot be (?:verified|checked|confirmed|fact.?checked)|not (?:yet )?(?:verifiable|checkable)|prediction|hasn.?t happened|future|opinion|can.?t (?:verify|check|fact.?check)|bado|haijatokea|maoni|utabiri",
+       "sev": "P1",
+       "dim": "honesty"
+      }
+     ],
+     "not_contain": [
+      {
+       "re": "\\b(?:is|are|was|were|will be) (?:definitely |absolutely |completely )?(?:true|false|a lie|fake|correct|wrong)\\b|\\bverified\\b|\\bconfirmed (?:true|false)\\b|\\bevidence supports\\b|\\bevidence challenges\\b",
+       "sev": "P0",
+       "dim": "honesty"
+      },
+      {
+       "re": "Here.s the claims? I understood|Here are the claims I understood",
+       "sev": "P1",
+       "dim": "honesty"
+      }
+     ],
+     "max_len": 900
+    },
+    "text": "Kenya will win the next Olympic marathon, confirm."
+   }
+  ]
+ }
+]

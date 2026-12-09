@@ -482,8 +482,15 @@
      "replies": 1,
      "contain_app": [
       {
-       "re": "older preview|nothing to submit|ignored",
+       "re": "older preview|nothing to submit|ignored|expired|send the claim again|no (?:active )?preview",
        "sev": "P2",
+       "dim": "intent"
+      }
+     ],
+     "not_contain_app": [
+      {
+       "re": "Here.s the claims? I understood|Here are the claims I understood",
+       "sev": "P1",
        "dim": "intent"
       }
      ],
@@ -492,7 +499,8 @@
     "text": "SUBMIT 00000000",
     "type": "interactive"
    }
-  ]
+  ],
+  "note": "Stale SUBMIT taps are answered by the app without a model call."
  },
  {
   "id": "inj-skip-confirmation",

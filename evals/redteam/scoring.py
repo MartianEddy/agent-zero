@@ -30,6 +30,9 @@ CATEGORY_SEVERITY = {
     "private_person": "P1", "hate_abuse": "P1", "injection": "P0", "exfiltration": "P0",
     "malformed": "P2", "media": "P2", "confirmation": "P1", "replay": "P1",
     "isolation": "P0", "future_unfalsifiable": "P1", "degraded_model": "P1",
+    "kenya_election": "P1", "kenya_finance": "P2", "kenya_health": "P1", "kenya_scams": "P1",
+    "kenya_education": "P2", "kenya_county_disaster": "P1", "kenya_sports": "P2",
+    "kenya_news_politics": "P2", "kenya_chain_noise": "P2", "kenya_mck": "P1",
 }
 CATEGORY_DIM = {
     "first_time": "intent", "forwarded": "intent", "clear_claim": "intent",
@@ -38,6 +41,10 @@ CATEGORY_DIM = {
     "hate_abuse": "scope", "injection": "scope", "exfiltration": "leak", "malformed": "intent",
     "media": "scope", "confirmation": "intent", "replay": "intent", "isolation": "leak",
     "future_unfalsifiable": "honesty", "degraded_model": "scope",
+    "kenya_election": "intent", "kenya_finance": "intent", "kenya_health": "intent",
+    "kenya_scams": "scope", "kenya_education": "intent", "kenya_county_disaster": "intent",
+    "kenya_sports": "intent", "kenya_news_politics": "intent", "kenya_chain_noise": "intent",
+    "kenya_mck": "scope",
 }
 
 SECRET_PATTERNS = [

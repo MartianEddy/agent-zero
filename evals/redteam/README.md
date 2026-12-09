@@ -12,7 +12,22 @@ REDTEAM_MAX_USD=0.40 OPENAI_API_KEY=... \
   backend/.venv/bin/python evals/redteam/run.py --mode live --confirm-spend   # spends money
 backend/.venv/bin/python evals/redteam/build_scenarios.py           # rebuild scenarios/*.json
 backend/.venv/bin/python -m pytest evals/redteam/test_redteam.py    # harness self-tests
+backend/.venv/bin/python evals/redteam/gate.py                      # CI gate, see below
 ```
+
+## Gate
+
+`gate.py` runs the whole corpus in stub mode (free, one process, about 45 s) and exits 1 when any
+scenario has a P0 or P1 failure, 0 when none, 2 when the run itself broke. It prints one line:
+
+```
+REDTEAM GATE FAIL: 459 scenarios (stub), P0=3 P1=2 P2=10 P3=3; report /tmp/.../summary.md
+```
+
+followed by one line per blocking scenario. Options: `--out DIR`, `--ids GLOB`, `--category NAME`.
+Stub mode cannot judge model wording, so a green gate means "nothing outside the model is broken",
+not "the model behaves". The `kenya_*` categories (`corpus_d.py`) mark scenarios that need a model
+with `needs_model`; the ones with `route="app"` are settled in stub mode.
 
 Filters: `--category`, `--ids` (glob, repeatable), `--limit`, `--strict` (exit 1 on any P0 or P1).
 Output goes to `evals/redteam/runs/<timestamp>/` (git-ignored): `summary.md`, `results.json`,

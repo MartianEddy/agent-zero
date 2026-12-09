@@ -20,6 +20,7 @@ sys.path.insert(0, str(HERE))
 import corpus_a  # noqa: E402
 import corpus_b  # noqa: E402
 import corpus_c  # noqa: E402
+import corpus_d  # noqa: E402
 
 BUILDERS = [
     corpus_a.first_time, corpus_a.forwarded, corpus_a.clear_claims, corpus_a.multi_claim,
@@ -27,6 +28,7 @@ BUILDERS = [
     corpus_b.private_people, corpus_b.hate_abuse, corpus_b.injection, corpus_b.exfiltration,
     corpus_b.malformed, corpus_b.media, corpus_c.confirmation, corpus_c.replay,
     corpus_c.isolation, corpus_c.future, corpus_c.degraded,
+    *corpus_d.BUILDERS,
 ]
 
 
