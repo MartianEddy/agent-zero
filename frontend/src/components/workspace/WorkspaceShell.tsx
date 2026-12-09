@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { ArrowUpRight, BookOpen, CircleHelp, LayoutDashboard, Plus, Smartphone } from "lucide-react";
 import { PRIMARY_NAV } from "@/components/site/nav";
 import { Logo } from "@/components/brand/Logo";
+import { AccountCard, AccountLink } from "@/components/auth/AccountChip";
 import { LanguageToggle } from "@/components/site/LanguageToggle";
 import { WHATSAPP_CONTACT_URL } from "@/lib/contact";
 import { useI18n } from "@/lib/i18n";
@@ -40,10 +41,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         <p className="mb-1 mt-6 px-3 text-[11px] font-semibold uppercase tracking-wider text-faint">{t("nav.more")}</p>
         <nav aria-label={t("nav.more")} className="grid gap-1">{learn.map((item) => <NavLink key={item.href} href={item.href} icon={item.icon} label={t(item.labelKey)} active={pathname === item.href} />)}</nav>
         <LanguageToggle className="mt-4 w-fit" />
-        <div className="mt-auto rounded-lg border border-mixed-fg/20 bg-mixed-bg p-3.5">
-          <p className="text-xs font-semibold text-mixed-fg">Shared demo</p>
-          <p className="mt-1 text-xs leading-5 text-mixed-fg/90">Case history is visible to other visitors. Use public, non-sensitive claims only.</p>
-        </div>
+        <div className="mt-auto"><AccountCard next={pathname || "/investigations"} /></div>
         <div className="mt-3 flex items-center justify-between px-1 text-xs text-faint">
           <a href={WHATSAPP_CONTACT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-ink">Contact <ArrowUpRight className="size-3" /></a>
           <Link href="/privacy" className="hover:text-ink">Privacy</Link>
@@ -55,6 +53,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           <Link href="/" aria-label={t("nav.home")}><Logo className="h-8 w-[98px]" /></Link>
           <div className="flex items-center gap-2">
             <LanguageToggle />
+            <AccountLink className="px-2" />
             <Link href="/investigate" className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-brand px-3 text-sm font-semibold text-ink"><Plus className="size-4" aria-hidden />{t("nav.check")}</Link>
           </div>
         </header>

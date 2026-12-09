@@ -23,7 +23,7 @@ const groups: { title: string; items: [string, string][] }[] = [
     ["Can the AI get it wrong?", "Yes. The AI suggests and fixed rules decide, and every result links to the passages it relied on so you can check them. Please do, before publishing."],
   ] },
   { title: "Your information", items: [
-    ["Who can see my checks?", "In this shared demo, case history is visible to other visitors, so use public, non-sensitive claims only. WhatsApp chats are scoped to your number."],
+    ["Who can see my checks?", "Only you. Checks made in a browser belong to that browser, and checks made while signed in belong to your account. WhatsApp checks belong to the account linked to your number. Even so, use public, non-sensitive claims."],
     ["Is my data used to train AI models?", "Not by default. Submissions are treated as private and are not used for training unless that is separately agreed with you."],
     ["Where is the full policy?", "The privacy page has a plain-language summary of what we store."],
   ] },

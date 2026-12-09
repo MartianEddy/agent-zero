@@ -7,6 +7,7 @@ import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
+import { AccountLink } from "@/components/auth/AccountChip";
 import { LanguageToggle } from "./LanguageToggle";
 import { cn } from "@/lib/utils";
 import { MORE_LINKS, PRIMARY_NAV } from "./nav";
@@ -37,8 +38,10 @@ export function SiteHeader() {
           ))}
         </nav>
         <LanguageToggle tone="dark" className="hidden lg:inline-flex" />
+        <AccountLink tone="dark" className="hidden lg:inline-flex" />
         <div className="ml-auto flex items-center gap-2 lg:hidden">
           <LanguageToggle tone="dark" />
+          <AccountLink tone="dark" className="px-2" />
           <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 lg:hidden" aria-expanded={open} aria-controls="mobile-nav" aria-label={open ? t("nav.menu.close") : t("nav.menu.open")} onClick={() => setOpen((value) => !value)}>
             {open ? <X /> : <Menu />}
           </Button>

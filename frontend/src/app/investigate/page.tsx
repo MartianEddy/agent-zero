@@ -7,11 +7,12 @@ import { ArrowRight, HeartHandshake, LoaderCircle, Paperclip, Plus, Trash2, Uplo
 import { inferInputType, uploadErrorMessage } from "./presentation.mjs";
 import type { ClaimType, Investigation, TriageClaim, TriagePreview } from "./types";
 import { IntakeGuidance } from "@/components/intake/IntakeGuidance";
+import { KindPicker } from "@/components/intake/KindPicker";
 import { PageHeader, WorkspacePage, WorkspaceShell } from "@/components/workspace/WorkspaceShell";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
-import { Label, Select, Textarea } from "@/components/ui/field";
+import { Label, Textarea } from "@/components/ui/field";
 import { CLAIM_TYPE_LABEL, formatBytes, readError } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { classifyCreate, classifyTriage, counterState, createKeyStore, createSubmitLock } from "@/lib/intake.mjs";
@@ -28,6 +29,17 @@ function focusHeading() {
     const heading = document.querySelector<HTMLElement>("main h1");
     if (heading) { heading.setAttribute("tabindex", "-1"); heading.focus(); }
   }, 30);
+}
+
+function StepBar({ step, label }: { step: 1 | 2; label: string }) {
+  return (
+    <div className="mb-6 max-w-3xl" role="group" aria-label={label}>
+      <div className="flex gap-2" aria-hidden>
+        {[1, 2].map((n) => <span key={n} className={cn("h-1.5 flex-1 rounded-full transition-colors duration-300", n <= step ? "bg-brand-ink" : "bg-line")} />)}
+      </div>
+      <p className="mt-2 text-xs font-medium text-muted">{label}</p>
+    </div>
+  );
 }
 
 export default function InvestigatePage() {
@@ -141,6 +153,7 @@ export default function InvestigatePage() {
       <WorkspacePage>
         {!triage ? (
           <>
+            <StepBar step={1} label={t("intake.step", { n: 1 })} />
             <PageHeader eyebrow={t("intake.eyebrow.1")} title={t("intake.title.1")} description={t("intake.desc.1")} />
             {notice && (
               <div ref={noticeRef} tabIndex={-1} role="status" className="mb-6 rounded-lg border border-info-fg/25 bg-info-bg p-5 text-info-fg outline-none focus-visible:ring-4 focus-visible:ring-brand/40" data-notice={notice.type}>
@@ -193,17 +206,14 @@ export default function InvestigatePage() {
           </>
         ) : (
           <>
+            <StepBar step={2} label={t("intake.step", { n: 2 })} />
             <PageHeader eyebrow={t("intake.eyebrow.2")} title={t("intake.title.2")} description={t("intake.desc.2")} />
             <div className="grid max-w-3xl gap-4">
               {claims.map((claim, index) => (
                 <Card key={index}><CardBody className="grid gap-4">
                   <div className="flex items-center justify-between"><p className="text-sm font-semibold">{t("intake.claim.n", { n: index + 1 })}</p>{claims.length > 1 && <Button type="button" variant="ghost" size="sm" onClick={() => setClaims((items) => items.filter((_, i) => i !== index))}><Trash2 aria-hidden /> {t("intake.claim.remove")}</Button>}</div>
-                  <div><Label htmlFor={`claim-${index}`}>{t("intake.claim.what")}</Label><Textarea id={`claim-${index}`} rows={2} value={claim.text} onChange={(event) => updateClaim(index, { text: event.target.value })} className="min-h-20" /></div>
-                  <div><Label htmlFor={`type-${index}`}>{t("intake.claim.kind")}</Label>
-                    <Select id={`type-${index}`} value={claim.claim_type} onChange={(event) => { const claim_type = event.target.value as ClaimType; updateClaim(index, { claim_type, needs_deep_investigation: claim_type !== "SETTLED_FACT" }); }}>
-                      {CLAIM_TYPES.map((type) => <option key={type} value={type}>{t(`claimtype.${type}`)}</option>)}
-                    </Select>
-                  </div>
+                  <div><Label htmlFor={`claim-${index}`}>{t("intake.claim.what")}</Label><Textarea id={`claim-${index}`} rows={2} value={claim.text} onChange={(event) => updateClaim(index, { text: event.target.value })} className="min-h-20" aria-invalid={claim.text.trim().length < 5} />{claim.text.trim().length < 5 && <p className="mt-1.5 text-xs text-mixed-fg">{t("intake.claim.short")}</p>}</div>
+                  <KindPicker value={claim.claim_type} options={CLAIM_TYPES} onChange={(claim_type) => updateClaim(index, { claim_type, needs_deep_investigation: claim_type !== "SETTLED_FACT" })} />
                 </CardBody></Card>
               ))}
               <div><Button type="button" variant="outline" disabled={claims.length >= 3} onClick={() => setClaims((items) => [...items, { text: "", claim_type: "CHECKABLE_EVENT", needs_deep_investigation: true }])}><Plus aria-hidden /> {t("intake.claim.add")}</Button>{claims.length >= 3 && <span className="ml-3 text-sm text-muted">{t("intake.claim.max")}</span>}</div>
