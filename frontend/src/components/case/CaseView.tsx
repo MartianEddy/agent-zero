@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, Link2, LoaderCircle, RotateCcw } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { ArrowRight, Download, ExternalLink, Link2, ListChecks, LoaderCircle, RotateCcw, Share2 } from "lucide-react";
 import { toast } from "sonner";
-import { relationshipPresentation, safeEvidenceText, statusPresentation } from "@/app/investigate/presentation.mjs";
+import { safeEvidenceText, statusPresentation } from "@/app/investigate/presentation.mjs";
 import { Breadcrumbs } from "@/components/workspace/Breadcrumbs";
 import { PageHeader, WorkspacePage, WorkspaceShell } from "@/components/workspace/WorkspaceShell";
 import { Alert } from "@/components/ui/alert";
@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useI18n } from "@/lib/i18n";
 import { readOutcome } from "@/lib/outcome.mjs";
+import { hostOf } from "@/lib/reasons.mjs";
 import { useCase } from "@/lib/use-case";
 import { canRetry as canRetryCase, failureKind } from "@/lib/wait.mjs";
 import { BriefTab } from "./BriefTab";
@@ -21,11 +22,14 @@ import { ClaimResult } from "./ClaimResult";
 import { EvidenceTab, type EvidenceFilter } from "./EvidenceTab";
 import { FailurePanel } from "./FailurePanel";
 import { MediaTab } from "./MediaTab";
+import { relLabel } from "./labels";
 import { buildCaseModel, citedEvidence } from "./model";
 import { NotChecked } from "./NotChecked";
 import { RelatedCases } from "./RelatedCases";
 import { WaitingPanel } from "./WaitingPanel";
 import { YouDecide } from "./YouDecide";
+
+const subscribeNever = () => () => {};
 
 export function CaseView({ id }: { id: string }) {
   const { t } = useI18n();
@@ -35,6 +39,7 @@ export function CaseView({ id }: { id: string }) {
   const [focus, setFocus] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const canShare = useSyncExternalStore(subscribeNever, () => typeof navigator.share === "function", () => false);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const sawRunning = useRef(false);
 
@@ -45,6 +50,7 @@ export function CaseView({ id }: { id: string }) {
     if (!focus || tab !== "evidence") return;
     const timer = window.setTimeout(() => {
       const element = document.getElementById(`evidence-${focus}`);
+      element?.closest("details")?.setAttribute("open", "");
       element?.scrollIntoView({ behavior: "smooth", block: "center" });
       element?.focus?.({ preventScroll: true });
       setFocus(null);
@@ -70,6 +76,10 @@ export function CaseView({ id }: { id: string }) {
   async function copyLink() {
     try { await navigator.clipboard.writeText(window.location.href); toast.success(t("case.link.copied"), { description: t("case.link.copied.desc") }); }
     catch { toast.error(t("case.link.fail"), { description: t("case.link.fail.desc") }); }
+  }
+  async function share() {
+    try { await navigator.share({ title: t("case.share.title", { ref: investigation?.reference ?? "" }), url: window.location.href }); }
+    catch (reason) { if (!(reason instanceof DOMException && reason.name === "AbortError")) toast.error(t("case.share.fail")); }
   }
   async function doRetry() {
     setRetrying(true);
@@ -98,7 +108,11 @@ export function CaseView({ id }: { id: string }) {
   const retryable = canRetryCase(investigation, results);
   const titleKey = completed ? "case.title.done" : stopped ? (investigation.status === "CANCELLED" ? "case.title.cancelled" : "case.title.stopped") : "case.title.running";
   const hasMedia = Boolean(model.originalImage || model.originalVideo);
-  const keyEvidence = results ? model.claims.flatMap((claim) => { const f = results.findings.find((x) => x.claim_id === claim.id); return f ? citedEvidence(f, model.evidence).slice(0, 4) : []; }).slice(0, 4) : [];
+  const keyAll = results ? model.claims.flatMap((claim) => { const f = results.findings.find((x) => x.claim_id === claim.id); return f ? citedEvidence(f, model.evidence).slice(0, 4) : []; }) : [];
+  // One signal per site and relationship, so the same site never fills the row twice.
+  const seenSignals = new Set<string>();
+  const keyEvidence = keyAll.filter(({ item, relationship }) => { const mark = `${hostOf(item.source?.url ?? "") || item.id}|${relationship}`; if (seenSignals.has(mark)) return false; seenSignals.add(mark); return true; }).slice(0, 4);
+  const sourcesRead = results ? results.sources.filter((source) => source.retrieval_status === "RETRIEVED").length : 0;
   const anyOutcome = results?.findings.some((f) => readOutcome(f.confidence_detail)) ?? false;
   const shareItems = results ? model.claims.flatMap((claim) => {
     const finding = results.findings.find((f) => f.claim_id === claim.id);
@@ -118,6 +132,7 @@ export function CaseView({ id }: { id: string }) {
           description={lastChecked ? t("case.updated", { time: new Date(lastChecked).toLocaleTimeString() }) : undefined}
           actions={<>
             <Button variant="outline" size="sm" onClick={() => void copyLink()}><Link2 aria-hidden /> {t("case.copylink")}</Button>
+            {canShare && <Button variant="outline" size="sm" onClick={() => void share()}><Share2 aria-hidden /> {t("case.share")}</Button>}
             {results && <Button asChild variant="outline" size="sm"><a href={`/api/investigations/${investigation.id}/export`} download><Download aria-hidden /> {t("case.export")}</a></Button>}
             {finished && results && retryable && !stopped && <Button size="sm" variant="dark" disabled={retrying} onClick={() => void doRetry()}>{retrying ? <LoaderCircle className="animate-spin" aria-hidden /> : <RotateCcw aria-hidden />} {t("case.retry")}</Button>}
           </>} />
@@ -155,9 +170,12 @@ export function CaseView({ id }: { id: string }) {
                   <div className="grid gap-3 sm:grid-cols-2">
                     {keyEvidence.map(({ item, relationship }) => (
                       <Card key={item.id} className="flex flex-col p-4">
-                        <p className="text-xs font-semibold text-muted">{item.source ? safeEvidenceText(results.sources.find((s) => s.id === item.source?.id)?.publisher || "Source") : "Image evidence"}</p>
+                        <p className="text-xs font-semibold text-muted">{item.source ? safeEvidenceText(results.sources.find((s) => s.id === item.source?.id)?.publisher || hostOf(item.source.url) || t("ev.role.other")) as string : t("ev.family.file")}</p>
                         <p className="mt-1.5 flex-1 text-sm leading-6 text-ink-soft">{safeEvidenceText(item.content).slice(0, 280)}{item.content.length > 280 ? "..." : ""}</p>
-                        <button type="button" onClick={() => cite(item.id)} className="mt-2 inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-ink hover:underline">{relationshipPresentation(relationship) as string}. See details</button>
+                        <div className="mt-2 flex flex-wrap items-center gap-x-4">
+                          <button type="button" onClick={() => cite(item.id)} className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-ink hover:underline">{relLabel(t, relationship)}</button>
+                          {item.source && <a href={item.source.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-brand-ink hover:underline">{t("ev.open")} <ExternalLink className="size-3.5" aria-hidden /></a>}
+                        </div>
                       </Card>
                     ))}
                   </div>
@@ -165,10 +183,20 @@ export function CaseView({ id }: { id: string }) {
               )}
 
               {finished && model.claims.length > 0 && (
-                <NotChecked failedProviders={model.failedProviders} searchUnavailable={model.searchUnavailable} unretrieved={model.unretrieved}
+                <Card><CardBody className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="flex items-center gap-2 text-lg font-semibold"><ListChecks className="size-4 text-muted" aria-hidden />{t("case.sources.title")}</h2>
+                    <p className="mt-1 text-sm text-muted">{results.sources.length ? t("case.sources.summary", { read: sourcesRead, total: results.sources.length }) : t("case.sources.none")}</p>
+                  </div>
+                  {results.sources.length > 0 && <Button type="button" variant="outline" onClick={openSources}>{t("case.sources.see")} <ArrowRight aria-hidden /></Button>}
+                </CardBody></Card>
+              )}
+
+              {finished && model.claims.length > 0 && (
+                <NotChecked unopenedSources={model.unopenedSources} failedProviders={model.failedProviders} searchUnavailable={model.searchUnavailable} unretrieved={model.unretrieved}
                   sourcesTotal={results.sources.length} sourcesRetrieved={results.evidence_coverage.sources_retrieved} retrievalDisabled={model.retrievalDisabled}
                   hasMedia={hasMedia} limitations={[...model.limitations, ...model.unknowns.filter((item) => !item.startsWith("No additional unknowns"))]}
-                  extra={[model.mediaNotice, model.readerFailure, ...results.findings.map((f) => f.limitations)]} />
+                  extra={[model.mediaNotice]} />
               )}
 
               {finished && completed && shareItems.length > 0 && !allTechnical && (

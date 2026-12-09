@@ -4,6 +4,7 @@ import {
 } from "@/app/investigate/presentation.mjs";
 import type { Evidence, Finding, Investigation, Results, Source } from "@/app/investigate/types";
 import { ACTIVE_STATUSES } from "@/lib/api";
+import { hostOf, sourceFailureKey } from "@/lib/reasons.mjs";
 
 export type CitedEvidence = { item: Evidence; relationship: string };
 
@@ -45,14 +46,16 @@ export function buildCaseModel(investigation: Investigation, results: Results | 
 
   const retrievalDisabled = Boolean(results?.usage_summary?.limitations.some((item) => item.includes("Source retrieval is disabled")));
   const readerReason = sources.find((s: Source) => s.retrieval_failure_reason)?.retrieval_failure_reason;
-  const readerFailure = readerReason === "JINA_RATE_LIMITED" ? "The page reader hit a rate limit, so source pages could not be opened. Please retry in a few minutes."
-    : readerReason === "JINA_QUOTA_EXHAUSTED" ? "The page reader has run out of capacity, so source pages could not be opened. Please try again later."
-    : readerReason === "JINA_AUTHENTICATION_FAILED" ? "The page reader could not sign in, so source pages could not be opened. This is a configuration problem on our side."
-    : null;
+  const readerFailureKey = readerReason === "JINA_RATE_LIMITED" || readerReason === "JINA_QUOTA_EXHAUSTED" || readerReason === "JINA_AUTHENTICATION_FAILED" ? `src.fail.${readerReason}` : null;
+  const unopenedSources = sources.flatMap((source: Source) => {
+    const reasonKey = sourceFailureKey(source);
+    if (!reasonKey) return [];
+    return [{ id: source.id, name: source.publisher || source.domain || hostOf(source.url) || source.url, url: source.url, reasonKey }];
+  });
 
   return {
     finished, completed, claims, evidence, mediaEvidence, originalImage, originalVideo, provenance,
-    failedProviders, searchedProviders, lanes, sourceGroups, retrievalDisabled, readerFailure,
+    failedProviders, searchedProviders, lanes, sourceGroups, retrievalDisabled, readerFailureKey, unopenedSources,
     unretrieved: sources.filter((s) => s.retrieval_status !== "RETRIEVED").length,
     unknowns: results ? (unknownsFromResults(results, finished) as string[]) : [],
     nextSteps: results ? (recommendedNextSteps(results, finished) as string[]) : [],

@@ -9,14 +9,14 @@ export const metadata: Metadata = { title: "Privacy", description: "A plain-lang
 export default function PrivacyPage() {
   return (
     <SitePage>
-      <PageHero eyebrow="Privacy" title="What we store, and why." intro="A plain-language summary of how this demo handles your information." />
+      <PageHero eyebrow="Privacy" title="What we store, and why." intro="A plain-language summary of how Agent 0 handles your information." />
       <Container className="max-w-3xl py-14 sm:py-20">
-        <Note tone="warn"><strong>Demo notice.</strong> This is a shared demonstration service. Please submit public, non-sensitive information only. This summary is not a final legal policy and is pending legal review.</Note>
+        <Note tone="warn"><strong>Please note.</strong> Submit public, non-sensitive information only. This summary is not a final legal policy and is pending legal review.</Note>
         <Prose>
           <h2>On the website</h2>
           <ul>
             <li><strong>What you submit:</strong> the claim, link, or image or video you send, and the case we build from it (claims, sources, evidence, result).</li>
-            <li><strong>Who can see it:</strong> in this demo, case history is shared, so other visitors can see it. Do not submit anything private.</li>
+            <li><strong>Who can see it:</strong> your cases belong to your account when you sign in, or to this browser when you do not. Other visitors cannot see them. Do not submit anything private.</li>
             <li><strong>Why:</strong> only to run your check and show you the result.</li>
           </ul>
           <h2>On WhatsApp</h2>

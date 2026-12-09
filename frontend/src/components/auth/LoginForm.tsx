@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/field";
 import { Turnstile, turnstileEnabled } from "@/components/auth/Turnstile";
 import { WHATSAPP_CONTACT_URL } from "@/lib/contact";
+import { useI18n } from "@/lib/i18n";
 
 const COUNTRIES: { code: CountryCode; label: string; dial: string }[] = [
   { code: "KE", label: "Kenya", dial: "+254" },
@@ -31,11 +32,12 @@ async function post(path: string, body: unknown): Promise<{ ok: boolean; status:
     const data = (await response.json().catch(() => null)) as { detail?: string } | null;
     return { ok: false, status: response.status, detail: data?.detail };
   } catch {
-    return { ok: false, status: 0, detail: "Could not reach Agent 0. Check your connection and try again." };
+    return { ok: false, status: 0 };
   }
 }
 
 export function LoginForm({ next }: { next: string }) {
+  const { t } = useI18n();
   const id = useId();
   const [step, setStep] = useState<Step>("phone");
   const [country, setCountry] = useState<CountryCode>("KE");
@@ -74,7 +76,7 @@ export function LoginForm({ next }: { next: string }) {
       setCode("");
       setWait(60);
     } else {
-      setError(result.detail ?? "Could not send a code. Try again.");
+      setError(result.status === 0 ? t("login.err.network") : result.detail ?? t("login.err.send"));
     }
   }
 
@@ -87,7 +89,7 @@ export function LoginForm({ next }: { next: string }) {
       return;
     }
     setBusy(false);
-    setError(result.detail ?? "Sign-in failed. Try again.");
+    setError(result.status === 0 ? t("login.err.network") : result.detail ?? t("login.err.verify"));
   }
 
   function onCodeChange(value: string) {
@@ -108,23 +110,23 @@ export function LoginForm({ next }: { next: string }) {
   if (step === "phone") {
     return (
       <form onSubmit={sendCode} className="mt-8 rounded-xl border border-line bg-surface p-5 shadow-card" noValidate>
-        <Label htmlFor={`${id}-phone`}>WhatsApp number</Label>
+        <Label htmlFor={`${id}-phone`}>{t("login.phone")}</Label>
         <div className="flex gap-2">
-          <Select aria-label="Country" value={country} onChange={(e) => { setCountry(e.target.value as CountryCode); setPhone(""); }} className="w-32 shrink-0">
+          <Select aria-label={t("login.country")} value={country} onChange={(e) => { setCountry(e.target.value as CountryCode); setPhone(""); }} className="w-32 shrink-0">
             {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.code} {c.dial}</option>)}
           </Select>
           <Input id={`${id}-phone`} type="tel" inputMode="tel" autoComplete="tel-national" autoFocus value={phone} onChange={(e) => onPhoneChange(e.target.value)} placeholder={country === "KE" ? "0712 345 678" : `${dial} …`} aria-invalid={phone.length > 0 && !phoneValid} aria-describedby={error ? errorId : undefined} />
         </div>
         <p className="mt-2 text-xs text-faint">
-          {phone && !phoneValid ? "Enter the full number, including the leading zero." : "We’ll send the code to this number on WhatsApp."}
+          {phone && !phoneValid ? t("login.phone.invalid") : t("login.phone.help")}
         </p>
         <div className="mt-4"><Turnstile onToken={setToken} resetSignal={resetSignal} /></div>
         {errorBox}
         <Button type="submit" className="mt-5 w-full" disabled={!phoneValid || busy || (turnstileEnabled && !token)}>
-          {busy ? "Sending" : "Send code"} <ArrowRight />
+          {busy ? t("login.sending") : t("login.send")} <ArrowRight aria-hidden />
         </Button>
         <button type="button" onClick={() => { setStep("chat"); setError(null); setCode(""); }} className="mt-4 block min-h-11 w-full text-center text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
-          Can’t get a code here? Sign in by messaging us on WhatsApp
+          {t("login.chat.link")}
         </button>
       </form>
     );
@@ -133,37 +135,37 @@ export function LoginForm({ next }: { next: string }) {
   if (step === "code") {
     return (
       <form onSubmit={verify} className="mt-8 rounded-xl border border-line bg-surface p-5 shadow-card" noValidate>
-        <p className="text-sm leading-6 text-muted">We sent a 6-digit code to <span className="font-semibold text-ink">{parsed?.formatInternational()}</span> on WhatsApp. It expires in 5 minutes.</p>
-        <Label htmlFor={`${id}-code`} className="mt-5">6-digit code</Label>
+        <p className="text-sm leading-6 text-muted">{t("login.code.sent", { phone: parsed?.formatInternational() ?? "" })}</p>
+        <Label htmlFor={`${id}-code`} className="mt-5">{t("login.code.label")}</Label>
         <Input id={`${id}-code`} value={code} onChange={(e) => onCodeChange(e.target.value)} autoComplete="one-time-code" inputMode="numeric" autoFocus spellCheck={false} maxLength={6} placeholder="123456" className="font-mono text-lg tracking-[0.4em]" aria-describedby={error ? errorId : undefined} />
         {errorBox}
-        <Button type="submit" className="mt-5 w-full" disabled={busy || code.length !== 6}>{busy ? "Checking" : "Sign in"} <ArrowRight /></Button>
+        <Button type="submit" className="mt-5 w-full" disabled={busy || code.length !== 6}>{busy ? t("login.checking") : t("login.signin")} <ArrowRight aria-hidden /></Button>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
           <button type="button" onClick={() => void sendCode()} disabled={wait > 0 || busy || (turnstileEnabled && !token)} className="min-h-11 text-brand-ink underline-offset-4 hover:underline disabled:text-faint disabled:no-underline">
-            {wait > 0 ? `Resend in ${wait}s` : "Resend code"}
+            {wait > 0 ? t("login.resend.in", { s: wait }) : t("login.resend")}
           </button>
-          <button type="button" onClick={() => { setStep("phone"); setError(null); }} className="min-h-11 text-muted underline-offset-4 hover:text-ink hover:underline">Wrong number? Change it</button>
+          <button type="button" onClick={() => { setStep("phone"); setError(null); }} className="min-h-11 text-muted underline-offset-4 hover:text-ink hover:underline">{t("login.wrong")}</button>
         </div>
         {turnstileEnabled && <div className="mt-3"><Turnstile onToken={setToken} resetSignal={resetSignal} /></div>}
-        <p className="mt-4 text-sm leading-6 text-muted">Nothing arrived? Open WhatsApp and look for a message from Agent 0, or <button type="button" onClick={() => { setStep("chat"); setError(null); setCode(""); }} className="text-brand-ink underline underline-offset-4">sign in by messaging us instead</button>.</p>
-        <p className="mt-3 text-xs text-faint">Never share this code. Agent 0 will never ask you for it in a chat.</p>
+        <p className="mt-4 text-sm leading-6 text-muted">{t("login.nothing")} <button type="button" onClick={() => { setStep("chat"); setError(null); setCode(""); }} className="text-brand-ink underline underline-offset-4">{t("login.nothing.link")}</button>.</p>
+        <p className="mt-3 text-xs text-faint">{t("login.never")}</p>
       </form>
     );
   }
 
   return (
     <form onSubmit={verify} className="mt-8 rounded-xl border border-line bg-surface p-5 shadow-card" noValidate>
-      <h2 className="text-base font-semibold">Get a code by messaging Agent 0</h2>
+      <h2 className="text-base font-semibold">{t("login.chat.title")}</h2>
       <ol className="mt-3 space-y-3 text-sm leading-6 text-muted">
-        <li><span className="font-semibold text-ink">1.</span> Send <code className="rounded bg-brand-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-brand-ink">LOGIN</code> to Agent 0 on WhatsApp.</li>
-        <li><span className="font-semibold text-ink">2.</span> Agent 0 replies with an 8-character code. Enter it below. It works once and expires in 5 minutes.</li>
+        <li><span className="font-semibold text-ink">1.</span> {t("login.chat.1.pre")} <code className="rounded bg-brand-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-brand-ink">LOGIN</code> {t("login.chat.1.post")}</li>
+        <li><span className="font-semibold text-ink">2.</span> {t("login.chat.2")}</li>
       </ol>
-      <Button asChild variant="outline" className="mt-4 w-full"><a href={`${WHATSAPP_CONTACT_URL}?text=LOGIN`} target="_blank" rel="noopener noreferrer"><MessageCircle /> Open WhatsApp</a></Button>
-      <Label htmlFor={`${id}-chat`} className="mt-5">8-character code</Label>
+      <Button asChild variant="outline" className="mt-4 w-full"><a href={`${WHATSAPP_CONTACT_URL}?text=LOGIN`} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden /> {t("login.chat.open")}</a></Button>
+      <Label htmlFor={`${id}-chat`} className="mt-5">{t("login.chat.code")}</Label>
       <Input id={`${id}-chat`} value={code} onChange={(e) => onCodeChange(e.target.value)} autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} maxLength={9} placeholder="ABCD-EFGH" className="font-mono tracking-widest" aria-describedby={error ? errorId : undefined} />
       {errorBox}
-      <Button type="submit" className="mt-5 w-full" disabled={busy || code.replace("-", "").length !== 8}>{busy ? "Checking" : "Sign in"} <ArrowRight /></Button>
-      <button type="button" onClick={() => { setStep("phone"); setError(null); setCode(""); }} className="mt-4 block min-h-11 w-full text-center text-sm text-muted underline-offset-4 hover:text-ink hover:underline">Back to phone number sign-in</button>
+      <Button type="submit" className="mt-5 w-full" disabled={busy || code.replace("-", "").length !== 8}>{busy ? t("login.checking") : t("login.signin")} <ArrowRight aria-hidden /></Button>
+      <button type="button" onClick={() => { setStep("phone"); setError(null); setCode(""); }} className="mt-4 block min-h-11 w-full text-center text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{t("login.back")}</button>
     </form>
   );
 }

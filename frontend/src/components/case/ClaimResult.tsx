@@ -1,14 +1,16 @@
 import { ArrowDown } from "lucide-react";
-import { relationshipPresentation, safeEvidenceText } from "@/app/investigate/presentation.mjs";
+import { safeEvidenceText } from "@/app/investigate/presentation.mjs";
 import type { Claim, Evidence, Finding } from "@/app/investigate/types";
 import { Card } from "@/components/ui/card";
 import { CLAIM_TYPE_LABEL } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { readOutcome } from "@/lib/outcome.mjs";
+import { reasonList } from "@/lib/reasons.mjs";
 import { resultKind } from "@/lib/result.mjs";
 import { ConfidencePanel } from "./ConfidencePanel";
 import { EvidenceSplit } from "./EvidenceSplit";
 import { OutcomeBlock, type Outcome } from "./OutcomeBlock";
+import { relLabel, siteName } from "./labels";
 import { citedEvidence } from "./model";
 
 function citationLabel(evidence: Evidence | undefined, fallback: number) {
@@ -23,6 +25,11 @@ export function ClaimResult({ claim, finding, evidence, finished, dateBasis, onC
   const { t } = useI18n();
   const cited = finding ? citedEvidence(finding, evidence) : [];
   const outcome = finding ? (readOutcome(finding.confidence_detail) as Outcome) : null;
+  // The reason behind the strength, shown once as a short list (the same sentence used to appear in two places).
+  const reasons = finding ? reasonList([finding.confidence_rationale, finding.limitations]) : [];
+  // One shortcut per site and relationship, each labelled with its source.
+  const seen = new Set<string>();
+  const buttons = cited.filter(({ item, relationship }) => { const mark = `${siteName(item.source?.url, item.id)}|${relationship}`; if (seen.has(mark)) return false; seen.add(mark); return true; });
   const technical = finding ? resultKind(finding.status, outcome) === "technical" : false;
   return (
     <Card className="overflow-hidden">
@@ -39,7 +46,7 @@ export function ClaimResult({ claim, finding, evidence, finished, dateBasis, onC
 
             {!technical && <>
             <EvidenceSplit claim={claim.text} cited={cited} onCite={onCite} />
-            <ConfidencePanel finding={finding} />
+            <ConfidencePanel finding={finding} hideRationale />
             <div className="max-w-2xl leading-7 text-ink-soft">
               {finding.explanation?.length ? finding.explanation.map((item, index) => (
                 <span key={`${finding.id}-${index}`}>{safeEvidenceText(item.sentence)}{" "}
@@ -48,12 +55,17 @@ export function ClaimResult({ claim, finding, evidence, finished, dateBasis, onC
               )) : <p>{safeEvidenceText(finding.statement)}</p>}
             </div>
             {finding.unsupported_statements_removed && <p className="text-sm text-muted" role="status">{t("case.removed")}</p>}
-            {finding.limitations && <p className="text-sm leading-6 text-muted">{safeEvidenceText(finding.limitations)}</p>}
+            {reasons.length > 0 && (
+              <section aria-labelledby={`reasons-${finding.id}`}>
+                <h3 id={`reasons-${finding.id}`} className="text-sm font-semibold">{t("case.reasons.title")}</h3>
+                <ul className="mt-2 grid list-disc gap-1.5 pl-5 text-sm leading-6 text-muted">{reasons.map((item) => <li key={item.id}>{item.key ? t(item.key) : safeEvidenceText(item.text ?? "") as string}</li>)}</ul>
+              </section>
+            )}
 
             <div className="flex flex-wrap gap-2">
-              {cited.length > 0 ? cited.map(({ item, relationship }) => (
+              {buttons.length > 0 ? buttons.map(({ item, relationship }) => (
                 <button key={item.id} type="button" onClick={() => onCite(item.id)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong px-4 text-sm font-medium text-ink-soft hover:bg-subtle">
-                  {relationshipPresentation(relationship) as string}<ArrowDown className="size-3" aria-hidden />
+                  {t("case.passage.from", { host: siteName(item.source?.url, t("ev.role.other")), relationship: relLabel(t, relationship) })}<ArrowDown className="size-3" aria-hidden />
                 </button>
               )) : <p className="text-sm text-muted">{t("case.nolink")}</p>}
             </div>

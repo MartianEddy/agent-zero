@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "FAQ", description: "Answers about wh
 const groups: { title: string; items: [string, string][] }[] = [
   { title: "Using Agent 0", items: [
     ["What can I check?", "A specific factual claim, a public link, or an image or short video together with the claim it makes. Opinions and predictions cannot be fact-checked."],
-    ["Do I have to sign up?", "Not in this demo. Anyone can start a check from the website or on WhatsApp."],
+    ["Do I have to sign up?", "No. Anyone can start a check from the website or on WhatsApp. Signing in with your WhatsApp number keeps your cases on every device."],
     ["How long does a check take?", "Usually a few minutes. You can leave the page. Your case keeps its reference, and both the workspace and WhatsApp let you come back to it."],
     ["Why does Agent 0 show me the claim first?", "So you stay in control. Research only starts once you confirm the claim is what you meant. On the web you can also edit or split claims."],
     ["Can I use it in Kiswahili?", "On WhatsApp you can write in Kiswahili or mix languages, and shortcuts like MSAADA and MATOKEO work. Coverage of sources in Kiswahili is still limited."],

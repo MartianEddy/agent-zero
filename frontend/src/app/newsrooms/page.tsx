@@ -39,7 +39,7 @@ export default function NewsroomsPage() {
         <dl className="grid gap-4 sm:grid-cols-2">
           {moments.map(([title, text]) => <div key={title} className="rounded-lg border border-line bg-surface p-5"><dt className="font-semibold">{title}</dt><dd className="mt-1 text-sm leading-6 text-muted">{text}</dd></div>)}
         </dl>
-        <p className="mt-8 max-w-2xl text-sm leading-6 text-muted">Cases can be exported as JSON from the workspace. Reviewer sign-in and team accounts are not available yet, and this demo is shared, so please do not use it for private or sensitive material.</p>
+        <p className="mt-8 max-w-2xl text-sm leading-6 text-muted">Cases can be exported as JSON from the workspace. Team accounts are not available yet, so please do not use it for private or sensitive material.</p>
       </Section>
 
       <CtaBand title="Bring a question into view." text="Check a claim, a link or an image.">

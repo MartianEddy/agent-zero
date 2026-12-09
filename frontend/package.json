@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node src/app/investigate/presentation.test.mjs && node src/lib/auth-helpers.test.mjs"
+    "test": "node src/app/investigate/presentation.test.mjs && node src/lib/auth-helpers.test.mjs && node src/lib/i18n.test.mjs && node src/lib/cases.test.mjs && node --import ./src/test-support/loader.mjs src/components/a11y.test.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

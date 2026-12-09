@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { ArrowUpRight, BookOpen, CircleHelp, LayoutDashboard, Plus, Smartphone } from "lucide-react";
+import { ArrowUpRight, BookOpen, CircleHelp, Ellipsis, LayoutDashboard, Plus, Smartphone } from "lucide-react";
 import { PRIMARY_NAV } from "@/components/site/nav";
 import { Logo } from "@/components/brand/Logo";
-import { AccountCard, AccountLink } from "@/components/auth/AccountChip";
+import { AccountCard } from "@/components/auth/AccountChip";
 import { LanguageToggle } from "@/components/site/LanguageToggle";
 import { WHATSAPP_CONTACT_URL } from "@/lib/contact";
 import { useI18n } from "@/lib/i18n";
@@ -43,8 +43,8 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         <LanguageToggle className="mt-4 w-fit" />
         <div className="mt-auto"><AccountCard next={pathname || "/investigations"} /></div>
         <div className="mt-3 flex items-center justify-between px-1 text-xs text-faint">
-          <a href={WHATSAPP_CONTACT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-ink">Contact <ArrowUpRight className="size-3" /></a>
-          <Link href="/privacy" className="hover:text-ink">Privacy</Link>
+          <a href={WHATSAPP_CONTACT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 hover:text-ink">{t("nav.contact")} <ArrowUpRight className="size-3" aria-hidden /></a>
+          <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-ink">{t("nav.privacy")}</Link>
         </div>
       </aside>
 
@@ -53,8 +53,19 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           <Link href="/" aria-label={t("nav.home")}><Logo className="h-8 w-[98px]" /></Link>
           <div className="flex items-center gap-2">
             <LanguageToggle />
-            <AccountLink className="px-2" />
-            <Link href="/investigate" className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-brand px-3 text-sm font-semibold text-ink"><Plus className="size-4" aria-hidden />{t("nav.check")}</Link>
+            <details className="group relative">
+              <summary aria-label={t("nav.more.pages")} className="grid size-11 cursor-pointer list-none place-items-center rounded-md border border-line-strong bg-surface text-ink-soft hover:bg-subtle [&::-webkit-details-marker]:hidden">
+                <Ellipsis className="size-5" aria-hidden />
+              </summary>
+              <div className="absolute right-0 top-12 z-40 grid w-[min(20rem,calc(100vw-2rem))] gap-1 rounded-xl border border-line bg-surface p-3 shadow-pop">
+                <nav aria-label={t("nav.more")} className="grid gap-1">{learn.map((item) => <NavLink key={item.href} href={item.href} icon={item.icon} label={t(item.labelKey)} active={pathname === item.href} />)}</nav>
+                <div className="mt-2"><AccountCard next={pathname || "/investigations"} /></div>
+                <div className="mt-1 flex items-center justify-between px-1 text-xs text-faint">
+                  <a href={WHATSAPP_CONTACT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center hover:text-ink">{t("nav.contact")}</a>
+                  <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-ink">{t("nav.privacy")}</Link>
+                </div>
+              </div>
+            </details>
           </div>
         </header>
         <main id="content">{children}</main>
@@ -71,12 +82,12 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   );
 }
 
-export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?: string; title: string; description?: string; actions?: ReactNode }) {
+export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?: ReactNode; title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0 max-w-2xl">
         {eyebrow && <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-brand-ink">{eyebrow}</p>}
-        <h1 className="text-3xl font-semibold leading-tight sm:text-4xl">{title}</h1>
+        <h1 className="break-words text-3xl font-semibold leading-tight sm:text-4xl">{title}</h1>
         {description && <p className="mt-3 leading-7 text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

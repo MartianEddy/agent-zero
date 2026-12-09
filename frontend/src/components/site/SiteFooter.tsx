@@ -32,7 +32,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-night-line">
-        <p className="mx-auto w-full max-w-6xl px-5 py-5 text-xs text-white/55 sm:px-8">AI investigates. Humans decide. Agent Zero is built by Sinaps Technology. This is a shared demo: please use public information only.</p>
+        <p className="mx-auto w-full max-w-6xl px-5 py-5 text-xs text-white/55 sm:px-8">AI investigates. Humans decide. Agent Zero is built by Sinaps Technology.</p>
       </div>
     </footer>
   );

@@ -118,3 +118,23 @@ test("the result never shows the numeric range, only strength words and the scor
   assert.doesNotMatch(html, /Plausible range|31|88/);
   assert.match(html, /not proof/);
 });
+
+test("unread sources are named with a plain reason, and backend jargon is shown once in plain words", async () => {
+  const { NotChecked } = await load("../components/case/NotChecked.tsx");
+  const { EvidenceCard } = await load("../components/case/EvidenceTab.tsx");
+  const html = render(NotChecked, {
+    unopenedSources: [{ id: "u1", name: "example.org", url: "https://example.org/a", reasonKey: "src.fail.ACCESS_BLOCKED" }],
+    unretrieved: 1, sourcesTotal: 2, sourcesRetrieved: 1,
+    limitations: ["Source retrieval limit reached.", "The retrieved evidence does not meet the independent-source requirement for contradiction.; Only one independent source group provides relevant retrieved evidence."],
+  });
+  assert.match(html, /example\.org/);
+  assert.match(html, /The site refused automated access/);
+  assert.match(html, /Agent 0 reads a limited number of pages per check to keep results fast\./);
+  assert.doesNotMatch(html, /\.;|retrieval limit reached/i);
+  assert.equal((html.match(/Only one independent source has relevant evidence/g) ?? []).length, 1);
+  assert.deepEqual(accessibilityProblems(html), []);
+
+  const card = render(EvidenceCard, { item: { id: "e1", content: "Passage", method: "EXCERPT", limitations: "Deterministically selected claim-relevant passage; relevance and meaning still require review. Localization does not establish factual support.", origin: {}, claim_links: [], source: { id: "s", url: "https://nasa.gov/x" } } });
+  assert.match(card, /Agent 0 picked this passage because it matches the claim/);
+  assert.doesNotMatch(card, /Deterministically|Localization|still require review/);
+});

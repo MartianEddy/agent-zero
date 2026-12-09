@@ -162,7 +162,7 @@ export default function InvestigatePage() {
                 <Button type="button" variant="outline" className="mt-4" onClick={() => { setNotice(null); textRef.current?.focus(); }}>{t("intake.blocked.again")}</Button>
               </div>
             )}
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
               <form onSubmit={submit} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop} aria-busy={busy}
                 onPaste={(event) => { const pasted = Array.from(event.clipboardData.items).find((item) => item.kind === "file" && MEDIA_TYPES.includes(item.type))?.getAsFile(); if (pasted) { event.preventDefault(); chooseFile(pasted); } }}
                 className={cn("rounded-xl border bg-surface p-5 shadow-card transition-colors sm:p-6 lg:order-first", dragging ? "border-brand-ink bg-brand-soft/40" : "border-line")}>

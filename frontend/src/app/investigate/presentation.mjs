@@ -338,6 +338,8 @@ export function presentedLimitations(results) {
   ];
   return limitations
     .filter((item) => !(metadataWasAnalyzed && item === NORMALIZATION_LIMITATION))
+    // Per-passage notes are shown on each passage in plain words, so they are not repeated here.
+    .filter((item) => !/Deterministically selected|Localization does not establish/i.test(item))
     .map(humanizeLimitation)
     .filter((item, index, all) => all.indexOf(item) === index)
     .slice(0, 8);

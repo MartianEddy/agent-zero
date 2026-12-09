@@ -29,7 +29,7 @@ function IntervalBar({ interval, point }: { interval: [number, number]; point: n
 }
 
 /** Verdict strength in plain words, with the number second. Renders well when `confidence_detail` is absent. */
-export function ConfidencePanel({ finding }: { finding: Finding }) {
+export function ConfidencePanel({ finding, hideRationale = false }: { finding: Finding; hideRationale?: boolean }) {
   const { t } = useI18n();
   const d = normalizeConfidenceDetail(finding.confidence_detail) as null | { score: number | null; interval: [number, number] | null; pTrue: number | null; drivers: { group: string; direction: "SUPPORTS" | "CONTRADICTS"; weight: number; tier: string | null }[]; groupsFor: number; groupsAgainst: number };
   const legacy = finding.evidence_confidence;
@@ -47,7 +47,7 @@ export function ConfidencePanel({ finding }: { finding: Finding }) {
       </div>
       {words && <p className="mt-2 text-sm leading-6 text-muted">{words ? t(`conf.sentence.${words.toLowerCase()}`) : (strengthSentence(words) as string)}</p>}
       {noScore && <p className="mt-2 text-sm leading-6 text-muted">{t("conf.noscore")}</p>}
-      {finding.confidence_rationale && <p className="mt-2 text-sm leading-6 text-muted">{safeEvidenceText(finding.confidence_rationale)}</p>}
+      {!hideRationale && finding.confidence_rationale && <p className="mt-2 text-sm leading-6 text-muted">{safeEvidenceText(finding.confidence_rationale)}</p>}
       {/* The range is not shown yet: measured against its own point estimate it was consistent in
           only 77% of random cases (docs/architecture/algorithms/confidence-model.md). Showing a
           range we cannot stand behind would claim precision we do not have. The API still
