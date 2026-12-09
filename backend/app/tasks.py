@@ -334,7 +334,7 @@ def _push_result(
         template = delivery_setting("whatsapp_result_template", settings)
         if not template:
             return "SKIPPED", "service_window_closed", None, "none"
-        language = str(delivery_setting("whatsapp_result_template_language", settings))
+        language = _template_language(conversation, settings)
         try:
             wamid = transport.send_template(
                 recipient, template, language=language, body_parameters=[reference]
@@ -411,6 +411,21 @@ def _progress_facts(session, investigation: Investigation, now: datetime):
         sources_found=int(found or 0),
         sources_read=int(read or 0),
     )
+
+
+def _template_language(conversation, settings) -> str:
+    """The template language for this person: their own if that version is approved."""
+    from app.modules.channels.whatsapp import delivery_setting
+    from app.modules.conversations.service import common as conversation_common
+
+    default = str(delivery_setting("whatsapp_result_template_language", settings))
+    approved = {
+        item.strip()
+        for item in str(delivery_setting("whatsapp_result_template_languages", settings)).split(",")
+        if item.strip()
+    }
+    wanted = conversation_common.language_of(conversation)
+    return wanted if wanted in approved else default
 
 
 def _conversation_language(conversation) -> str:

@@ -531,3 +531,33 @@ def test_route_is_kept_for_a_running_case_when_a_template_is_configured(db, monk
     kept = session.scalar(select(WhatsAppConversation))
     assert kept is not None and kept.recipient_encrypted
     assert kept.context_json == []  # the conversation itself is still cleared
+
+
+# ---- template language -----------------------------------------------------------------------
+
+
+def _conv(language):
+    from app.modules.conversations.service import common as c
+
+    holder = SimpleNamespace(context_json=[])
+    c.set_language(holder, language)
+    return holder
+
+
+def test_the_template_is_sent_in_the_persons_language_when_that_version_is_approved():
+    from app.tasks import _template_language
+
+    settings = SimpleNamespace(
+        whatsapp_result_template_language="en", whatsapp_result_template_languages="en,sw"
+    )
+    assert _template_language(_conv("sw"), settings) == "sw"
+    assert _template_language(_conv("en"), settings) == "en"
+
+
+def test_an_unapproved_language_falls_back_to_the_default_not_to_an_error():
+    from app.tasks import _template_language
+
+    settings = SimpleNamespace(
+        whatsapp_result_template_language="en", whatsapp_result_template_languages="en"
+    )
+    assert _template_language(_conv("sw"), settings) == "en"

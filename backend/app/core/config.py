@@ -99,6 +99,7 @@ class Settings(BaseSettings):
     whatsapp_auto_result: bool = False
     whatsapp_result_template: str | None = None
     whatsapp_result_template_language: str = "en"
+    whatsapp_result_template_languages: str = ""
     whatsapp_progress_enabled: bool = False
     whatsapp_progress_min_gap_seconds: float = 20.0
     whatsapp_progress_still_working_seconds: float = 75.0

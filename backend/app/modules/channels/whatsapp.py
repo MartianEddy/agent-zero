@@ -708,6 +708,10 @@ _DELIVERY_DEFAULTS: dict[str, object] = {
     "whatsapp_auto_result": False,
     "whatsapp_result_template": None,
     "whatsapp_result_template_language": "en",
+    # Comma-separated language codes in which the template is APPROVED (for example "en,sw").
+    # A person is sent the version in their own language only when it is listed here; sending
+    # a language Meta has not approved fails with error 132001.
+    "whatsapp_result_template_languages": "",
     "whatsapp_progress_enabled": False,
     "whatsapp_progress_min_gap_seconds": 20.0,
     "whatsapp_progress_still_working_seconds": 75.0,
