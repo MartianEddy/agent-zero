@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     # Optional extra discovery providers. Off unless set; see ADR-012 and ADR-013.
     google_factcheck_api_key: SecretStr | None = None
     gdelt_search_enabled: bool = False
+    # Institution-only aggregate view (the Media Council). Unset means the endpoint answers 503.
+    insights_api_key: SecretStr | None = None
+    # Election claims need an official source before they can be confirmed or contradicted.
+    election_policy_enabled: bool = False
     max_media_bytes: int = 25_000_000
     max_image_pixels: int = 20_000_000
     source_reader_provider: Literal[

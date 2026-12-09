@@ -80,6 +80,14 @@ REGISTRY: tuple[SourceRegistryEntry, ...] = (
         ("kenya", "historical", "history", "independence", "president", "constitution"),
     ),
     SourceRegistryEntry(
+        "mediacouncil.or.ke",
+        "Media Council of Kenya",
+        "OFFICIAL",
+        "Kenya",
+        ("the council's own media standards, accreditation, registers and published decisions",),
+        ("media", "journalism", "journalist", "press", "accreditation"),
+    ),
+    SourceRegistryEntry(
         "mck.or.ke",
         "Media Council of Kenya",
         "OFFICIAL",

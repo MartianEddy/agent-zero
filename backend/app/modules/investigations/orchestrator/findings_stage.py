@@ -1,10 +1,13 @@
 """Apply the verdict policy to model proposals and write findings and the brief."""
 
+from dataclasses import replace
 from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
+from app.modules.elections import apply_election_policy, election_policy
 from app.modules.investigations.confidence import score_confidence
 from app.modules.investigations.evidence_ledger import (
     validate_sentence_citations,
@@ -218,6 +221,20 @@ def _persist_findings(
                 claim.claim_type, candidate.status, signals, cited_ids, claim_text=claim.text
             )
         citation_signals = signals
+        election_outcome = None
+        if getattr(get_settings(), "election_policy_enabled", False):
+            election = election_policy(claim.text)
+            if election.is_election:
+                adjusted = apply_election_policy(assessment, election, citation_signals)
+                if adjusted.changed:
+                    assessment = replace(
+                        assessment,
+                        verdict=adjusted.verdict,
+                        confidence=adjusted.confidence,
+                        confidence_reason=adjusted.confidence_reason,
+                        rationale=adjusted.rationale,
+                    )
+                    election_outcome = adjusted.outcome
         status = assessment.verdict
         support_group_count = len(
             {item.independence_group_id for item in citation_signals if item.stance == "SUPPORTS"}
@@ -340,6 +357,7 @@ def _persist_findings(
                 citation_signals,
                 evidence_confidence,
                 source_by_id,
+                election_outcome=election_outcome,
             ),
             confidence_rationale=confidence_rationale[:1000],
             explanation_json=checked_sentences,
@@ -559,7 +577,14 @@ def _display_name(source) -> str:
 
 
 def _detail_with_outcome(
-    session: Session, claim, status: str, signals, confidence_label: str, source_by_id
+    session: Session,
+    claim,
+    status: str,
+    signals,
+    confidence_label: str,
+    source_by_id,
+    *,
+    election_outcome: dict | None = None,
 ) -> dict[str, object]:
     """The numeric score plus a plain explanation of why this result came out as it did."""
     detail = score_confidence(
@@ -588,7 +613,7 @@ def _detail_with_outcome(
         challenge_names=names["CONTRADICTS"],
         support_domains=len(domains),
     )
-    detail["outcome"] = outcome.to_dict()
+    detail["outcome"] = election_outcome or outcome.to_dict()
     _name_the_drivers(session, detail, signals, source_by_id)
     return detail
 

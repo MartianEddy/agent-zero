@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "comment": "Provenance for trusted domains. Seeded only from public facts already in docs/product and the existing registry. Every entry is provisional until the Source Review Panel records reviewed_by and reviewed_on. Media outlets are deliberately absent: they come from the Media Houses Register through the human review process (scripts/import_mck_register.py produces candidates only).",
+  "domains": {
+    "iebc.or.ke": {
+      "tier": "PRIMARY",
+      "reason": "The Independent Electoral and Boundaries Commission is the statutory body that declares election results and publishes voter registration and polling notices.",
+      "criterion": "OFFICIAL_BODY",
+      "evidence_url": "https://www.iebc.or.ke/",
+      "reviewed_by": null,
+      "reviewed_on": null,
+      "review_due": "2027-03-31",
+      "owner_group": "Independent Electoral and Boundaries Commission",
+      "notes": "Seeded from the existing registry and docs/product/media-council-integration.md (Election Guidelines 2027 tell media to rely on the electoral body's returns). Awaiting panel review."
+    },
+    "judiciary.go.ke": {
+      "tier": "PRIMARY",
+      "reason": "The Judiciary of Kenya publishes court notices, rulings and election petition outcomes.",
+      "criterion": "OFFICIAL_BODY",
+      "evidence_url": "https://www.judiciary.go.ke/",
+      "reviewed_by": null,
+      "reviewed_on": null,
+      "review_due": "2027-03-31",
+      "owner_group": "Judiciary of Kenya",
+      "notes": "Seeded from the existing registry. Awaiting panel review."
+    },
+    "kenyalaw.org": {
+      "tier": "PRIMARY",
+      "reason": "Kenya Law publishes Kenyan legislation and court decisions.",
+      "criterion": "OFFICIAL_BODY",
+      "evidence_url": "https://kenyalaw.org/",
+      "reviewed_by": null,
+      "reviewed_on": null,
+      "review_due": "2027-03-31",
+      "owner_group": "Kenya Law",
+      "notes": "Seeded from the existing registry; docs/product/media-council-integration.md cites the Kenya Law record of the Media Council Act. Awaiting panel review."
+    },
+    "parliament.go.ke": {
+      "tier": "PRIMARY",
+      "reason": "The Parliament of Kenya publishes bills, proceedings and committee reports.",
+      "criterion": "OFFICIAL_BODY",
+      "evidence_url": "https://www.parliament.go.ke/",
+      "reviewed_by": null,
+      "reviewed_on": null,
+      "review_due": "2027-03-31",
+      "owner_group": "Parliament of Kenya",
+      "notes": "Seeded from the existing registry and docs/product/trusted-sources-and-newsroom-strategy.md section 2.1 (parliament named as a PRIMARY body). Awaiting panel review."
+    },
+    "knbs.or.ke": {
+      "tier": "PRIMARY",
+      "reason": "The Kenya National Bureau of Statistics publishes the country's official statistics.",
+      "criterion": "OFFICIAL_BODY",
+      "evidence_url": "https://www.knbs.or.ke/",
+      "reviewed_by": null,
+      "reviewed_on": null,
+      "review_due": "2027-03-31",
+      "owner_group": "Kenya National Bureau of Statistics",
+      "notes": "docs/product/trusted-sources-and-newsroom-strategy.md section 2.1 names the statistics office. Awaiting panel review."
+    },
+    "ca.go.ke": {
+      "tier": "PRIMARY",
+      "reason": "The Communications Authority of Kenya publishes communications-sector statistics, licensing and regulatory announcements.",
+      "criterion": "OFFICIAL_BODY",
+      "evidence_url": "https://www.ca.go.ke/",
+      "reviewed_by": null,
+      "reviewed_on": null,
+      "review_due": "2027-03-31",
+      "owner_group": "Communications Authority of Kenya",
+      "notes": "Seeded from the existing registry. Awaiting panel review."
+    },
+    "presidentiallibrary.go.ke": {
+      "tier": "PRIMARY",
+      "reason": "The Kenya Presidential Library and Archives holds presidential, constitutional and independence-era records.",
+      "criterion": "OFFICIAL_BODY",
+      "evidence_url": "https://presidentiallibrary.go.ke/",
+      "reviewed_by": null,
+      "reviewed_on": null,
+      "review_due": "2027-03-31",
+      "owner_group": "Kenya Presidential Library and Archives",
+      "notes": "Seeded from the existing registry. Awaiting panel review."
+    },
+    "mediacouncil.or.ke": {
+      "tier": "PRIMARY",
+      "reason": "The Media Council of Kenya is the statutory body under the Media Council Act that keeps the registers of journalists and media enterprises and sets media standards. Trusted only for its own registers, rules and guidelines, not as a source on other topics.",
+      "criterion": "OFFICIAL_BODY",
+      "evidence_url": "https://mediacouncil.or.ke/",
+      "reviewed_by": null,
+      "reviewed_on": null,
+      "review_due": "2027-03-31",
+      "owner_group": "Media Council of Kenya",
+      "notes": "docs/product/media-council-integration.md section 1 (research on mediacouncil.or.ke). The existing registry.py lists mck.or.ke instead; confirm which domain the Council uses before relying on either. Not in source_tiers.json yet."
+    },
+    "un.org": {
+      "tier": "PRIMARY",
+      "reason": "The United Nations publishes its own decisions, reports and data.",
+      "criterion": "OFFICIAL_BODY",
+      "evidence_url": "https://www.un.org/",
+      "reviewed_by": null,
+      "reviewed_on": null,
+      "review_due": "2027-03-31",
+      "owner_group": "United Nations",
+      "notes": "docs/product/trusted-sources-and-newsroom-strategy.md section 2.1 names the .un.org family. Awaiting panel review."
+    },
+    "who.int": {
+      "tier": "PRIMARY",
+      "reason": "The World Health Organization publishes its own health guidance and data.",
+      "criterion": "OFFICIAL_BODY",
+      "evidence_url": "https://www.who.int/",
+      "reviewed_by": null,
+      "reviewed_on": null,
+      "review_due": "2027-03-31",
+      "owner_group": "World Health Organization",
+      "notes": "Intergovernmental body (.int). Remit limited to health. Awaiting panel review."
+    },
+    "worldbank.org": {
+      "tier": "PRIMARY",
+      "reason": "The World Bank publishes its own economic and development data and reports.",
+      "criterion": "OFFICIAL_BODY",
+      "evidence_url": "https://www.worldbank.org/",
+      "reviewed_by": null,
+      "reviewed_on": null,
+      "review_due": "2027-03-31",
+      "owner_group": "World Bank Group",
+      "notes": "Intergovernmental body. Remit limited to economic and development data. Awaiting panel review."
+    },
+    "imf.org": {
+      "tier": "PRIMARY",
+      "reason": "The International Monetary Fund publishes its own country reports, outlooks and programme documents.",
+      "criterion": "OFFICIAL_BODY",
+      "evidence_url": "https://www.imf.org/",
+      "reviewed_by": null,
+      "reviewed_on": null,
+      "review_due": "2027-03-31",
+      "owner_group": "International Monetary Fund",
+      "notes": "Intergovernmental body. Remit limited to its own programmes and economic data. Awaiting panel review."
+    },
+    "africacheck.org": {
+      "tier": "FACT_CHECK",
+      "reason": "Africa Check publishes fact-checks, and docs/product/trusted-sources-and-newsroom-strategy.md names it as an International Fact-Checking Network signatory. A fact-check is a lead to the records it cites, never a verdict by itself.",
+      "criterion": "IFCN_SIGNATORY",
+      "evidence_url": "https://africacheck.org/",
+      "reviewed_by": null,
+      "reviewed_on": null,
+      "review_due": "2027-03-31",
+      "owner_group": "Africa Check",
+      "notes": "IFCN status is as stated in the repo docs. The panel should confirm it on the IFCN signatories directory and record that URL here."
+    },
+    "pesacheck.org": {
+      "tier": "FACT_CHECK",
+      "reason": "PesaCheck publishes fact-checks, and docs/product/trusted-sources-and-newsroom-strategy.md names it as an International Fact-Checking Network signatory. A fact-check is a lead to the records it cites, never a verdict by itself.",
+      "criterion": "IFCN_SIGNATORY",
+      "evidence_url": "https://pesacheck.org/",
+      "reviewed_by": null,
+      "reviewed_on": null,
+      "review_due": "2027-03-31",
+      "owner_group": "Code for Africa",
+      "notes": "docs/product/media-council-integration.md section 3.0 says PesaCheck belongs to Code for Africa. IFCN status is as stated in the repo docs; the panel should confirm it on the IFCN directory."
+    },
+    "factcheck.afp.com": {
+      "tier": "FACT_CHECK",
+      "reason": "AFP Fact Check publishes fact-checks, and docs/product/trusted-sources-and-newsroom-strategy.md names it as an International Fact-Checking Network signatory. A fact-check is a lead to the records it cites, never a verdict by itself.",
+      "criterion": "IFCN_SIGNATORY",
+      "evidence_url": "https://factcheck.afp.com/",
+      "reviewed_by": null,
+      "reviewed_on": null,
+      "review_due": "2027-03-31",
+      "owner_group": "Agence France-Presse",
+      "notes": "IFCN status is as stated in the repo docs. The panel should confirm it on the IFCN directory."
+    }
+  }
+}

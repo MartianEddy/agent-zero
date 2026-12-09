@@ -272,3 +272,27 @@ def test_the_score_explanation_names_sources_not_internal_ids():
     assert "source-group" not in detail["drivers"][0]["group"]
     assert "source-group" not in detail["drivers"][0]["text"]
     assert "Parliament" in detail["drivers"][0]["text"]
+
+
+def test_an_election_outcome_replaces_the_generic_one_in_the_stored_detail():
+    from types import SimpleNamespace
+
+    from app.modules.investigations.orchestrator import findings_stage
+
+    session = SimpleNamespace(get=lambda *a: None)
+    claim = SimpleNamespace(claim_type="CHECKABLE_EVENT")
+    election = {
+        "code": "ELECTION_OFFICIAL_CONFIRMATION_NEEDED",
+        "headline": "Only the IEBC can confirm this",
+        "why": "w",
+        "next_step": "n",
+        "technical": False,
+    }
+    detail = findings_stage._detail_with_outcome(
+        session, claim, "INSUFFICIENT_EVIDENCE", [], "LOW", {}, election_outcome=election
+    )
+    assert detail["outcome"]["code"] == "ELECTION_OFFICIAL_CONFIRMATION_NEEDED"
+    plain = findings_stage._detail_with_outcome(
+        session, claim, "INSUFFICIENT_EVIDENCE", [], "LOW", {}
+    )
+    assert plain["outcome"]["code"] != "ELECTION_OFFICIAL_CONFIRMATION_NEEDED"

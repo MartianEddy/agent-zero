@@ -15,7 +15,9 @@ from app.modules.channels.clickcast import router as clickcast_router
 from app.modules.channels.whatsapp import router as whatsapp_router
 from app.modules.conversations.related import set_related_cases_provider
 from app.modules.health.routes import router as health_router
+from app.modules.insights.routes import router as insights_router
 from app.modules.investigations.routes import router as investigations_router
+from app.modules.reports.routes import router as reports_router
 
 configure_logging()
 
@@ -70,6 +72,8 @@ app.include_router(health_router, prefix="/api/v1")
 app.include_router(investigations_router, prefix="/api/v1")
 app.include_router(accounts_router, prefix="/api/v1")
 app.include_router(case_graph_router, prefix="/api/v1")
+app.include_router(reports_router, prefix="/api/v1")
+app.include_router(insights_router, prefix="/api/v1")
 app.include_router(clickcast_router, prefix="/api/v1")
 app.include_router(whatsapp_router, prefix="/api/v1")
 
