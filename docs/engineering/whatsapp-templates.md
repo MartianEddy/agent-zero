@@ -10,7 +10,7 @@ The template never contains the result. It tells the person a check is finished 
 |---|---|
 | Name | `case_result_ready` |
 | Category | **Utility** |
-| Languages | English (`en`) and Swahili (`sw`), as two language versions of the same name |
+| Languages | English (`en`) and Swahili (`sw`). Either as two language versions of one name, or, as submitted on 2026-12-09, as two names: `case_result_ready` (English) and `case_result_ready_swahili` (Swahili). Both work, see the configuration below |
 | Header | none |
 | Buttons | none |
 | Variables | one body variable, `{{1}}`, the case reference |
@@ -66,16 +66,23 @@ The Kiswahili is a draft. A native speaker must read it before it is submitted, 
 2. Category Utility. Name `case_result_ready`. Add language English and paste the body, footer and sample. Submit.
 3. Add the Swahili language version under the same name and submit it.
 4. Wait for both to show Approved. Review is usually quick, and Meta may take longer for a new business.
-5. Set on the worker (and API) service:
+5. Set on the worker (and API) service. For the two-name submission:
+
+```
+WHATSAPP_RESULT_TEMPLATES=en:case_result_ready,sw:case_result_ready_swahili
+WHATSAPP_RESULT_TEMPLATE_LANGUAGE=en
+```
+
+If you instead submit Swahili as a second language of the same name, use:
 
 ```
 WHATSAPP_RESULT_TEMPLATE=case_result_ready
-WHATSAPP_RESULT_TEMPLATE_LANGUAGE=en
 WHATSAPP_RESULT_TEMPLATE_LANGUAGES=en,sw
-WHATSAPP_AUTO_RESULT=true
 ```
 
-`WHATSAPP_RESULT_TEMPLATE_LANGUAGES` lists the languages that are **approved**. A person gets the Swahili version only if `sw` is listed. Listing a language Meta has not approved makes the send fail with error 132001.
+A person gets the template in their own language when it is listed, and the default language otherwise. Listing a language Meta has not approved makes the send fail with error 132001. Do not turn on `WHATSAPP_AUTO_RESULT` until the staged rollout in `docs/operations/runbooks/whatsapp-auto-result-rollout.md`.
+
+Check approval at any time with `scripts/check_whatsapp_templates.py`.
 
 ## Check it works (owner-run, uses one real message)
 
@@ -110,4 +117,4 @@ You should receive the template. Reply `RESULT`: with no real case the agent ans
 
 ## Status
 
-Not submitted. Needs: a native-speaker review of the Swahili text, a decision on billing, and the owner to submit in WhatsApp Manager.
+Submitted for review on 2026-12-09 as `case_result_ready` (English, Utility) and `case_result_ready_swahili` (Swahili, Utility). Both show In review. Still needs: a native-speaker read of the Swahili text, a decision on billing, and the rollout runbook.

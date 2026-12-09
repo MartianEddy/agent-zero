@@ -533,7 +533,7 @@ def test_route_is_kept_for_a_running_case_when_a_template_is_configured(db, monk
     assert kept.context_json == []  # the conversation itself is still cleared
 
 
-# ---- template language -----------------------------------------------------------------------
+# ---- template choice -----------------------------------------------------------------------
 
 
 def _conv(language):
@@ -544,20 +544,72 @@ def _conv(language):
     return holder
 
 
-def test_the_template_is_sent_in_the_persons_language_when_that_version_is_approved():
-    from app.tasks import _template_language
-
-    settings = SimpleNamespace(
-        whatsapp_result_template_language="en", whatsapp_result_template_languages="en,sw"
+def _cfg(**kw):
+    base = dict(
+        whatsapp_result_template="case_result_ready",
+        whatsapp_result_template_language="en",
+        whatsapp_result_template_languages="",
+        whatsapp_result_templates="",
     )
-    assert _template_language(_conv("sw"), settings) == "sw"
-    assert _template_language(_conv("en"), settings) == "en"
+    base.update(kw)
+    return SimpleNamespace(**base)
 
 
-def test_an_unapproved_language_falls_back_to_the_default_not_to_an_error():
-    from app.tasks import _template_language
+def test_a_separate_template_name_per_language_is_used():
+    """The Swahili version was submitted as its own template, not as a language of the English one."""
+    from app.tasks import _template_choice
 
-    settings = SimpleNamespace(
-        whatsapp_result_template_language="en", whatsapp_result_template_languages="en"
+    cfg = _cfg(
+        whatsapp_result_templates="en:case_result_ready,sw:case_result_ready_swahili"
     )
-    assert _template_language(_conv("sw"), settings) == "en"
+    assert _template_choice(_conv("sw"), cfg) == ("case_result_ready_swahili", "sw")
+    assert _template_choice(_conv("en"), cfg) == ("case_result_ready", "en")
+
+
+def test_a_language_without_a_template_falls_back_to_the_default_language():
+    from app.tasks import _template_choice
+
+    cfg = _cfg(whatsapp_result_templates="en:case_result_ready")
+    assert _template_choice(_conv("sw"), cfg) == ("case_result_ready", "en")
+
+
+def test_one_name_with_language_versions_still_works():
+    from app.tasks import _template_choice
+
+    cfg = _cfg(whatsapp_result_template_languages="en,sw")
+    assert _template_choice(_conv("sw"), cfg) == ("case_result_ready", "sw")
+    cfg = _cfg(whatsapp_result_template_languages="en")
+    assert _template_choice(_conv("sw"), cfg) == ("case_result_ready", "en")
+
+
+def test_nothing_configured_means_no_template():
+    from app.tasks import _template_choice
+
+    assert _template_choice(_conv("en"), _cfg(whatsapp_result_template=""))[0] == ""
+
+
+# ---- canary list ---------------------------------------------------------------------------
+
+
+def test_with_no_canary_list_everyone_is_allowed():
+    from app.tasks import _canary_allows
+
+    cfg = SimpleNamespace(
+        whatsapp_auto_delivery_only="", whatsapp_identity_key=SecretStr("k" * 40)
+    )
+    assert _canary_allows("anything", cfg) is True
+
+
+def test_a_canary_list_allows_only_the_listed_numbers():
+    from app.modules.conversations.service import identity
+    from app.tasks import _canary_allows
+
+    key = "k" * 40
+    cfg = SimpleNamespace(
+        whatsapp_auto_delivery_only="+254700000001, 254700000002",
+        whatsapp_identity_key=SecretStr(key),
+    )
+    listed = identity._sender_reference("254700000001", key)
+    other = identity._sender_reference("254799999999", key)
+    assert _canary_allows(listed, cfg) is True
+    assert _canary_allows(other, cfg) is False

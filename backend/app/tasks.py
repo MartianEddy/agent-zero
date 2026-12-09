@@ -269,6 +269,8 @@ def deliver_result_notification(
             reason = "superseded_run"
         elif not delivery_setting("whatsapp_auto_result", settings or get_settings()):
             reason = "auto_result_disabled"
+        elif not _canary_allows(sender_ref, settings or get_settings()):
+            reason = "not_in_canary_list"
         elif preference is not None and preference.notifications_disabled:
             reason = "notifications_disabled"
         elif conversation is None or not conversation.recipient_encrypted:
@@ -327,14 +329,13 @@ def _push_result(
     result_message,
     result_buttons,
 ):
-    from app.modules.channels.whatsapp import WhatsAppConfigurationError, delivery_setting
+    from app.modules.channels.whatsapp import WhatsAppConfigurationError
 
     reference = investigation.reference
     if not _window_open(conversation, now):
-        template = delivery_setting("whatsapp_result_template", settings)
+        template, language = _template_choice(conversation, settings)
         if not template:
             return "SKIPPED", "service_window_closed", None, "none"
-        language = _template_language(conversation, settings)
         try:
             wamid = transport.send_template(
                 recipient, template, language=language, body_parameters=[reference]
@@ -413,19 +414,57 @@ def _progress_facts(session, investigation: Investigation, now: datetime):
     )
 
 
-def _template_language(conversation, settings) -> str:
-    """The template language for this person: their own if that version is approved."""
+def _template_choice(conversation, settings) -> tuple[str, str]:
+    """(template name, language code) for this person.
+
+    ``WHATSAPP_RESULT_TEMPLATES`` maps a language to the approved template for it, for example
+    ``en:case_result_ready,sw:case_result_ready_swahili``. Meta lets a template be a language
+    version of one name or a separate name per language; this handles both. The person's own
+    language is used when it is listed, else the default language, else the single template in
+    ``WHATSAPP_RESULT_TEMPLATE`` (with ``WHATSAPP_RESULT_TEMPLATE_LANGUAGES`` as before).
+    """
     from app.modules.channels.whatsapp import delivery_setting
     from app.modules.conversations.service import common as conversation_common
 
-    default = str(delivery_setting("whatsapp_result_template_language", settings))
+    default_language = str(delivery_setting("whatsapp_result_template_language", settings))
+    mapping: dict[str, str] = {}
+    for item in str(delivery_setting("whatsapp_result_templates", settings)).split(","):
+        language, _, name = item.partition(":")
+        if language.strip() and name.strip():
+            mapping[language.strip()] = name.strip()
+    wanted = conversation_common.language_of(conversation)
+    if mapping:
+        if wanted in mapping:
+            return mapping[wanted], wanted
+        if default_language in mapping:
+            return mapping[default_language], default_language
+        language, name = next(iter(mapping.items()))
+        return name, language
+    template = str(delivery_setting("whatsapp_result_template", settings) or "")
     approved = {
         item.strip()
         for item in str(delivery_setting("whatsapp_result_template_languages", settings)).split(",")
         if item.strip()
     }
-    wanted = conversation_common.language_of(conversation)
-    return wanted if wanted in approved else default
+    return template, wanted if wanted in approved else default_language
+
+
+def _canary_allows(sender_ref: str, settings) -> bool:
+    """While ``WHATSAPP_AUTO_DELIVERY_ONLY`` lists numbers, only those people get automatic
+    results and progress. Empty means everyone. Entries are compared as keyed hashes, so the
+    list can hold phone numbers or business-scoped ids and nothing is stored in the clear."""
+    from app.modules.channels.whatsapp import delivery_setting
+    from app.modules.conversations.service import identity
+
+    entries = [
+        item.strip().lstrip("+")
+        for item in str(delivery_setting("whatsapp_auto_delivery_only", settings)).split(",")
+        if item.strip()
+    ]
+    if not entries:
+        return True
+    key = settings.whatsapp_identity_key.get_secret_value()
+    return any(identity._sender_reference(entry, key) == sender_ref for entry in entries)
 
 
 def _conversation_language(conversation) -> str:
@@ -518,6 +557,7 @@ def _progress_for_case(
         or not conversation.recipient_encrypted
         or (preference is not None and preference.notifications_disabled)
         or not _window_open(conversation, now)
+        or not _canary_allows(sender_ref, settings)
     ):
         return 0
     row_id = uuid5(PROGRESS_NAMESPACE, str(investigation.id))

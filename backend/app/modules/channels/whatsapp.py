@@ -712,6 +712,11 @@ _DELIVERY_DEFAULTS: dict[str, object] = {
     # A person is sent the version in their own language only when it is listed here; sending
     # a language Meta has not approved fails with error 132001.
     "whatsapp_result_template_languages": "",
+    # Per-language template names, "en:case_result_ready,sw:case_result_ready_swahili". When set
+    # this replaces WHATSAPP_RESULT_TEMPLATE.
+    "whatsapp_result_templates": "",
+    # While set, only these numbers or ids (comma-separated) get automatic results and progress.
+    "whatsapp_auto_delivery_only": "",
     "whatsapp_progress_enabled": False,
     "whatsapp_progress_min_gap_seconds": 20.0,
     "whatsapp_progress_still_working_seconds": 75.0,

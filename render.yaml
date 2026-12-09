@@ -84,6 +84,16 @@ services:
         sync: false
       - key: SOURCE_READER_PROVIDER
         value: trafilatura_jina_exa
+      # Automatic results and progress. All off until the rollout runbook is followed
+      # (docs/operations/runbooks/whatsapp-auto-result-rollout.md).
+      - key: WHATSAPP_AUTO_RESULT
+        value: "false"
+      - key: WHATSAPP_PROGRESS_ENABLED
+        value: "false"
+      - key: WHATSAPP_RESULT_TEMPLATES
+        value: en:case_result_ready,sw:case_result_ready_swahili
+      - key: WHATSAPP_AUTO_DELIVERY_ONLY
+        sync: false
       - key: JINA_API_KEY
         sync: false
       - key: WHATSAPP_ACCESS_TOKEN
