@@ -12,15 +12,22 @@ import hashlib
 import hmac
 import json
 import logging
+import os
 import re
 import time
+from contextlib import nullcontext
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
+from uuid import UUID, uuid5
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query
 from fastapi import Request as FastAPIRequest
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import PlainTextResponse
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -501,16 +508,28 @@ def _status_diagnostics(payload: object, *, identity_key: str) -> list[dict[str,
     return diagnostics
 
 
+def _accepted_message_id(raw: object) -> str | None:
+    try:
+        data = json.loads(raw) if isinstance(raw, bytes | str) else None
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return None
+    messages = data.get("messages") if isinstance(data, dict) else None
+    if isinstance(messages, list) and messages and isinstance(messages[0], dict):
+        message_id = messages[0].get("id")
+        return message_id if isinstance(message_id, str) else None
+    return None
+
+
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
         return None
 
 
-def send_text_message(recipient: str, body: str) -> None:
+def send_text_message(recipient: str, body: str) -> str | None:
     """Send a user-initiated service reply through the configured phone number."""
     if not _valid_whatsapp_user_id(recipient) or not body.strip() or len(body) > 4096:
         raise WhatsAppSendError("Outbound message is invalid")
-    _send_cloud_message(
+    return _send_cloud_message(
         recipient,
         {
             "messaging_product": "whatsapp",
@@ -563,7 +582,7 @@ def send_login_code_template(
 
 def send_reply_buttons(
     recipient: str, body: str, buttons: list[tuple[str, str]], *, footer: str | None = None
-) -> None:
+) -> str | None:
     """Send up to three Meta quick-reply buttons with stable application action IDs."""
     if (
         not _valid_whatsapp_user_id(recipient)
@@ -582,7 +601,7 @@ def send_reply_buttons(
         for button_id, title in buttons
     ):
         raise WhatsAppSendError("Interactive WhatsApp buttons are invalid")
-    _send_cloud_message(
+    return _send_cloud_message(
         recipient,
         {
             "messaging_product": "whatsapp",
@@ -606,7 +625,7 @@ def send_reply_buttons(
     )
 
 
-def _send_cloud_message(recipient: str, payload: dict) -> None:
+def _send_cloud_message(recipient: str, payload: dict) -> str | None:
     settings = _configured_settings()
     if _E164_SENDER_PATTERN.fullmatch(recipient):
         recipient = recipient[1:]
@@ -619,7 +638,7 @@ def _send_cloud_message(recipient: str, payload: dict) -> None:
         payload["recipient"] = recipient
     else:
         payload["to"] = recipient
-    _post_cloud_payload(settings, payload)
+    return _post_cloud_payload(settings, payload)
 
 
 def send_typing_indicator(message_id: str) -> None:
@@ -638,7 +657,8 @@ def send_typing_indicator(message_id: str) -> None:
     )
 
 
-def _post_cloud_payload(settings, payload: dict) -> None:
+def _post_cloud_payload(settings, payload: dict) -> str | None:
+    """POST to the Cloud API; return the accepted message id (wamid) when Meta gives one."""
     phone_number_id = settings.whatsapp_phone_number_id
     endpoint = (
         f"{getattr(settings, 'whatsapp_graph_base_url', 'https://graph.facebook.com').rstrip('/')}/"
@@ -660,7 +680,8 @@ def _post_cloud_payload(settings, payload: dict) -> None:
         ) as response:
             if not 200 <= response.status < 300:
                 raise WhatsAppSendError("Meta rejected the outbound message")
-            response.read(64_000)
+            raw = response.read(64_000)
+            return _accepted_message_id(raw)
     except HTTPError as exc:
         provider_code = None
         try:
@@ -679,6 +700,463 @@ def _post_cloud_payload(settings, payload: dict) -> None:
         raise WhatsAppSendError(f"Meta rejected the outbound message ({diagnostic})") from exc
     except (URLError, TimeoutError, OSError) as exc:
         raise WhatsAppSendError("Meta message delivery failed") from exc
+
+
+# --- Delivery settings, extra message types ---------------------------------------------
+
+_DELIVERY_DEFAULTS: dict[str, object] = {
+    "whatsapp_auto_result": False,
+    "whatsapp_result_template": None,
+    "whatsapp_result_template_language": "en",
+    "whatsapp_progress_enabled": False,
+    "whatsapp_progress_min_gap_seconds": 20.0,
+    "whatsapp_progress_still_working_seconds": 75.0,
+    "whatsapp_progress_tick_seconds": 10.0,
+    "whatsapp_ack_reaction": "",
+    "whatsapp_inbound_sweep_seconds": 60.0,
+    "whatsapp_inbound_stale_seconds": 90.0,
+    "whatsapp_inbound_max_attempts": 3,
+}
+
+
+def delivery_setting(name: str, settings=None):
+    """A delivery setting: the Settings attribute if config.py defines it, else the env var.
+
+    ``name`` is the lower-case attribute (``whatsapp_auto_result``); the environment variable
+    is its upper-case form. The default comes from ``_DELIVERY_DEFAULTS`` so a deployment that
+    sets nothing keeps the safe behaviour.
+    """
+    default = _DELIVERY_DEFAULTS[name]
+    value = getattr(settings, name, None) if settings is not None else None
+    if value is None:
+        value = os.environ.get(name.upper())
+    if value is None or value == "":
+        return default
+    if isinstance(default, bool):
+        return str(value).strip().lower() in {"1", "true", "yes", "on"}
+    if isinstance(default, int):
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return default
+    if isinstance(default, float):
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return default
+    return value if isinstance(value, str) else str(value)
+
+
+def send_template_message(
+    recipient: str, template: str, *, language: str = "en", body_parameters: list[str] | None = None
+) -> str | None:
+    """Send an approved template (needed outside the 24-hour window)."""
+    if not _valid_whatsapp_user_id(recipient) or not template or not language:
+        raise WhatsAppSendError("Template message is invalid")
+    components = []
+    if body_parameters:
+        components.append(
+            {
+                "type": "body",
+                "parameters": [{"type": "text", "text": item[:1024]} for item in body_parameters],
+            }
+        )
+    return _send_cloud_message(
+        recipient,
+        {
+            "messaging_product": "whatsapp",
+            "to": recipient,
+            "type": "template",
+            "template": {
+                "name": template,
+                "language": {"code": language},
+                **({"components": components} if components else {}),
+            },
+        },
+    )
+
+
+def send_reaction(recipient: str, message_id: str, emoji: str) -> str | None:
+    """React to a message the user sent. Meta reports only a ``sent`` status for it."""
+    if not _valid_whatsapp_user_id(recipient) or not message_id or not emoji:
+        raise WhatsAppSendError("Reaction is invalid")
+    return _send_cloud_message(
+        recipient,
+        {
+            "messaging_product": "whatsapp",
+            "recipient_type": "individual",
+            "to": recipient,
+            "type": "reaction",
+            "reaction": {"message_id": message_id, "emoji": emoji},
+        },
+    )
+
+
+# --- Delivery status webhooks ------------------------------------------------------------
+
+STATUS_RANK = {"sent": 1, "delivered": 2, "read": 3, "played": 4}
+# Errors where sending the same free-form message again cannot work. 131047 and 131026 are
+# the window-closed and undeliverable errors; the template errors need a human fix first.
+NON_RETRYABLE_ERRORS = frozenset(
+    {131047, 131026, 130403, 131050, 131051, 131009, 132001, 132015, 132016, 131048, 131064}
+)
+STATUS_NAMESPACE = UUID("5d2e6d1c-7a47-4b3a-9f3e-0c4a2a1f6b11")
+INBOUND_NAMESPACE = UUID("9a0b7c3e-1d52-4c8e-8a6f-3b1e5d7c9f20")
+PENDING_PROVIDER = "meta_whatsapp_cloud_pending"
+
+
+def parse_status_events(payload: object) -> list[dict[str, object]]:
+    """Return outbound status callbacks: wamid, status, timestamp and numeric error codes."""
+    events: list[dict[str, object]] = []
+    if not isinstance(payload, dict) or not isinstance(payload.get("entry"), list):
+        return events
+    for entry in payload["entry"]:
+        changes = entry.get("changes") if isinstance(entry, dict) else None
+        for change in changes if isinstance(changes, list) else []:
+            value = change.get("value") if isinstance(change, dict) else None
+            statuses = value.get("statuses") if isinstance(value, dict) else None
+            for status in statuses if isinstance(statuses, list) else []:
+                if not isinstance(status, dict):
+                    continue
+                wamid, state = status.get("id"), status.get("status")
+                if not isinstance(wamid, str) or not isinstance(state, str):
+                    continue
+                raw_errors = status.get("errors")
+                errors = [
+                    item
+                    for item in (raw_errors if isinstance(raw_errors, list) else [])
+                    if isinstance(item, dict)
+                    and isinstance(item.get("code"), int)
+                    and not isinstance(item.get("code"), bool)
+                ]
+                try:
+                    timestamp = int(status.get("timestamp") or 0)
+                except (TypeError, ValueError):
+                    timestamp = 0
+                events.append(
+                    {
+                        "wamid": wamid,
+                        "status": state if state in {*STATUS_RANK, "failed"} else "other",
+                        "timestamp": timestamp,
+                        "error_codes": sorted({item["code"] for item in errors}),
+                        "error_title": str(errors[0].get("title") or "")[:120] if errors else "",
+                    }
+                )
+    return events
+
+
+def result_status_id(wamid: str) -> UUID:
+    return uuid5(STATUS_NAMESPACE, wamid)
+
+
+def track_sent_message(session: Session, *, notification, wamid: str, kind: str) -> None:
+    """Remember a sent message so its status webhooks can be matched to the case."""
+    from app.modules.investigations.models import OutboxEvent
+
+    key = result_status_id(wamid)
+    if session.get(OutboxEvent, key) is None:
+        session.add(
+            OutboxEvent(
+                id=key,
+                aggregate_id=notification.aggregate_id,
+                event_type="WHATSAPP_MESSAGE_STATUS",
+                payload={
+                    "wamid": wamid,
+                    "kind": kind,
+                    "notification_id": str(notification.id),
+                    "status": "sent",
+                    "error_codes": [],
+                    "retryable": True,
+                },
+                dispatched_at=datetime.now(UTC),
+            )
+        )
+
+
+def record_status_events(session: Session, events: list[dict[str, object]]) -> int:
+    """Apply status callbacks to tracked messages. Returns how many were updated.
+
+    A status never moves backward (a late ``sent`` cannot overwrite ``delivered``), and
+    ``failed`` is not overwritten by a late ``sent``. Known window-closed and permanent
+    errors set ``retryable`` to false, so a failed push is not retried pointlessly.
+    """
+    from app.modules.investigations.models import OutboxEvent
+
+    updated = 0
+    for item in events:
+        row = session.get(OutboxEvent, result_status_id(str(item["wamid"])))
+        if row is None or row.event_type != "WHATSAPP_MESSAGE_STATUS":
+            continue
+        payload = dict(row.payload or {})
+        current, incoming = str(payload.get("status", "sent")), str(item["status"])
+        if incoming == "other":
+            continue
+        if current == "failed" and incoming != "failed":
+            continue
+        if incoming != "failed" and STATUS_RANK.get(incoming, 0) <= STATUS_RANK.get(current, 0):
+            continue
+        payload["status"] = incoming
+        if incoming == "failed":
+            codes = [int(code) for code in item.get("error_codes") or []]
+            payload["error_codes"] = codes
+            payload["error_title"] = item.get("error_title", "")
+            payload["retryable"] = not any(code in NON_RETRYABLE_ERRORS for code in codes)
+        row.payload = payload
+        notification = session.get(OutboxEvent, UUID(str(payload["notification_id"])))
+        if notification is not None:
+            summary = {
+                "delivery_status": incoming,
+                "delivery_error_codes": payload["error_codes"],
+                "delivery_retryable": payload["retryable"],
+            }
+            notification.payload = {**dict(notification.payload or {}), **summary}
+        updated += 1
+    if updated:
+        session.commit()
+    return updated
+
+
+# --- Durable inbound events --------------------------------------------------------------
+#
+# ``whatsapp_inbound_events`` has no payload column, and the handler overwrites ``reply_text``
+# when it claims an event. So the raw event is kept in a second row of the same table under
+# ``PENDING_PROVIDER`` (a different value of the unique ``provider`` column, so the existing
+# unique key and duplicate-reply protection are untouched). The pending row is written before
+# Meta gets its 200, completed after handling, and re-driven by the sweeper if it is not.
+
+PENDING_RECEIVED = "RECEIVED"
+PENDING_DONE = "DONE"
+PENDING_FAILED = "FAILED"
+PENDING_REJECTED = "REJECTED"
+INBOUND_FAILURE_REPLY = (
+    "Sorry, I could not process your message. Please send it again, or reply *HELP*."
+)
+
+
+def _pending_payload(event: IncomingWhatsAppMessage, settings) -> str:
+    from app.modules.conversations.service import _encrypt_recipient
+
+    return json.dumps(
+        {
+            "message_id": event.message_id,
+            "sender": _encrypt_recipient(event.sender, settings),
+            "phone_number_id": event.phone_number_id,
+            "message_type": event.message_type,
+            "text": event.text,
+            "user_id": event.user_id,
+        }
+    )
+
+
+def _event_from_pending(raw: str, settings) -> IncomingWhatsAppMessage | None:
+    from app.modules.conversations.service import _decrypt_recipient
+
+    try:
+        data = json.loads(raw)
+        sender = _decrypt_recipient(data["sender"], settings)
+        if sender is None:
+            return None
+        return IncomingWhatsAppMessage(
+            message_id=data["message_id"],
+            sender=sender,
+            phone_number_id=data["phone_number_id"],
+            message_type=data["message_type"],
+            text=data.get("text"),
+            user_id=data.get("user_id"),
+        )
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def store_inbound_events(
+    events: list[IncomingWhatsAppMessage], settings, session_factory=None
+) -> list[IncomingWhatsAppMessage]:
+    """Persist each inbound event before Meta is acknowledged; return the ones to process.
+
+    The same message id from a different sender is rejected: the stored row keeps its owner,
+    no reply content is shared, and the second sender's event is not processed or answered.
+    Raises on database failure, so the webhook answers 503 and Meta retries.
+    """
+    from app.modules.accounts import service as accounts
+    from app.modules.conversations.models import WhatsAppInboundEvent
+    from app.modules.conversations.service import _identity_refs, inbound
+
+    session_factory = session_factory or SessionLocal
+    identity_key = settings.whatsapp_identity_key.get_secret_value()
+    stale = timedelta(seconds=float(delivery_setting("whatsapp_inbound_stale_seconds", settings)))
+    accepted: list[IncomingWhatsAppMessage] = []
+    for event in events:
+        if event.phone_number_id != settings.whatsapp_phone_number_id:
+            accepted.append(event)  # ignored by the handler; nothing to keep
+            continue
+        with session_factory() as session:
+            now = datetime.now(UTC)
+            sender_ref, legacy_ref = _identity_refs(
+                ConversationTurn(
+                    message_id=event.message_id,
+                    sender=event.sender,
+                    message_type=event.message_type,
+                    text=event.text,
+                    user_id=event.user_id,
+                ),
+                identity_key,
+            )
+            identities = [(sender_ref, "bsuid")] + ([(legacy_ref, "phone")] if legacy_ref else [])
+            owner_id = accounts.resolve_chat_account(session, identities).user_id
+            conversation = inbound._conversation_for_sender(
+                session, owner_id=owner_id, sender_ref=sender_ref, now=now
+            )
+            conversation_id = conversation.id
+            session.commit()
+            existing = session.scalar(
+                select(WhatsAppInboundEvent).where(
+                    WhatsAppInboundEvent.provider == PENDING_PROVIDER,
+                    WhatsAppInboundEvent.message_id == event.message_id,
+                )
+            )
+            if existing is not None:
+                if existing.sender_ref != sender_ref:
+                    logger.warning("WhatsApp event id reused by a different sender; rejected")
+                    continue
+                accepted.append(event)  # Meta retry or replay from the same sender
+                continue
+            session.add(
+                WhatsAppInboundEvent(
+                    conversation_id=conversation_id,
+                    provider=PENDING_PROVIDER,
+                    message_id=event.message_id,
+                    sender_ref=sender_ref,
+                    state=PENDING_RECEIVED,
+                    reply_text=_pending_payload(event, settings),
+                    attempts=0,
+                    lease_expires_at=now + stale,
+                    expires_at=now + timedelta(hours=24),
+                )
+            )
+            try:
+                session.commit()
+            except IntegrityError:
+                # Concurrent delivery of the same id: whoever won keeps it.
+                session.rollback()
+            accepted.append(event)
+    return accepted
+
+
+def _finish_pending(session_factory, message_id: str, state: str) -> None:
+    from app.modules.conversations.models import WhatsAppInboundEvent
+
+    with session_factory() as session:
+        row = session.scalar(
+            select(WhatsAppInboundEvent).where(
+                WhatsAppInboundEvent.provider == PENDING_PROVIDER,
+                WhatsAppInboundEvent.message_id == message_id,
+            )
+        )
+        if row is not None and row.state == PENDING_RECEIVED:
+            row.state = state
+            row.reply_text = None  # the message text is no longer needed
+            row.lease_expires_at = datetime.now(UTC)
+            session.commit()
+
+
+def _drive_event(event: IncomingWhatsAppMessage, settings, *, session_factory, send) -> str:
+    """Run the handler once. Returns "done", "retry" or "rejected"."""
+    with session_factory() as session:
+        try:
+            asyncio.run(_handle_message(session, event, settings, send_message=send))
+        except ConversationTurnInProgress:
+            logger.info("WhatsApp duplicate delivery ignored while the first is in progress")
+            return "in_progress"
+        except ValueError as exc:
+            if "identity collision" in str(exc):
+                logger.warning("WhatsApp event id collision rejected; no reply sent")
+                return "rejected"
+            logger.exception("WhatsApp background message processing failed")
+            return "retry"
+        except WhatsAppSendError as exc:
+            sender_ref = _sender_reference(
+                event.sender, settings.whatsapp_identity_key.get_secret_value()
+            )
+            logger.warning("WhatsApp outbound reply failed sender_ref=%s: %s", sender_ref, exc)
+            return "retry"
+        except Exception:
+            logger.exception("WhatsApp background message processing failed")
+            return "retry"
+    return "done"
+
+
+def redrive_stale_inbound_events(
+    settings, *, now: datetime | None = None, session_factory=None, send=None
+) -> int:
+    """Re-run events that were received but not completed within the stale window.
+
+    Safe to repeat: the handler's own receipt (COMPLETED, DELIVERED, IGNORED, lease) decides
+    whether anything is sent, so an event that was already answered sends nothing. After
+    ``whatsapp_inbound_max_attempts`` attempts the person gets one plain failure reply.
+    """
+    from app.modules.conversations.models import WhatsAppInboundEvent
+
+    session_factory = session_factory or SessionLocal
+    send = send or _send_with_retries
+    now = now or datetime.now(UTC)
+    stale = timedelta(seconds=float(delivery_setting("whatsapp_inbound_stale_seconds", settings)))
+    cap = int(delivery_setting("whatsapp_inbound_max_attempts", settings))
+    with session_factory() as session:
+        due = list(
+            session.execute(
+                select(WhatsAppInboundEvent.id, WhatsAppInboundEvent.message_id)
+                .where(
+                    WhatsAppInboundEvent.provider == PENDING_PROVIDER,
+                    WhatsAppInboundEvent.state == PENDING_RECEIVED,
+                    WhatsAppInboundEvent.lease_expires_at <= now,
+                )
+                .order_by(WhatsAppInboundEvent.created_at)
+                .limit(25)
+            ).all()
+        )
+    driven = 0
+    for row_id, message_id in due:
+        with session_factory() as session:
+            row = session.scalar(
+                select(WhatsAppInboundEvent)
+                .where(WhatsAppInboundEvent.id == row_id)
+                .with_for_update(skip_locked=True)
+            )
+            lease = row.lease_expires_at if row is not None else None
+            if lease is not None and lease.tzinfo is None:
+                lease = lease.replace(tzinfo=UTC)
+            if row is None or row.state != PENDING_RECEIVED or lease is None or lease > now:
+                continue  # another sweeper or the original request got there first
+            raw = row.reply_text or ""
+            row.attempts += 1
+            row.lease_expires_at = now + stale
+            attempts = row.attempts
+            session.commit()
+        event = _event_from_pending(raw, settings)
+        if event is None:
+            _finish_pending(session_factory, message_id, PENDING_FAILED)
+            continue
+        if attempts > cap:
+            try:
+                send(event.sender, INBOUND_FAILURE_REPLY)
+            except Exception:  # noqa: BLE001 - nothing more can be done
+                logger.warning("WhatsApp failure reply could not be sent")
+            _finish_pending(session_factory, message_id, PENDING_FAILED)
+            driven += 1
+            continue
+        outcome = _drive_event(event, settings, session_factory=session_factory, send=send)
+        if outcome == "in_progress":
+            with session_factory() as session:  # not a real attempt
+                row = session.get(WhatsAppInboundEvent, row_id)
+                if row is not None and row.attempts > 0:
+                    row.attempts -= 1
+                    session.commit()
+        elif outcome in {"done", "rejected"}:
+            _finish_pending(
+                session_factory, message_id, PENDING_DONE if outcome == "done" else PENDING_REJECTED
+            )
+        driven += 1
+    return driven
 
 
 def _send_whatsapp_reply(
@@ -733,34 +1211,35 @@ def _send_with_retries(
             time.sleep(delay)
 
 
-def _process_events_in_background(events: list[IncomingWhatsAppMessage], settings) -> None:
+def _process_events_in_background(
+    events: list[IncomingWhatsAppMessage], settings, *, session_factory=None, send=None
+) -> None:
     """Handle messages after Meta has been acknowledged, so slow AI calls never time out.
 
     Runs in a worker thread with its own event loop and database session, so one user's
-    blocking database lock cannot stall the server's main event loop.
+    blocking database lock cannot stall the server's main event loop. Each event was stored
+    before the 200 (see ``store_inbound_events``); it is marked done here, and the sweeper
+    re-drives it if this process dies first.
     """
+    session_factory = session_factory or SessionLocal
+    send = send or _send_with_retries
     for event in events:
         if event.message_type in {"text", "interactive"}:
             try:
+                # Read receipt and typing indicator before any model call.
                 send_typing_indicator(event.message_id)
             except Exception:  # noqa: BLE001 - the indicator is optional
                 logger.info("WhatsApp typing indicator could not be sent")
-        with SessionLocal() as session:
-            try:
-                asyncio.run(
-                    _handle_message(session, event, settings, send_message=_send_with_retries)
-                )
-            except ConversationTurnInProgress:
-                logger.info("WhatsApp duplicate delivery ignored while the first is in progress")
-            except WhatsAppSendError as exc:
-                sender_ref = _sender_reference(
-                    event.sender, settings.whatsapp_identity_key.get_secret_value()
-                )
-                logger.warning(
-                    "WhatsApp outbound reply failed sender_ref=%s: %s", sender_ref, exc
-                )
-            except Exception:
-                logger.exception("WhatsApp background message processing failed")
+        outcome = _drive_event(event, settings, session_factory=session_factory, send=send)
+        if outcome == "done":
+            _finish_pending(session_factory, event.message_id, PENDING_DONE)
+        elif outcome == "rejected":
+            _finish_pending(session_factory, event.message_id, PENDING_REJECTED)
+
+
+def _record_statuses(status_events: list[dict[str, object]]) -> int:
+    with SessionLocal() as session:
+        return record_status_events(session, status_events)
 
 
 @router.get("/webhook", response_class=PlainTextResponse)
@@ -842,9 +1321,23 @@ async def receive_webhook(
         )
     if len(events) == MAX_MESSAGES_PER_WEBHOOK:
         raise HTTPException(status_code=413, detail="Too many messages in one webhook")
+    try:
+        status_events = parse_status_events(payload)
+        if status_events:
+            await run_in_threadpool(_record_statuses, status_events)
+    except Exception:  # noqa: BLE001 - a status callback must never fail the webhook
+        logger.warning("WhatsApp status recording failed")
     if events and background_tasks is not None:
-        # Acknowledge Meta now and reply when ready. The reply is no longer limited by
-        # the 18-second proxy timeout, so a slow AI call is not a failure.
+        # Store each event first, then acknowledge Meta and reply when ready. If storing
+        # fails the webhook answers 503 and Meta retries (for up to 7 days). The reply is
+        # no longer limited by the 18-second proxy timeout, so a slow AI call is not a failure.
+        try:
+            events = await run_in_threadpool(
+                store_inbound_events, list(events), settings, lambda: nullcontext(session)
+            )
+        except Exception as exc:
+            logger.error("WhatsApp inbound event could not be stored")
+            raise HTTPException(status_code=503, detail="Temporarily unavailable") from exc
         background_tasks.add_task(_process_events_in_background, list(events), settings)
         logger.info("WhatsApp webhook messages queued=%d", len(events))
         return {"status": "ok"}

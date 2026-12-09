@@ -93,6 +93,20 @@ class Settings(BaseSettings):
     whatsapp_owner_id: UUID | None = None
     whatsapp_graph_api_version: str = "v25.0"
     whatsapp_related_cases_enabled: bool = False
+    # Result delivery and progress (see docs/engineering/whatsapp-delivery.md). One switch each.
+    # Meta allows free-form messages only inside the 24-hour window after the person's last
+    # message, and expects a clear way to reach a human (set WHATSAPP_SUPPORT_URL).
+    whatsapp_auto_result: bool = False
+    whatsapp_result_template: str | None = None
+    whatsapp_result_template_language: str = "en"
+    whatsapp_progress_enabled: bool = False
+    whatsapp_progress_min_gap_seconds: float = 20.0
+    whatsapp_progress_still_working_seconds: float = 75.0
+    whatsapp_progress_tick_seconds: float = 10.0
+    whatsapp_ack_reaction: str = ""
+    whatsapp_inbound_sweep_seconds: float = 60.0
+    whatsapp_inbound_stale_seconds: float = 90.0
+    whatsapp_inbound_max_attempts: int = 3
     # Only changed for end-to-end tests that point at a local fake of the Graph API.
     whatsapp_graph_base_url: str = "https://graph.facebook.com"
     whatsapp_support_url: AnyHttpUrl | None = None
