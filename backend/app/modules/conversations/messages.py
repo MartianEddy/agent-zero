@@ -70,6 +70,9 @@ class FindingView:
     headline: str
     confidence: str
     confidence_reason: str
+    # Optional additive detail from the confidence module, e.g. {"score": 87, ...}.
+    # May be missing or malformed; only a plausible number is ever shown.
+    confidence_detail: object | None = None
 
 
 # Emoji and pictographs, removed from quoted and user text: replies never show them.
@@ -132,11 +135,26 @@ PLAIN_REASONS = {
     "NOT_VERIFIABLE": "This is an opinion or a prediction, so it can’t be checked as a fact.",
 }
 
-HOW_SURE = {
-    "HIGH": "High. Several independent sources agree, including official records.",
-    "MEDIUM": "Medium. Reliable sources agree, but only one or two address this directly.",
-    "LOW": "Low. Little reliable evidence addresses this directly.",
+# Confidence in words. These describe how much reliable evidence was found, never proof.
+CONFIDENCE_PHRASES = {
+    "HIGH": "strong evidence",
+    "MEDIUM": "moderate evidence",
+    "LOW": "limited evidence",
 }
+
+HOW_SURE = {
+    "HIGH": "Strong evidence. Several independent sources point the same way.",
+    "MEDIUM": (
+        "Moderate evidence. Reliable sources point the same way, but only one or two "
+        "address this directly."
+    ),
+    "LOW": "Limited evidence. Little reliable material addresses this directly.",
+}
+
+NOT_PROOF = "This shows what public sources say now. It is not proof either way."
+
+# Verdicts for which a confidence line would only mislead.
+_NO_CONFIDENCE = {"NOT_VERIFIABLE"}
 
 # Button labels are at most 20 characters (Meta).
 RESULT_BUTTON_LABELS = ("Sources", "Share", "Check another")
@@ -150,9 +168,52 @@ def result_buttons(reference: str, *, has_sources: bool = True) -> list[tuple[st
     return ([(f"SOURCES {reference}", sources)] if has_sources else []) + buttons
 
 
-def _how_sure(confidence: str) -> str | None:
-    line = HOW_SURE.get(confidence)
-    return f"*How sure:* {line}" if line else None
+def confidence_number(detail: object, confidence: str = "") -> int | None:
+    """The 0-100 score from `confidence_detail`, or None if absent, odd or inconsistent.
+
+    Accepts a dict or an object with a `score`. A number that contradicts the word label
+    (strong evidence with a low score, or the reverse) is not shown.
+    """
+    if detail is None:
+        return None
+    raw = detail.get("score") if isinstance(detail, dict) else getattr(detail, "score", None)
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return None
+    if raw != raw or not 0 <= raw <= 100:  # NaN or out of range
+        return None
+    score = round(raw)
+    if confidence == "HIGH" and score < 80:
+        return None
+    if confidence == "LOW" and score >= 80:
+        return None
+    return score
+
+
+def _how_sure(item: FindingView) -> str | None:
+    if item.status in _NO_CONFIDENCE:
+        return None
+    line = HOW_SURE.get(item.confidence)
+    if not line:
+        return None
+    score = (
+        confidence_number(item.confidence_detail, item.confidence)
+        if item.status in {"SUPPORTED", "CONTRADICTED", "PARTLY_TRUE"}
+        else None
+    )
+    if score is not None:
+        line += f" (Score {score} out of 100.)"
+    return f"*How sure:* {line}"
+
+
+def related_line(related: list[tuple[str, str]]) -> str | None:
+    """related: (reference, short title). One line pointing to the person's earlier cases."""
+    if not related:
+        return None
+    items = ", ".join(
+        f"{reference} ({clip(title, 50)})" if title else reference
+        for reference, title in related[:3]
+    )
+    return f"*Related earlier cases:* {items}. Reply *RESULT <ref>* to open one."
 
 
 def result_message(
@@ -163,8 +224,13 @@ def result_message(
     stopped_early: bool = False,
     stopped_reason: str | None = None,
     retry_hint: str | None = None,
+    related: list[tuple[str, str]] | None = None,
 ) -> str:
-    """Verdict, what the sources say, who they are, how sure. Short enough for buttons."""
+    """Verdict, what the sources say, who they are, how sure. Short enough for buttons.
+
+    The verdict leads. Confidence is given in words; a number appears only when the
+    finding carries a consistent `confidence_detail`. Nothing here claims proof.
+    """
     lines: list[str] = []
     if stopped_early:
         note = "*This check stopped early, so treat the result below as preliminary.*"
@@ -186,20 +252,27 @@ def result_message(
         lines.append(f"*{len(findings)} claims checked*")
         for number, item in enumerate(findings, start=1):
             label = VERDICT_HEADLINES.get(item.status, "No result yet")
+            words = CONFIDENCE_PHRASES.get(item.confidence)
+            tag = f" ({words})" if words and item.status not in _NO_CONFIDENCE else ""
             lines.append(
-                f"{number}. *{label}*\n“{clip(item.claim, 110)}”\n{clip(item.headline, 150)}"
+                f"{number}. *{label}*{tag}\n“{clip(item.claim, 110)}”\n"
+                f"{clip(item.headline, 150)}"
             )
 
     details = []
     if source_names:
         details.append("*Sources:* " + ", ".join(source_names[:3]))
     if len(findings) == 1:
-        sure = _how_sure(findings[0].confidence)
+        sure = _how_sure(findings[0])
         if sure:
             details.append(sure)
     if details:
         lines.append("\n".join(details))
+    related_text = related_line(related or [])
+    if related_text:
+        lines.append(related_text)
     if findings:
+        lines.append(f"_{NOT_PROOF}_")
         lines.append(
             "Tap *Sources* for the links and quotes, or *Share* to forward it."
             if source_names
@@ -207,11 +280,19 @@ def result_message(
         )
     message = fit("\n\n".join(lines), reference)
     if len(message) > INTERACTIVE_BODY_LIMIT and findings:
-        # Too long for a message with buttons: keep the verdicts, drop the detail.
-        lines = [line for line in lines if not line.startswith(("*Sources:*", "Tap "))]
+        # Too long for a message with buttons: drop the extras first, then the detail,
+        # always keeping the verdicts.
         footer = f"\n\n_Ref: {reference}_"
-        body = _truncate("\n\n".join(lines), INTERACTIVE_BODY_LIMIT - len(footer))
-        message = body + footer
+        drops = ("*Related earlier", "Tap ", "*Sources:*")
+        for count in (1, 2, 3):
+            drop = drops[:count]
+            kept = [line for line in lines if not line.startswith(drop)]
+            message = "\n\n".join(kept) + footer
+            if len(message) <= INTERACTIVE_BODY_LIMIT:
+                break
+        else:
+            body = _truncate("\n\n".join(kept), INTERACTIVE_BODY_LIMIT - len(footer))
+            message = body + footer
     return message
 
 
@@ -271,11 +352,13 @@ def new_check_prompt() -> str:
 
 
 def preview_message(claims: list[str], *, notification_notice: str) -> str:
+    """Restate the claim in one short line so the person can correct it before any work."""
     plural = len(claims) > 1
     claim_lines = "\n".join(f"• {clip(text, 300)}" for text in claims)
-    heading = "Here are the claims I’ll check:" if plural else "Here’s the claim I’ll check:"
+    heading = "Here are the claims I understood:" if plural else "Here’s the claim I understood:"
     return (
         f"{heading}\n\n{claim_lines}\n\n"
+        "Is that right? If not, tap *Edit claim* and tell me what to change.\n"
         "I’ll search public sources and tell you plainly what I find, including what I "
         "couldn’t confirm.\n"
         f"{notification_notice}\n\n"
@@ -361,8 +444,9 @@ def help_message() -> str:
     return (
         "*I’m Agent Zero.* I check claims against public sources.\n\n"
         "*Try this:*\n"
-        "• Paste a claim, a link, or a photo you want checked\n"
+        "• Paste a claim or a link you want checked, in English, Kiswahili or Sheng\n"
         "• Or just ask a question\n\n"
+        "I read typed text and links. I can’t read images, voice notes or videos yet.\n\n"
         "I’ll show you what I understood *before* I start, so you stay in control.\n\n"
         "*Shortcuts*\n"
         "• *RESULT*: your latest result\n"

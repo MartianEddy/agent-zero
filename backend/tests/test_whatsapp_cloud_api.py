@@ -1665,7 +1665,7 @@ def test_luna_conversation_reply_is_used_without_creating_an_investigation() -> 
         sender="254700000000",
         phone_number_id="12345",
         message_type="text",
-        text="Hi there",
+        text="What can you help me with today?",
     )
     output = SimpleNamespace(
         intent="CONVERSATION",
@@ -2228,9 +2228,11 @@ def test_ai_timeout_on_a_claim_still_gives_a_claim_preview_not_an_error() -> Non
 
 
 def test_ai_timeout_on_a_greeting_gets_a_greeting() -> None:
-    for greeting in ("hi", "Habari yako", "good morning!"):
+    for greeting in ("hi", "good morning!"):
         send = _timeout_turn(_conversation_fixture(), greeting)
         assert send.call_args.args[1].startswith("Hi! I check claims")
+    send = _timeout_turn(_conversation_fixture(), "Habari yako")
+    assert send.call_args.args[1].startswith("Habari! Mimi ni Agent Zero")
 
 
 def test_ai_timeout_with_a_waiting_preview_offers_it_again() -> None:

@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.domain.investigation import Channel, InvestigationStatus
 from app.modules.conversations import messages as copy
+from app.modules.conversations import related as related_port
 from app.modules.conversations.service import common, ports
 from app.modules.investigations.evidence_ledger import owner_key
 from app.modules.investigations.models import (
@@ -347,6 +348,8 @@ def _result_message(
                 headline=_plain_why(item),
                 confidence=item.evidence_confidence,
                 confidence_reason=item.confidence_rationale or "",
+                # Additive field from the confidence module: absent until it lands.
+                confidence_detail=getattr(item, "confidence_detail", None),
             )
             for item in findings
         ],
@@ -355,7 +358,16 @@ def _result_message(
         stopped_early=stopped_early,
         stopped_reason=stopped_reason,
         retry_hint=retry_hint,
+        related=_related_pairs(settings, investigation) if not stopped_early else None,
     )
+
+
+def _related_pairs(settings, investigation) -> list[tuple[str, str]]:
+    """Earlier related cases from the optional port (flag off by default)."""
+    items = related_port.related_for(
+        settings, owner_id=investigation.owner_id, investigation_id=investigation.id
+    )
+    return [(item.reference, item.title or "") for item in items]
 
 
 # Words from the verdict rules that mean nothing to someone reading a result.
@@ -373,7 +385,11 @@ def _plain_why(finding: Finding) -> str:
         for item in (finding.explanation_json or [])
         if isinstance(item, dict)
     ]
-    plain = [sentence for sentence in sentences if sentence and not _INTERNAL_WORDING.search(sentence)]
+    plain = [
+        sentence
+        for sentence in sentences
+        if sentence and not _INTERNAL_WORDING.search(sentence)
+    ]
     why = " ".join(plain[:2])
     fallback = copy.PLAIN_REASONS.get(finding.status, "")
     if finding.status == "INSUFFICIENT_EVIDENCE":
@@ -469,7 +485,9 @@ def _share_message(session: Session, *, settings, sender_ref: str, reference: st
         source_names=[name for name, _source, _passage in _decisive_sources(session, findings)],
         reference=investigation.reference,
         whatsapp_number=getattr(settings, "whatsapp_public_number", None),
-        site_url=str(settings.public_site_url) if getattr(settings, "public_site_url", None) else None,
+        site_url=(
+            str(settings.public_site_url) if getattr(settings, "public_site_url", None) else None
+        ),
     )
 
 

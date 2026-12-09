@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.domain.investigation import InputType
 from app.modules.accounts import service as accounts
 from app.modules.conversations import messages as copy
+from app.modules.conversations import understanding
 from app.modules.conversations.schemas import ConversationTurn
 from app.modules.conversations.service import (
     case_replies,
@@ -74,10 +75,7 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
             conversation=conversation,
             event=event,
             user_text="[unsupported message type]",
-            reply=(
-                "I can only read text and links in this chat for now. "
-                "Paste the claim or a link and I’ll take a look."
-            ),
+            reply=understanding.unsupported_media_reply(event.message_type),
             send_message=send_message,
         )
         return True
@@ -169,6 +167,30 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
             # "check" after a quick answer moves forward instead of starting over.
             command = f"Please check this claim: {previous_user}"
             folded = command.casefold()
+
+    # Forwarded labels, chat-export prefixes and chain-message noise are not the claim.
+    cleaned = understanding.clean_message(command).text
+    if not pending and event.message_type == "text":
+        kind = understanding.classify(cleaned)
+        if kind in {understanding.GREETING, understanding.THANKS}:
+            # No model call needed, so greetings never use up the conversation budget.
+            language = understanding.detect_language(cleaned)
+            await inbound._send_saved_reply(
+                session,
+                conversation=conversation,
+                event=event,
+                send_message=send_message,
+                user_text=event.text,
+                reply=(
+                    understanding.greeting_reply(language)
+                    if kind == understanding.GREETING
+                    else understanding.thanks_reply(language)
+                ),
+            )
+            return True
+    if cleaned:
+        command = cleaned
+        folded = command.casefold()
 
     draft_text = conversation.draft_text if pending else None
     if pending and conversation.clarification_question == common._EDIT_PROMPT:

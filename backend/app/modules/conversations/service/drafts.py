@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.domain.investigation import Channel, InputType
 from app.modules.conversations import messages as copy
+from app.modules.conversations import understanding
 from app.modules.conversations.models import (
     WhatsAppConversation,
 )
@@ -385,13 +386,6 @@ def _offer_check_as_written(conversation: WhatsAppConversation, question: str) -
     return reply, [("CHECK AS IS", "Check as written")]
 
 
-_GREETING = re.compile(
-    r"^(hi|hey|hello|hallo|good (morning|afternoon|evening)|habari|mambo|niaje|sasa|"
-    r"vipi|salamu|jambo|hujambo)\b[\s!.,?]*\w{0,12}[\s!.,?]*$",
-    re.IGNORECASE,
-)
-
-
 def _reply_without_model(
     session: Session,
     *,
@@ -423,14 +417,15 @@ def _reply_without_model(
                 (f"CANCEL {token}", "Cancel"),
             ],
         )
-    text = " ".join(command.split())
-    if _GREETING.match(text):
-        return (
-            "Hi! I check claims against public sources. Send me a claim, a link, or a "
-            "question you want checked, and I’ll show you what I’ll check before I start.",
-            None,
-        )
-    if len(text.split()) >= 4:
+    text = understanding.clean_message(command).text
+    language = understanding.detect_language(text)
+    kind = understanding.classify(text)
+    if kind == understanding.GREETING:
+        return understanding.greeting_reply(language), None
+    if kind == understanding.THANKS:
+        return understanding.thanks_reply(language), None
+    claims = understanding.extract_claims(text)
+    if claims:
         parsed = urlsplit(text)
         conversation.draft_text = text
         conversation.draft_input_type = (
@@ -443,7 +438,7 @@ def _reply_without_model(
             conversation=conversation,
             settings=settings,
             sender_ref=sender_ref,
-            claims=[{"text": text[:600], "claim_type": "CHECKABLE_EVENT"}],
+            claims=[{"text": claim, "claim_type": "CHECKABLE_EVENT"} for claim in claims],
             queries=[],
         )
     return (

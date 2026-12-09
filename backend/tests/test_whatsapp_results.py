@@ -119,7 +119,7 @@ def test_result_says_what_the_sources_found_in_plain_words(case):
         assert internal not in text
     assert "*Sources:* FIFA, Wikipedia" in text  # deciding source first, named
     assert "unrelated.example" not in text
-    assert "*How sure:* Medium" in text
+    assert "*How sure:* Moderate evidence" in text
     assert text.endswith(f"_Ref: {reference}_")
     buttons = case_replies._result_buttons(
         session, settings=settings, sender_ref=SENDER, reference=reference

@@ -17,7 +17,8 @@ def test_single_result_leads_with_verdict_then_claim_then_why():
     )
     assert text.startswith("*Evidence supports this claim*")
     assert text.index("Nairobi is the capital") < text.index("Two independent sources say so.")
-    assert text.index("*Sources:* Kenya Law, Wikipedia") < text.index("*How sure:* Medium")
+    sources_at = text.index("*Sources:* Kenya Law, Wikipedia")
+    assert sources_at < text.index("*How sure:* Moderate evidence")
     assert text.endswith("_Ref: AZ-7KQ2F_")
     assert len(text) <= m.INTERACTIVE_BODY_LIMIT
     assert "threshold" not in text and "source group" not in text

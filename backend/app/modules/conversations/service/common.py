@@ -42,8 +42,8 @@ _CLARIFICATION_MARKER = "\nClarification: "
 
 
 # After this many unanswered clarification rounds, stop asking and offer to check the
-# user's own words, so the chat never loops on the same question.
-MAX_CLARIFICATION_ROUNDS = 2
+# user's own words, so the chat never loops on the same question. One question at most.
+MAX_CLARIFICATION_ROUNDS = 1
 
 
 _CHECK_AS_IS = frozenset({"check as is", "check as written", "check it as is", "check my words"})
