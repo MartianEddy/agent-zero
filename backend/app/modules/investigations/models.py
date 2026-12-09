@@ -374,6 +374,10 @@ class Finding(Base):
     explanation_json: Mapped[list[dict[str, object]]] = mapped_column(JSON_DOCUMENT, default=list)
     unsupported_statements_removed: Mapped[bool] = mapped_column(Boolean, default=False)
     limitations: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Numeric confidence breakdown (confidence.ConfidenceDetail.to_dict); null on older findings.
+    confidence_detail: Mapped[dict[str, object] | None] = mapped_column(
+        JSON_DOCUMENT, nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

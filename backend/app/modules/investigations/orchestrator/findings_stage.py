@@ -5,6 +5,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.modules.investigations.confidence import score_confidence
 from app.modules.investigations.evidence_ledger import (
     validate_sentence_citations,
 )
@@ -331,6 +332,12 @@ def _persist_findings(
             status=status,
             statement=statement,
             evidence_confidence=evidence_confidence,
+            confidence_detail=score_confidence(
+                claim.claim_type,
+                status,
+                citation_signals,
+                confidence_label=evidence_confidence,
+            ).to_dict(),
             confidence_rationale=confidence_rationale[:1000],
             explanation_json=checked_sentences,
             unsupported_statements_removed=unsupported_removed,

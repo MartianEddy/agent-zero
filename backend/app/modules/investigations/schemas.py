@@ -108,3 +108,23 @@ class InvestigationHistoryResponse(BaseModel):
     title: str
     finding_status: str | None = None
     sources_count: int = 0
+
+
+class ConfidenceDriver(BaseModel):
+    group: str
+    direction: str
+    weight: float
+    tier: str
+    text: str = ""
+
+
+class ConfidenceDetailResponse(BaseModel):
+    """Optional numeric breakdown on a finding. ``score`` is null when no number is honest."""
+
+    score: int | None = None
+    interval: tuple[float, float] | None = None
+    p_true: float | None = None
+    groups_for: int = 0
+    groups_against: int = 0
+    drivers: list[ConfidenceDriver] = Field(default_factory=list)
+    method: str = "logodds-v1"

@@ -843,6 +843,7 @@ def get_investigation_results(investigation_id: UUID, session: DbSession) -> dic
                 "statement": item.statement,
                 "evidence_confidence": item.evidence_confidence,
                 "confidence_rationale": item.confidence_rationale,
+                "confidence_detail": item.confidence_detail,
                 "explanation": item.explanation_json or [],
                 "unsupported_statements_removed": item.unsupported_statements_removed,
                 "limitations": item.limitations,
