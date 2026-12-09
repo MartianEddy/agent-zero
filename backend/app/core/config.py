@@ -65,6 +65,7 @@ class Settings(BaseSettings):
     whatsapp_identity_key: SecretStr | None = None
     whatsapp_owner_id: UUID | None = None
     whatsapp_graph_api_version: str = "v25.0"
+    whatsapp_related_cases_enabled: bool = False
     # Only changed for end-to-end tests that point at a local fake of the Graph API.
     whatsapp_graph_base_url: str = "https://graph.facebook.com"
     whatsapp_support_url: AnyHttpUrl | None = None
