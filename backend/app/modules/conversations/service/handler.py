@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 
 from app.domain.investigation import InputType
 from app.modules.accounts import service as accounts
+from app.modules.conversations import guardrails, understanding
 from app.modules.conversations import messages as copy
-from app.modules.conversations import understanding
 from app.modules.conversations.schemas import ConversationTurn
 from app.modules.conversations.service import (
     case_replies,
@@ -26,6 +26,27 @@ from app.modules.investigations.investigator import ModelInvocationFailed
 from app.modules.investigations.usage import ModelCallBudgetExceeded
 
 logger = logging.getLogger(__name__)
+
+
+def _guard(
+    text: str,
+    user_text: str,
+    settings,
+    *,
+    extra_urls=(),
+    allow_verdict_language: bool = False,
+) -> str:
+    """Pass model-written text through the output guard; log why anything was blocked."""
+    site = getattr(settings, "public_site_url", None)
+    result = guardrails.guard_model_text(
+        text,
+        user_text=user_text,
+        allowed_urls=[u for u in [str(site) if site else "", *extra_urls] if u],
+        allow_verdict_language=allow_verdict_language,
+    )
+    if result.blocked:
+        common.logger.warning("WhatsApp output guard blocked reply reasons=%s", result.reasons)
+    return result.text
 
 
 async def _handle_turn(session: Session, event: ConversationTurn, settings, send_message) -> bool:
@@ -162,6 +183,23 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
 
     # Forwarded labels, chat-export prefixes and chain-message noise are not the claim.
     cleaned = understanding.clean_message(command).text
+    if event.message_type == "text":
+        # Safety first, and without a model: someone in danger, a dose question, abuse or an
+        # accusation about a private person is never turned into a claim to check.
+        screened = guardrails.screen_input(
+            cleaned or command, understanding.detect_language(cleaned or command)
+        )
+        if screened is not None:
+            common.logger.info("WhatsApp guardrail screen kind=%s", screened.kind)
+            await inbound._send_saved_reply(
+                session,
+                conversation=conversation,
+                event=event,
+                send_message=send_message,
+                user_text=event.text,
+                reply=screened.reply,
+            )
+            return True
     if not pending and event.message_type == "text":
         kind = understanding.classify(cleaned)
         if kind in {understanding.GREETING, understanding.THANKS}:
@@ -304,9 +342,17 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
         # Luna owns the wording for ordinary conversation. Application policy
         # still owns intents, authorization, case creation, and all side effects.
         reply = output.reply.strip() or "I’m here. What would you like to talk about?"
+        reply = _guard(reply, command, settings)
     elif output.intent == "FACTUAL_ANSWER_REQUEST":
         answer = factual_run.output.answer if factual_run else ""
         citations = factual_run.citations if factual_run else ()
+        answer = _guard(
+            answer,
+            command,
+            settings,
+            extra_urls=[c.get("url", "") for c in citations],
+            allow_verdict_language=True,
+        )
         reply = case_replies._factual_answer_message(answer, citations)
         if pending and conversation.state == "AWAITING_CONFIRMATION":
             reply += (
@@ -380,6 +426,10 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
             )
             conversation.preview_version += 1
             conversation.draft_expires_at = now + timedelta(minutes=30)
+            if output.clarification_question:
+                output.clarification_question = _guard(
+                    output.clarification_question, command, settings
+                )
             conversation.clarification_question = output.clarification_question
             if not output.claims:
                 conversation.proposed_claims = []

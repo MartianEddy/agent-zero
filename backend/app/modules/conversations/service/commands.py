@@ -365,6 +365,30 @@ async def handle_command(turn: Turn) -> bool:
             reply=reply,
         )
         return True
+    interactive_submit = event.message_type == "interactive" and folded.startswith("submit")
+    if interactive_submit and (
+        not pending
+        or conversation.state != "AWAITING_CONFIRMATION"
+        or drafts._preview_button_code(command, "SUBMIT") != conversation.confirmation_token
+    ):
+        # A tap on an old or already-used button must never start anything, and it must not
+        # cost a model call either.
+        await inbound._send_saved_reply(
+            session,
+            conversation=conversation,
+            event=event,
+            send_message=send_message,
+            user_text=command,
+            reply=(
+                "That button is from an older preview, so I ignored it. Nothing has started. "
+                "Use the latest preview, or reply *YES* to start it."
+                if pending and conversation.state == "AWAITING_CONFIRMATION"
+                else "That button is from an older preview, or one you already used, so I "
+                "ignored it. If you submitted that claim, reply *STATUS* to see how it's "
+                "going. Otherwise, send the claim again and I'll prepare a fresh preview."
+            ),
+        )
+        return True
     interactive_cancel = event.message_type == "interactive" and folded.startswith("cancel")
     if interactive_cancel:
         code = drafts._preview_button_code(command, "CANCEL")
