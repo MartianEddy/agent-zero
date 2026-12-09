@@ -182,10 +182,11 @@ def test_questions_about_agent_zero_are_recognised_in_english_and_kiswahili():
         assert not m.is_question_about_agent_zero(text), text
 
 
-def test_about_message_names_sinaps_and_is_honest_about_openai():
+def test_about_message_names_sinaps_says_it_is_ai_and_names_no_vendor():
     text = m.about_agent_zero("Sinaps Technology", "https://agent-zero-web.onrender.com/")
     assert "built by Sinaps Technology" in text
-    assert "including models from OpenAI" in text and "not ChatGPT" in text
+    assert "AI assistant" in text
+    assert "OpenAI" not in text and "ChatGPT" not in text
     assert "https://agent-zero-web.onrender.com/methodology" in text
 
 

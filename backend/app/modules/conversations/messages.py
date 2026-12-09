@@ -1579,7 +1579,7 @@ def about_agent_zero(
         lines = [
             f"Mimi ni *Agent Zero*, msaidizi wa kukagua madai, nilijengwa na {builder} "
             "(Nairobi, Kenya). Nakagua dai kwa vyanzo vya umma na kukuonyesha viungo vyake.",
-            "Natumia mifumo ya AI, ukiwemo wa OpenAI, lakini mimi si ChatGPT.",
+            "Mimi ni msaidizi wa AI; watu hukagua na kuamua matokeo ya mwisho.",
         ]
         if site_url:
             lines.append(f"Jinsi ninavyofanya kazi: {site_url.rstrip('/')}/methodology")
@@ -1588,7 +1588,7 @@ def about_agent_zero(
     lines = [
         f"I’m *Agent Zero*, a fact-checking assistant built by {builder} in Nairobi, Kenya. "
         "I check claims against public sources and show you the links.",
-        "I use AI models, including models from OpenAI, but I’m not ChatGPT.",
+        "I’m an AI assistant, so I can make mistakes. You decide what to believe.",
     ]
     if site_url:
         lines.append(f"How I work: {site_url.rstrip('/')}/methodology")
