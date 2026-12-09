@@ -34,9 +34,11 @@ from __future__ import annotations
 import http.client
 import io
 import ipaddress
+import os
 import re
 import socket
 import ssl
+import tempfile
 import threading
 import time
 from urllib.error import HTTPError, URLError
@@ -71,6 +73,11 @@ _MIN_SECONDS_TO_RETRY = 3.0
 MAX_CERT_BYTES = 100_000
 MAX_CHAIN_DEPTH = 3
 _AIA_TTL_SECONDS = 24 * 3600
+# A PDF streamed to disk may take longer than a web page; this is the wall-clock allowance
+# for the whole download once it has outgrown the in-memory cap.
+LARGE_PDF_DOWNLOAD_SECONDS = 90.0
+# Text-layer pages checked in a large PDF before falling back to OCR.
+LARGE_PDF_TEXT_PAGES = 10
 
 # Categories carried by LocalReaderError.category.
 NEEDS_JAVASCRIPT = "NEEDS_JAVASCRIPT"
@@ -87,6 +94,22 @@ BLOCKED = "BLOCKED"  # the site refuses automated readers (401, 403, 406, 451)
 NOT_FOUND = "NOT_FOUND"  # 404 or 410
 RATE_LIMITED = "RATE_LIMITED"  # 429
 PDF_UNREADABLE = "PDF_UNREADABLE"  # encrypted, damaged, or a scan with no text layer
+
+
+class _SpooledPdf:
+    """A PDF that was too large for memory and was streamed to a temporary file."""
+
+    def __init__(self, path: str) -> None:
+        self.path = path
+
+    def delete(self) -> None:
+        try:
+            os.unlink(self.path)
+        except FileNotFoundError:
+            pass
+
+    def __bool__(self) -> bool:  # a streamed file is never "empty"
+        return True
 
 
 class LocalReaderError(SourceRetrievalError):
@@ -173,9 +196,18 @@ def _status_error(code: int) -> LocalReaderError:
 
 
 def _fetch(
-    target: str, *, timeout_seconds: float, context: ssl.SSLContext | None = None
-) -> tuple[bytes, str | None, str]:
-    """One fetch. Returns (body, charset, content type). Raises LocalReaderError."""
+    target: str,
+    *,
+    timeout_seconds: float,
+    context: ssl.SSLContext | None = None,
+    spool_cap: int | None = None,
+) -> tuple[bytes | _SpooledPdf, str | None, str]:
+    """One fetch. Returns (body, charset, content type). Raises LocalReaderError.
+
+    With `spool_cap`, a PDF larger than the in-memory cap is streamed to a temporary file
+    (hard limit `spool_cap` bytes, enforced while streaming) and the body is a `_SpooledPdf`
+    whose file the caller must delete. Without it, an oversized PDF is TOO_LARGE.
+    """
     deadline = time.monotonic() + timeout_seconds
     request = Request(
         target,
@@ -188,6 +220,9 @@ def _fetch(
     https = _GuardedHTTPSHandler(context=context) if context is not None else _GuardedHTTPSHandler
     # build_opener without HTTPCookieProcessor: cookies are neither stored nor sent.
     opener = build_opener(_GuardedHTTPHandler, https, _ValidatingRedirect)
+    spool_file = None
+    spool_path: str | None = None
+    handed_off = False
     try:
         with opener.open(request, timeout=max(0.1, timeout_seconds)) as response:
             if not 200 <= response.status < 300:
@@ -200,6 +235,12 @@ def _fetch(
                 )
             limit = MAX_PDF_BYTES if is_pdf else MAX_HTML_BYTES
             charset = response.headers.get_content_charset()
+            if is_pdf and spool_cap:
+                declared = response.headers.get("Content-Length", "")
+                if declared.isdigit() and int(declared) > spool_cap:
+                    raise LocalReaderError(
+                        "PDF exceeds the configured size limit", category=TOO_LARGE
+                    )
             chunks: list[bytes] = []
             total = 0
             while True:
@@ -209,8 +250,24 @@ def _fetch(
                 if not chunk:
                     break
                 total += len(chunk)
+                if spool_file is not None:
+                    if total > (spool_cap or 0):  # enforced while streaming
+                        raise LocalReaderError(
+                            "PDF exceeds the configured size limit", category=TOO_LARGE
+                        )
+                    spool_file.write(chunk)
+                    continue
                 if total > limit:
-                    if is_pdf:  # a cut-off PDF cannot be parsed
+                    if is_pdf:
+                        if spool_cap and total <= spool_cap:
+                            fd, spool_path = tempfile.mkstemp(prefix="az-pdf-", suffix=".pdf")
+                            spool_file = os.fdopen(fd, "wb")
+                            spool_file.write(b"".join(chunks))
+                            spool_file.write(chunk)
+                            chunks = []
+                            deadline = max(deadline, time.monotonic() + LARGE_PDF_DOWNLOAD_SECONDS)
+                            continue
+                        # a cut-off PDF cannot be parsed
                         raise LocalReaderError(
                             "PDF exceeds the configured size limit", category=TOO_LARGE
                         )
@@ -218,6 +275,11 @@ def _fetch(
                     chunks.append(chunk[: max(0, len(chunk) - (total - limit))])
                     break
                 chunks.append(chunk)
+            if spool_file is not None:
+                spool_file.close()
+                spool_file = None
+                handed_off = True
+                return _SpooledPdf(spool_path), charset, content_type  # type: ignore[arg-type]
     except LocalReaderError:
         raise
     except HTTPError as exc:
@@ -237,6 +299,15 @@ def _fetch(
         if "timed out" in str(exc).casefold():
             raise LocalReaderError("Page request timed out", category=TIMEOUT) from exc
         raise LocalReaderError("Page request failed", category=FETCH_FAILED) from exc
+    finally:
+        # Any failure after the temp file was created removes it; only a returned file survives.
+        if spool_file is not None:
+            spool_file.close()
+        if spool_path and not handed_off:
+            try:
+                os.unlink(spool_path)
+            except FileNotFoundError:
+                pass
     return b"".join(chunks), charset, content_type
 
 
@@ -355,7 +426,9 @@ def _fetch_html(target: str, *, timeout_seconds: float) -> tuple[bytes, str | No
     return body, charset
 
 
-def _fetch_with_recovery(target: str, *, timeout_seconds: float) -> tuple[bytes, str | None, str]:
+def _fetch_with_recovery(
+    target: str, *, timeout_seconds: float, spool_cap: int | None = None
+) -> tuple[bytes | _SpooledPdf, str | None, str]:
     """Fetch with one retry for transient trouble and one repair for a missing intermediate."""
     started = time.monotonic()
 
@@ -371,7 +444,8 @@ def _fetch_with_recovery(target: str, *, timeout_seconds: float) -> tuple[bytes,
     while True:
         attempts += 1
         try:
-            return _fetch(target, timeout_seconds=max(0.5, left()), context=context)
+            extra = {"spool_cap": spool_cap} if spool_cap else {}
+            return _fetch(target, timeout_seconds=max(0.5, left()), context=context, **extra)
         except _TlsChainError as exc:
             if exc.missing_issuer and not tls_repaired and host and left() > 2.0:
                 tls_repaired = True
@@ -452,21 +526,26 @@ def extract_page(html: bytes | str, *, target: str) -> RetrievedPage:
     )
 
 
-def extract_pdf(data: bytes, *, target: str) -> RetrievedPage:
-    """Text from a PDF with a text layer. Raises LocalReaderError when there is none."""
+def _pdf_text_layer(source: bytes | str, *, max_pages: int) -> tuple[str, str | None]:
+    """(text, title) from the text layer of a PDF given as bytes or a file path."""
     try:
         from pypdf import PdfReader
     except ImportError as exc:
         raise LocalReaderError(
             "The pypdf package is not installed", category=NOT_INSTALLED
         ) from exc
+    handle = None
     try:
-        reader = PdfReader(io.BytesIO(data), strict=False)
+        if isinstance(source, bytes):
+            stream = io.BytesIO(source)
+        else:  # pypdf reads a path fully into memory; an open file is read lazily
+            handle = stream = open(source, "rb")  # noqa: SIM115 - closed in the finally below
+        reader = PdfReader(stream, strict=False)
         if reader.is_encrypted and not reader.decrypt(""):
             raise LocalReaderError("The PDF is password protected", category=PDF_UNREADABLE)
         pieces: list[str] = []
         total = 0
-        for page in list(reader.pages)[:MAX_PDF_PAGES]:
+        for page in list(reader.pages)[:max_pages]:
             text = (page.extract_text() or "").strip()
             if text:
                 pieces.append(text)
@@ -479,7 +558,15 @@ def extract_pdf(data: bytes, *, target: str) -> RetrievedPage:
         raise
     except Exception as exc:  # noqa: BLE001 - pypdf raises many types on damaged files
         raise LocalReaderError("The PDF could not be read", category=PDF_UNREADABLE) from exc
-    text = "\n\n".join(pieces).strip()
+    finally:
+        if handle is not None:
+            handle.close()
+    return "\n\n".join(pieces).strip(), title
+
+
+def extract_pdf(data: bytes, *, target: str) -> RetrievedPage:
+    """Text from a PDF with a text layer. Raises LocalReaderError when there is none."""
+    text, title = _pdf_text_layer(data, max_pages=MAX_PDF_PAGES)
     if not text:
         raise LocalReaderError(
             "The PDF has no text layer (it may be a scan)", category=PDF_UNREADABLE
@@ -489,6 +576,83 @@ def extract_pdf(data: bytes, *, target: str) -> RetrievedPage:
         text=text[:MAX_PAGE_CHARS],
         provider=PROVIDER,
         title=title[:300] if title else None,
+    )
+
+
+def extract_pdf_with_ocr(
+    source: bytes | str,
+    *,
+    target: str,
+    max_pages: int,
+    budget_seconds: float,
+    text_pages: int = MAX_PDF_PAGES,
+) -> RetrievedPage:
+    """Text layer first; OCR the first pages when that yields too little text.
+
+    `source` is the PDF bytes or a path. Raises LocalReaderError: PDF_UNREADABLE when there is
+    no text and OCR found none, OCR_UNAVAILABLE / OCR_BUSY / OCR_FAILED when OCR could not run.
+    """
+    from app.modules.sources import pdf_ocr
+
+    layer_error: LocalReaderError | None = None
+    text, title = "", None
+    try:
+        text, title = _pdf_text_layer(source, max_pages=text_pages)
+    except LocalReaderError as exc:
+        if exc.category != PDF_UNREADABLE or "password" in str(exc):
+            raise
+        layer_error = exc  # damaged text layer: OCR may still read the pages
+    if len(text) >= MIN_TEXT_CHARS:
+        return RetrievedPage(
+            requested_url=target,
+            text=text[:MAX_PAGE_CHARS],
+            provider=PROVIDER,
+            title=title[:300] if title else None,
+        )
+    try:
+        result = pdf_ocr.ocr_pdf(source, max_pages=max_pages, budget_seconds=budget_seconds)
+    except LocalReaderError:
+        if text:  # short but real text: return it as the plain reader would
+            return RetrievedPage(
+                requested_url=target,
+                text=text[:MAX_PAGE_CHARS],
+                provider=PROVIDER,
+                title=title[:300] if title else None,
+            )
+        raise
+    ocr_text = result.text
+    if len(ocr_text) <= len(text):
+        if not text:
+            if layer_error is not None:
+                raise layer_error
+            raise LocalReaderError(
+                "The PDF has no text layer and OCR found no text", category=PDF_UNREADABLE
+            )
+        return RetrievedPage(
+            requested_url=target,
+            text=text[:MAX_PAGE_CHARS],
+            provider=PROVIDER,
+            title=title[:300] if title else None,
+        )
+    notes = ["OCR_PARTIAL" if result.partial else "OCR", f"OCR_PAGES:{result.pages_read}"]
+    return RetrievedPage(
+        requested_url=target,
+        text=ocr_text[:MAX_PAGE_CHARS],
+        provider=PROVIDER,
+        title=title[:300] if title else None,
+        notes=tuple(notes),
+    )
+
+
+def _ocr_settings() -> tuple[bool, int, float, int]:
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    return (
+        bool(settings.source_pdf_ocr_enabled),
+        int(settings.source_pdf_ocr_max_pages),
+        float(settings.source_pdf_ocr_budget_seconds),
+        int(settings.source_pdf_max_download_bytes),
     )
 
 
@@ -502,11 +666,29 @@ def read_public_page_local(
         raise
     except SourceRetrievalError as exc:
         raise LocalReaderError(str(exc), category=UNSAFE_URL) from exc
+    ocr_enabled, ocr_pages, ocr_budget, max_download = _ocr_settings()
     body, _charset, content_type = _fetch_with_recovery(
-        target, timeout_seconds=max(0.1, min(READ_TIMEOUT_SECONDS, timeout_seconds))
+        target,
+        timeout_seconds=max(0.1, min(READ_TIMEOUT_SECONDS, timeout_seconds)),
+        spool_cap=max_download if ocr_enabled else None,
     )
+    if isinstance(body, _SpooledPdf):
+        try:  # the file only exists for this call; never loaded into memory
+            return extract_pdf_with_ocr(
+                body.path,
+                target=target,
+                max_pages=ocr_pages,
+                budget_seconds=ocr_budget,
+                text_pages=LARGE_PDF_TEXT_PAGES,
+            )
+        finally:
+            body.delete()
     if not body.strip():
         raise LocalReaderError("Page returned no content", category=EMPTY)
     if content_type in _PDF_TYPES:
+        if ocr_enabled:
+            return extract_pdf_with_ocr(
+                body, target=target, max_pages=ocr_pages, budget_seconds=ocr_budget
+            )
         return extract_pdf(body, target=target)
     return extract_page(body, target=target)

@@ -39,6 +39,15 @@ ml = [
     "scikit-learn>=1.5,<2.0",
 ]
 
+# OCR for scanned PDFs (pure pip: pdfium and the ONNX models ship inside the wheels).
+# rapidocr-onnxruntime pulls in opencv-python, which needs libGL; slim images must swap it for
+# opencv-python-headless (see the Dockerfile OCR build argument).
+ocr = [
+    "pypdfium2>=4.30,<6.0",
+    "rapidocr-onnxruntime>=1.4,<2.0",
+    "opencv-python-headless>=4.8",
+]
+
 [tool.poetry]
 package-mode = false
 

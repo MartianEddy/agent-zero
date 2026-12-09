@@ -12,6 +12,14 @@ COPY pyproject.toml poetry.lock ./
 RUN pip install --no-cache-dir poetry==2.5.1 && \
     poetry config virtualenvs.create false && \
     poetry install --only main --no-root
+# Optional OCR for scanned PDFs: docker build --build-arg WITH_OCR=true
+# opencv-python (a rapidocr dependency) needs libGL, which slim lacks; use the headless build.
+ARG WITH_OCR=false
+RUN if [ "$WITH_OCR" = "true" ]; then \
+      poetry install --only main --no-root --extras ocr && \
+      pip uninstall -y opencv-python && \
+      pip install --no-cache-dir --force-reinstall --no-deps opencv-python-headless; \
+    fi
 COPY --chown=agentzero:agentzero app ./app
 COPY --chown=agentzero:agentzero migrations ./migrations
 COPY --chown=agentzero:agentzero alembic.ini ./alembic.ini

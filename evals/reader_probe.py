@@ -103,7 +103,11 @@ def main() -> int:
             )
             print(f"{name:5} {outcome:4} {category:22} {seconds:5}s {size:6}  {host}{'  [pdf]' if rows[-1]['pdf'] else ''}")
     out = ROOT / "docs/verification/reader-probe-latest.json"
-    out.write_text(json.dumps(rows, indent=1))
+    if not args.urls:  # an ad hoc URL file must not overwrite the saved survey
+        out.write_text(json.dumps(rows, indent=1))
+    import resource
+
+    print(f"peak RSS: {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024:.0f} MB")
     print("\n== summary ==")
     for name in args.readers:
         mine = [r for r in rows if r["reader"] == name]
@@ -116,7 +120,8 @@ def main() -> int:
         both[r["url"]][r["reader"]] = r["outcome"]
     covered = sum(1 for v in both.values() if "OK" in v.values())
     print(f"readable by at least one reader: {covered}/{len(both)}")
-    print(f"saved {out.relative_to(ROOT)}")
+    if not args.urls:
+        print(f"saved {out.relative_to(ROOT)}")
     return 0
 
 

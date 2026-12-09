@@ -58,6 +58,12 @@ class Settings(BaseSettings):
         "trafilatura_jina_exa",
     ] = "trafilatura_jina_exa"
     jina_api_key: SecretStr | None = None
+    # OCR for scanned or very large PDFs (needs the `ocr` extra). Off until enabled.
+    source_pdf_ocr_enabled: bool = False
+    source_pdf_ocr_max_pages: int = 6
+    source_pdf_ocr_budget_seconds: float = 40.0
+    # Hard cap when a PDF is streamed to a temporary file instead of memory.
+    source_pdf_max_download_bytes: int = 125_000_000
     max_model_calls_per_investigation: int = 4
     # Off by default. When on, redacted prompts and outputs are stored for evaluation and
     # training. Enable only after consent and retention decisions are recorded.

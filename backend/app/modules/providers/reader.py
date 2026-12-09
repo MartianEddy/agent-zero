@@ -29,6 +29,9 @@ PAGE_LEVEL = frozenset(
         "BLOCKED",
         "NOT_FOUND",
         "PDF_UNREADABLE",
+        "OCR_UNAVAILABLE",
+        "OCR_BUSY",
+        "OCR_FAILED",
         "FETCH_FAILED",
         "TIMEOUT",
     }
@@ -90,6 +93,9 @@ _REASON_RANK = {
     "TLS_UNTRUSTED": 4,
     "NEEDS_JAVASCRIPT": 5,
     "PDF_UNREADABLE": 6,
+    "OCR_FAILED": 6,
+    "OCR_BUSY": 6,
+    "OCR_UNAVAILABLE": 6,
     "UNSUPPORTED_CONTENT": 7,
     "TIMEOUT": 8,
 }

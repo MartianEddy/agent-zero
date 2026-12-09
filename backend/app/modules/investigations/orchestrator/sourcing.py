@@ -103,6 +103,9 @@ _SPECIFIC_FAILURES = {
     "TOO_LARGE": "DOCUMENT_TOO_LARGE",
     "EMPTY": "NO_READABLE_TEXT",
     "PDF_UNREADABLE": "NO_READABLE_TEXT",
+    "OCR_FAILED": "NO_READABLE_TEXT",
+    "OCR_BUSY": "NO_READABLE_TEXT",
+    "OCR_UNAVAILABLE": "NO_READABLE_TEXT",
     "NOT_FOUND": "PAGE_NOT_FOUND",
     "BLOCKED": "ACCESS_BLOCKED",
     "HTTP_STATUS": "ACCESS_BLOCKED",
@@ -185,6 +188,19 @@ def _save_retrieved_source(
             f"The security certificate of {source.domain or 'one source'} could not be verified "
             "by Agent 0, so its text was read through a third-party service and could not be "
             "authenticated.",
+        )
+    page_notes = getattr(page, "notes", ())
+    if "OCR" in page_notes or "OCR_PARTIAL" in page_notes:
+        pages = next((n.split(":", 1)[1] for n in page_notes if n.startswith("OCR_PAGES:")), "")
+        scope = (
+            f", and only the first {pages} pages were read"
+            if "OCR_PARTIAL" in page_notes and pages
+            else ""
+        )
+        ports.add_limitation(
+            session,
+            investigation.id,
+            "Text was read from a scanned document by OCR; it may contain errors" + scope + ".",
         )
     text = page.text[: getattr(settings, "max_retrieved_document_chars", 60_000)]
     source.title = (page.title or source.title or "")[:2000] or None
