@@ -6,7 +6,7 @@ Applies to: `WHATSAPP_AUTO_RESULT`, `WHATSAPP_PROGRESS_ENABLED`, the result temp
 
 | Check | How | Status |
 |---|---|---|
-| Both templates approved | `cd backend && PYTHONPATH=. .venv/bin/python ../scripts/check_whatsapp_templates.py` (needs `WHATSAPP_ACCESS_TOKEN` and `WHATSAPP_BUSINESS_ACCOUNT_ID`) | In review on 2026-12-09 |
+| Both templates approved | `cd backend && PYTHONPATH=. .venv/bin/python ../scripts/check_whatsapp_templates.py` (needs `WHATSAPP_ACCESS_TOKEN` and `WHATSAPP_BUSINESS_ACCOUNT_ID`) | Active (quality pending) in WhatsApp Manager, confirmed by owner 2026-12-09 |
 | Kiswahili text read by a native speaker | A person | Open |
 | A way to reach a human | `WHATSAPP_SUPPORT_URL` set, and the business profile shows a support contact. Meta expects "a prompt, clear, and direct escalation path" | Open |
 | Meta Business Solution Terms read for any AI-assistant clause | A person | Open |
