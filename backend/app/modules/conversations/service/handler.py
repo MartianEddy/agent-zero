@@ -33,24 +33,16 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
     identity_key = settings.whatsapp_identity_key.get_secret_value()
     sender_ref, legacy_ref = identity._identity_refs(event, identity_key)
     now = datetime.now(UTC)
-    if legacy_ref is not None and getattr(settings, "accounts_enabled", False):
-        # Recognise someone who signed up on the website with their phone number.
-        try:
-            with session.begin_nested():
-                accounts.link_known_identities(
-                    session, [(sender_ref, "bsuid"), (legacy_ref, "phone")]
-                )
-        except Exception:  # never let account linking break a chat turn
-            logger.warning("account identity linking failed", exc_info=True)
+    # One person, one account, from the first message. A person first seen under a phone
+    # number and later under a business-scoped ID (or the reverse) is merged into one account.
+    identities = [(sender_ref, "bsuid")] + ([(legacy_ref, "phone")] if legacy_ref else [])
+    owner_id = accounts.resolve_chat_account(session, identities).user_id
     if legacy_ref is not None:
         identity._adopt_legacy_identity(
-            session,
-            owner_id=common._owner_id(settings),
-            sender_ref=sender_ref,
-            legacy_ref=legacy_ref,
+            session, owner_id=owner_id, sender_ref=sender_ref, legacy_ref=legacy_ref
         )
     conversation = inbound._conversation_for_sender(
-        session, owner_id=common._owner_id(settings), sender_ref=sender_ref, now=now
+        session, owner_id=owner_id, sender_ref=sender_ref, now=now
     )
     saved_reply = inbound._claim_inbound_event(
         session,

@@ -138,7 +138,8 @@ async def _confirm_conversation_draft(
     )
     input_type = InputType(conversation.draft_input_type or InputType.TEXT.value)
     investigation = ports.InvestigationService(session).create(
-        owner_id=common._owner_id(settings),
+        # Resolved again at the write: a merge since the turn began may have moved the owner.
+        owner_id=common.owner_for(session, conversation.sender_ref, create=True),
         content=content,
         input_type=input_type,
         idempotency_key=idempotency_key,

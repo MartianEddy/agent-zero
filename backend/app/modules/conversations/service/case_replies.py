@@ -196,7 +196,7 @@ def _find_case(
         select(Investigation)
         .join(Submission, Submission.investigation_id == Investigation.id)
         .where(
-            Investigation.owner_id == common._owner_id(settings),
+            Investigation.owner_id == common.owner_for(session, sender_ref),
             Investigation.channel == Channel.WHATSAPP,
             Submission.channel == Channel.WHATSAPP,
             Submission.source_metadata["sender_ref"].as_string() == sender_ref,
@@ -215,7 +215,7 @@ def _find_case(
             select(Investigation)
             .join(Submission, Submission.investigation_id == Investigation.id)
             .where(
-                Investigation.owner_id == common._owner_id(settings),
+                Investigation.owner_id == common.owner_for(session, sender_ref),
                 Investigation.channel == Channel.WHATSAPP,
                 Submission.channel == Channel.WHATSAPP,
                 Submission.source_metadata["conversation_id"].as_string() == str(conversation_id),
@@ -516,7 +516,7 @@ def _retry_message(
         select(Investigation)
         .join(Submission, Submission.investigation_id == Investigation.id)
         .where(
-            Investigation.owner_id == common._owner_id(settings),
+            Investigation.owner_id == common.owner_for(session, sender_ref),
             Investigation.channel == Channel.WHATSAPP,
             Submission.channel == Channel.WHATSAPP,
             Submission.source_metadata["sender_ref"].as_string() == sender_ref,
@@ -572,7 +572,7 @@ def _latest_case(session: Session, *, settings, sender_ref: str) -> Investigatio
         select(Investigation)
         .join(Submission, Submission.investigation_id == Investigation.id)
         .where(
-            Investigation.owner_id == common._owner_id(settings),
+            Investigation.owner_id == common.owner_for(session, sender_ref),
             Investigation.channel == Channel.WHATSAPP,
             Submission.channel == Channel.WHATSAPP,
             Submission.source_metadata["sender_ref"].as_string() == sender_ref,
@@ -590,7 +590,7 @@ def _status_message(session: Session, *, settings, sender_ref: str, reference: s
             select(Investigation)
             .join(Submission, Submission.investigation_id == Investigation.id)
             .where(
-                Investigation.owner_id == common._owner_id(settings),
+                Investigation.owner_id == common.owner_for(session, sender_ref),
                 Investigation.channel == Channel.WHATSAPP,
                 Investigation.reference == reference,
                 Submission.channel == Channel.WHATSAPP,
@@ -627,7 +627,7 @@ def _case_list_message(session: Session, *, settings, sender_ref: str, page: int
             select(Investigation)
             .join(Submission, Submission.investigation_id == Investigation.id)
             .where(
-                Investigation.owner_id == common._owner_id(settings),
+                Investigation.owner_id == common.owner_for(session, sender_ref),
                 Investigation.channel == Channel.WHATSAPP,
                 Submission.channel == Channel.WHATSAPP,
                 Submission.source_metadata["sender_ref"].as_string() == sender_ref,

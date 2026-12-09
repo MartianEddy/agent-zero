@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.db.base import Base
 from app.domain.investigation import Channel, InputType, InvestigationStatus
-from app.modules.conversations.service import case_replies
+from app.modules.conversations.service import case_replies, common
 from app.modules.investigations.models import (
     Claim,
     Evidence,
@@ -23,7 +23,7 @@ from app.modules.investigations.models import (
     Source,
     VerificationBrief,
 )
-from app.modules.investigations.service import DEV_USER_ID, InvestigationService
+from app.modules.investigations.service import InvestigationService
 
 SENDER = "sender-hmac"
 
@@ -35,7 +35,7 @@ def case():
     Base.metadata.create_all(engine)
     session = Session(engine, expire_on_commit=False)
     investigation = InvestigationService(session).create(
-        owner_id=DEV_USER_ID,
+        owner_id=common.owner_for(session, SENDER),
         content="Kenya won the 2022 FIFA World Cup.",
         input_type=InputType.TEXT,
         idempotency_key=f"results-{uuid4()}",

@@ -34,8 +34,8 @@ from app.modules.conversations.service.common import (  # noqa: F401
     MAX_CLARIFICATION_ROUNDS,
     MAX_MESSAGE_CHARS,
     ConversationTurnInProgress,
-    _owner_id,
     logger,
+    owner_for,
 )
 from app.modules.conversations.service.drafts import (  # noqa: F401
     _clarification_rounds,

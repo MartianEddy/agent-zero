@@ -168,7 +168,7 @@ async def handle_command(turn: Turn) -> bool:
         if preference is None:
             session.add(
                 WhatsAppNotificationPreference(
-                    owner_id=common._owner_id(settings),
+                    owner_id=common.owner_for(session, sender_ref, create=True),
                     sender_ref=sender_ref,
                     notifications_disabled=True,
                 )

@@ -166,7 +166,8 @@ def enforce_daily_case_limit(session: Session, owner_id: UUID) -> None:
     ):
         if limit <= 0:
             continue
-        window = Investigation.created_at > since
+        # Web allowance only: WhatsApp has its own budget, and the account owns both now.
+        window = (Investigation.created_at > since) & (Investigation.channel == Channel.WEB)
         scope = (window, Investigation.owner_id == owner_id) if mine else (window,)
         used = session.scalar(select(func.count()).select_from(Investigation).where(*scope)) or 0
         if used < limit:

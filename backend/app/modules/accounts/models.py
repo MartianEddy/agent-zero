@@ -21,6 +21,10 @@ class Account(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     disabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Set when this account was folded into another one (the same person seen twice).
+    merged_into_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("accounts.id"), nullable=True
+    )
 
 
 class AccountIdentity(Base):

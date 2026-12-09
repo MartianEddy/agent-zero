@@ -25,7 +25,8 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import phonenumbers
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import Text as sa_text
+from sqlalchemy import Uuid, column, delete, func, select, table, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -163,7 +164,8 @@ def normalize_phone_code(raw: str) -> str | None:
 # ---- accounts and identities -----------------------------------------------------
 
 
-def _account_for_ref(session: Session, ref: str) -> Account | None:
+def account_for_ref(session: Session, ref: str) -> Account | None:
+    """The account that holds this keyed reference, if any (no side effects)."""
     return session.scalar(
         select(Account)
         .join(AccountIdentity, AccountIdentity.account_id == Account.id)
@@ -204,7 +206,7 @@ def get_or_create_account(
     """
     account = None
     for ref, _ in refs:
-        account = _account_for_ref(session, ref)
+        account = account_for_ref(session, ref)
         if account is not None:
             break
     if account is None:
@@ -217,7 +219,7 @@ def get_or_create_account(
         except IntegrityError:
             # Two first contacts raced; the other transaction created the account.
             account = next(
-                (a for a in (_account_for_ref(session, r) for r, _ in refs) if a is not None),
+                (a for a in (account_for_ref(session, r) for r, _ in refs) if a is not None),
                 None,
             )
             if account is None:
@@ -240,11 +242,103 @@ def link_known_identities(session: Session, refs: list[tuple[str, str]]) -> None
     if len(refs) < 2:
         return
     for ref, _ in refs:
-        account = _account_for_ref(session, ref)
+        account = account_for_ref(session, ref)
         if account is not None and account.disabled_at is None:
             for other, kind in refs:
                 _attach(session, account, other, kind)
             return
+
+
+# Tables owned by other modules that carry an owner. Core constructs keep this module free of
+# imports from conversations and the case graph; only the owner column is touched.
+_OWNED_TABLES = ("whatsapp_conversations", "whatsapp_notification_preferences", "case_edges")
+
+
+def merge_accounts(session: Session, *, keep: Account, drop: Account) -> None:
+    """Fold ``drop`` into ``keep``: one person, one owner.
+
+    Happens when the same person is first seen under two identifiers (for example a web
+    sign-up by phone number, then a WhatsApp chat under a business-scoped ID) and later
+    shown to be one person. Everything the dropped account owned moves to the kept one.
+    The dropped account is disabled, not deleted, so the move is traceable.
+    """
+    if keep.id == drop.id:
+        return
+    old_owner, new_owner = drop.user_id, keep.user_id
+    session.execute(
+        update(Investigation).where(Investigation.owner_id == old_owner).values(owner_id=new_owner)
+    )
+    for name in _OWNED_TABLES:
+        owned = table(name, column("owner_id", Uuid(as_uuid=True)))
+        session.execute(
+            update(owned).where(owned.c.owner_id == old_owner).values(owner_id=new_owner)
+        )
+    session.execute(
+        update(AccountIdentity)
+        .where(AccountIdentity.account_id == drop.id)
+        .values(account_id=keep.id)
+    )
+    session.execute(
+        update(WebSession).where(WebSession.account_id == drop.id).values(account_id=keep.id)
+    )
+    session.execute(
+        update(LoginCode).where(LoginCode.account_id == drop.id).values(account_id=keep.id)
+    )
+    if keep.phone_hint is None:
+        keep.phone_hint = drop.phone_hint
+    drop.disabled_at = _now()
+    drop.merged_into_id = keep.id
+    session.flush()
+
+
+def follow_merge(session: Session, account: Account | None) -> Account | None:
+    """The account that now stands for this one, if it was merged into another."""
+    seen = 0
+    while account is not None and account.merged_into_id is not None and seen < 5:
+        account = session.get(Account, account.merged_into_id)
+        seen += 1
+    return account
+
+
+def resolve_chat_account(session: Session, refs: list[tuple[str, str]]) -> Account:
+    """The one account behind the identifiers on a WhatsApp message, created if new.
+
+    Every WhatsApp sender has an account from their first message, so every case has a
+    real owner. Identifiers that already belong to different accounts mean one person was
+    seen twice: the accounts are merged into the older one.
+
+    Locks: the identifiers use the same ``ref:`` lock as web sign-in, and every account that
+    is about to be merged is locked too (in sorted order), because a merge rewrites rows that
+    other requests may be writing for any of that account's identifiers.
+    """
+    refs = [(r, k) for r, k in refs if r]
+    if not refs:
+        raise ValueError("at least one identity reference is required")
+    _serialize(session, *(f"ref:{r}" for r, _ in refs))
+
+    def discover() -> list[Account]:
+        found: list[Account] = []
+        for ref, _ in refs:
+            account = follow_merge(session, account_for_ref(session, ref))
+            if account is not None and account.disabled_at is None and account not in found:
+                found.append(account)
+        return found
+
+    found = discover()
+    if len(found) > 1:
+        _serialize(session, *(f"account:{a.id}" for a in found))
+        for account in found:
+            session.refresh(account)
+        found = discover()  # a concurrent merge may have changed the picture
+    if not found:
+        return get_or_create_account(session, refs=refs)
+    found.sort(key=lambda a: (_aware(a.created_at), str(a.id)))
+    keep = found[0]
+    for other in found[1:]:
+        merge_accounts(session, keep=keep, drop=other)
+    for ref, kind in refs:
+        _attach(session, keep, ref, kind)
+    return keep
 
 
 # ---- codes -----------------------------------------------------------------------
@@ -472,6 +566,13 @@ def redeem_code(
         account = get_or_create_account(
             session, refs=[(record.identity_ref, "phone")], phone_hint=record.phone_hint
         )
+    account = follow_merge(session, account)
+    if account is not None:
+        # A merge rewrites sessions; hold the same lock so ours is not created under a
+        # dropped account, then look again in case one finished while we waited.
+        _serialize(session, f"account:{account.id}")
+        session.refresh(account)
+        account = follow_merge(session, account)
     if account is None or account.disabled_at is not None:
         raise fail()
 
@@ -513,7 +614,7 @@ def resolve_session(
     now = _now()
     if record is None or record.revoked_at is not None or _aware(record.expires_at) <= now:
         return None
-    account = session.get(Account, record.account_id)
+    account = follow_merge(session, session.get(Account, record.account_id))
     if account is None or account.disabled_at is not None:
         return None
     if record.last_used_at is None or _aware(record.last_used_at) < now - SESSION_TOUCH_INTERVAL:
@@ -581,6 +682,19 @@ def delete_account(session: Session, *, account: Account) -> None:
         session.execute(delete(LoginCode).where(LoginCode.identity_ref.in_(refs)))
     session.execute(delete(LoginCode).where(LoginCode.account_id == account.id))
     session.execute(delete(AccountIdentity).where(AccountIdentity.account_id == account.id))
+    # Stop WhatsApp reaching the person: no stored reply route means no result messages, and
+    # the open dialogue and draft are cleared. Their past cases stay (retention is open).
+    chats = table(
+        "whatsapp_conversations",
+        column("owner_id", Uuid(as_uuid=True)),
+        column("recipient_encrypted", sa_text()),
+        column("draft_text", sa_text()),
+    )
+    session.execute(
+        update(chats)
+        .where(chats.c.owner_id == account.user_id)
+        .values(recipient_encrypted=None, draft_text=None)
+    )
     account.disabled_at = now
     account.phone_hint = None
     session.commit()

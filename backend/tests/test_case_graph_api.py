@@ -308,12 +308,12 @@ def test_refresh_never_crosses_owners(world):
         assert service.refresh_case_edges(s, owner_of(ALICE), theirs.id).created == 0
 
 
-def test_whatsapp_shared_owner_cases_are_not_linked_for_a_web_user(world):
-    """WhatsApp senders share one owner id; the graph reads only the caller's own owner."""
-    shared = uuid4()
+def test_cases_of_another_owner_with_the_same_content_are_not_linked(world):
+    """Two different owners with identical claims and sources never see each other."""
+    other = uuid4()
     with world.factory() as s:
-        add_case(s, shared, RATE, [RATE_URL])
-        add_case(s, shared, RATE, [RATE_URL])
+        add_case(s, other, RATE, [RATE_URL])
+        add_case(s, other, RATE, [RATE_URL])
         add_case(s, owner_of(ALICE), "Marathon in Kisumu in March")
     world.http.post("/api/v1/graph/rebuild", headers=headers(ALICE))
     body = world.http.get("/api/v1/graph", headers=headers(ALICE)).json()
@@ -437,8 +437,8 @@ def test_related_has_title_and_port_is_owner_scoped(world):
     assert chat.get_related_cases_provider() is not None  # registered by app.main
 
 
-def _whatsapp_case(session, shared_owner, sender_ref, claim, url):
-    inv = add_case(session, shared_owner, claim, [url])
+def _whatsapp_case(session, owner, sender_ref, claim, url):
+    inv = add_case(session, owner, claim, [url])
     inv.channel = Channel.WHATSAPP
     session.add(
         models.Submission(
@@ -453,38 +453,26 @@ def _whatsapp_case(session, shared_owner, sender_ref, claim, url):
     return inv
 
 
-def test_linked_whatsapp_cases_join_the_graph_but_strangers_do_not(world):
-    """Same account on web and WhatsApp: its WhatsApp cases link with its web cases."""
-    from sqlalchemy import and_
-
-    shared = uuid4()
+def test_web_and_whatsapp_cases_of_one_account_form_one_graph(world):
+    """WhatsApp cases belong to the account, so they link with its web cases."""
+    owner = owner_of(ALICE)
     with world.factory() as s:
-        web_case = add_case(s, owner_of(ALICE), RATE, [RATE_URL])
-        mine = _whatsapp_case(s, shared, "ref-alice", "Is it true " + RATE, RATE_URL)
-        theirs = _whatsapp_case(s, shared, "ref-stranger", RATE, RATE_URL)
-
-    def linked_clause():
-        return and_(
-            models.Investigation.owner_id == shared,
-            models.Investigation.channel == Channel.WHATSAPP,
-            models.Investigation.id.in_(
-                select(models.Submission.investigation_id).where(
-                    models.Submission.source_metadata["sender_ref"].as_string() == "ref-alice"
-                )
-            ),
-        )
-
-    with patch.object(service, "readable_by_web_user", linked_clause):
-        world.http.post("/api/v1/graph/rebuild", headers=headers(ALICE))
-        body = world.http.get("/api/v1/graph", headers=headers(ALICE)).json()
+        web_case = add_case(s, owner, RATE, [RATE_URL])
+        chat_case = _whatsapp_case(s, owner, "ref-alice", "Is it true " + RATE, RATE_URL)
+        stranger = _whatsapp_case(s, uuid4(), "ref-stranger", RATE, RATE_URL)
+    world.http.post("/api/v1/graph/rebuild", headers=headers(ALICE))
+    body = world.http.get("/api/v1/graph", headers=headers(ALICE)).json()
     ids = {n["id"] for n in body["nodes"]}
-    assert ids == {str(web_case.id), str(mine.id)}
-    assert str(theirs.id) not in ids
+    assert ids == {str(web_case.id), str(chat_case.id)}
+    assert str(stranger.id) not in ids
     assert len(body["edges"]) == 1
 
 
-def test_refresh_hook_skips_whatsapp_cases(world, monkeypatch):
+def test_refresh_hook_runs_for_whatsapp_cases_when_enabled(world, monkeypatch):
     monkeypatch.setenv("CASE_GRAPH_AUTO_REFRESH", "true")
+    owner = uuid4()
     with world.factory() as s:
-        inv = _whatsapp_case(s, uuid4(), "ref-x", RATE, RATE_URL)
-        assert service.refresh_after_completion(s, inv) is None
+        add_case(s, owner, RATE, [RATE_URL])
+        inv = _whatsapp_case(s, owner, "ref-x", "Is it true " + RATE, RATE_URL)
+        result = service.refresh_after_completion(s, inv)
+        assert result is not None and result.created == 1

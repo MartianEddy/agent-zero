@@ -1,4 +1,4 @@
-"""Shared limits, markers and the configured owner."""
+"""Shared limits, markers and owner resolution."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ import re
 from datetime import timedelta
 from uuid import UUID
 
+from sqlalchemy.orm import Session
+
+from app.modules.accounts import service as accounts
 from app.modules.conversations import messages as copy
-from app.modules.investigations.service import (
-    DEV_USER_ID,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -75,8 +75,26 @@ class ConversationTurnInProgress(RuntimeError):
     """A prior delivery of this inbound event is still being processed."""
 
 
-def _owner_id(settings) -> UUID:
-    return settings.whatsapp_owner_id or DEV_USER_ID
+NO_OWNER = UUID(int=0)
+
+
+def owner_for(session: Session, sender_ref: str, *, create: bool = False) -> UUID:
+    """The owner of everything this sender has: their account's user.
+
+    Reads only look up. A sender with no account yet gets ``NO_OWNER``, which matches
+    nothing, so a lookup can never create rows (the worker uses these too). Writes pass
+    ``create=True``. ``handler._handle_turn`` has already created and merged the account
+    before any of this runs.
+
+    Queries still filter by ``sender_ref`` as well, so a mistake in one place cannot expose
+    another person's cases.
+    """
+    account = accounts.follow_merge(session, accounts.account_for_ref(session, sender_ref))
+    if account is None:
+        if not create:
+            return NO_OWNER
+        account = accounts.get_or_create_account(session, refs=[(sender_ref, "bsuid")])
+    return account.user_id
 
 
 # Typed phrases that unambiguously approve the preview currently on screen. Deliberately

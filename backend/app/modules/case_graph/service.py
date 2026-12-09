@@ -1,9 +1,8 @@
 """Case graph persistence and queries. Every query is scoped to one owner.
 
-Scope rule: a caller sees cases they own, plus, when signed in, WhatsApp cases whose
-linked sender reference belongs to their account (``readable_by_web_user``). The WhatsApp
-channel shares one stored owner id across all senders, so those cases are never read by
-owner id alone and the background refresh hook skips them.
+Scope rule: a caller sees the cases their account owns. Web and WhatsApp cases both belong
+to the account (``investigations.owner_id`` is the account's user), so one account has one
+graph across both channels and nobody's cases are ever read by anyone else.
 """
 
 from __future__ import annotations
@@ -15,14 +14,13 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.domain.investigation import Channel, InputType, InvestigationStatus
+from app.domain.investigation import InputType, InvestigationStatus
 from app.modules.case_graph import algorithms as alg
 from app.modules.case_graph.models import CaseEdge
 from app.modules.investigations.models import Claim, Finding, Investigation, Source
-from app.modules.investigations.routes import readable_by_web_user
 
 logger = logging.getLogger(__name__)
 
@@ -54,9 +52,7 @@ def _now() -> datetime:
 
 def case_scope(owner_id: UUID):
     """SQL condition for the cases this caller may see in the graph."""
-    own = Investigation.owner_id == owner_id
-    extra = readable_by_web_user()
-    return or_(own, extra) if extra is not None else own
+    return Investigation.owner_id == owner_id
 
 
 def load_cases(session: Session, owner_id: UUID, *, limit: int = MAX_CASES) -> list[CaseRow]:
@@ -232,9 +228,6 @@ def refresh_after_completion(session: Session, investigation: Investigation) -> 
     A failure here must not fail the investigation, hence the broad catch.
     """
     if not auto_refresh_enabled():
-        return None
-    if investigation.channel == Channel.WHATSAPP:
-        # Shared WhatsApp owner id: edges are built per signed-in account on rebuild.
         return None
     try:
         return refresh_case_edges(session, investigation.owner_id, investigation.id)

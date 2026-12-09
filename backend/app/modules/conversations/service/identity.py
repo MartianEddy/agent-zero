@@ -75,11 +75,16 @@ def _adopt_legacy_identity(
             WhatsAppNotificationPreference.sender_ref == legacy_ref,
         )
     )
-    if (
-        preference is not None
-        and _notification_preference_for(session, owner_id, sender_ref) is None
-    ):
-        preference.sender_ref = sender_ref
+    if preference is not None:
+        existing = _notification_preference_for(session, owner_id, sender_ref)
+        if existing is None:
+            preference.sender_ref = sender_ref
+        else:
+            # Both rows exist: an opt-out on either one must survive.
+            existing.notifications_disabled = bool(
+                existing.notifications_disabled or preference.notifications_disabled
+            )
+            session.delete(preference)
         moved = True
     submissions = list(
         session.scalars(
@@ -137,7 +142,7 @@ def _decrypt_recipient(value: str, settings) -> str | None:
 def _notification_preference(session: Session, *, settings, sender_ref: str):
     return session.scalar(
         select(WhatsAppNotificationPreference).where(
-            WhatsAppNotificationPreference.owner_id == common._owner_id(settings),
+            WhatsAppNotificationPreference.owner_id == common.owner_for(session, sender_ref),
             WhatsAppNotificationPreference.sender_ref == sender_ref,
         )
     )
