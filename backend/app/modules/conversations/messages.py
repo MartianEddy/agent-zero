@@ -1577,30 +1577,20 @@ def about_agent_zero(
 ) -> str:
     if lang_of(language) == "sw":
         lines = [
-            f"Mimi ni *Agent Zero*, msaidizi wa kukagua madai aliyejengwa na {builder}, kampuni "
-            "ya teknolojia ya Nairobi, Kenya.",
-            "Ninakagua madai kwa kutumia vyanzo vya umma, na kukuambia wazi kipi kinasimama, "
-            "kipi hakisimami, na kipi sikuweza kuthibitisha.",
-            "Ndani yangu natumia mifumo ya AI, ukiwemo wa OpenAI, kusoma vyanzo na kuandaa "
-            "maelezo. Mimi si ChatGPT: mfumo wa Agent Zero wenyewe hupanga kila ukaguzi, hupata "
-            "na kusoma vyanzo, na sheria zake huamua matokeo. Kila matokeo yana viungo vya vyanzo.",
+            f"Mimi ni *Agent Zero*, msaidizi wa kukagua madai, nilijengwa na {builder} "
+            "(Nairobi, Kenya). Nakagua dai kwa vyanzo vya umma na kukuonyesha viungo vyake.",
+            "Natumia mifumo ya AI, ukiwemo wa OpenAI, lakini mimi si ChatGPT.",
         ]
         if site_url:
-            lines.append(
-                f"Zaidi kuhusu jinsi ninavyofanya kazi: {site_url.rstrip('/')}/methodology"
-            )
-        lines.append("Nitumie dai au kiungo ukiwa tayari.")
+            lines.append(f"Jinsi ninavyofanya kazi: {site_url.rstrip('/')}/methodology")
+        lines.append("Nitumie dai au kiungo.")
         return "\n\n".join(lines)
     lines = [
-        f"I’m *Agent Zero*, a fact-checking assistant built by {builder}, a technology "
-        "company in Nairobi, Kenya.",
-        "I check claims against public sources and tell you plainly what holds up, what "
-        "doesn’t, and what I couldn’t confirm.",
-        "Inside, I use AI models, including models from OpenAI, to read sources and draft "
-        "explanations. I’m not ChatGPT: Agent Zero’s own system plans each check, finds and "
-        "reads the sources, and its rules decide the result. Every result links to its sources.",
+        f"I’m *Agent Zero*, a fact-checking assistant built by {builder} in Nairobi, Kenya. "
+        "I check claims against public sources and show you the links.",
+        "I use AI models, including models from OpenAI, but I’m not ChatGPT.",
     ]
     if site_url:
-        lines.append(f"More about how I work: {site_url.rstrip('/')}/methodology")
-    lines.append("Send me a claim or a link whenever you’re ready.")
+        lines.append(f"How I work: {site_url.rstrip('/')}/methodology")
+    lines.append("Send me a claim or a link.")
     return "\n\n".join(lines)
