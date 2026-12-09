@@ -1,0 +1,1025 @@
+[
+  {
+    "name": "V01 single fitting primary",
+    "claim_type": "STATISTICAL",
+    "verdict": "SUPPORTED",
+    "confidence_label": "MEDIUM",
+    "items": [
+      {
+        "id": "a",
+        "stance": "SUPPORTS",
+        "tier": "PRIMARY",
+        "group": "cbk.go.ke",
+        "fits": true,
+        "stale": null
+      }
+    ],
+    "expected": {
+      "score": 72,
+      "p_true": 0.95,
+      "interval": [
+        0.32,
+        0.95
+      ],
+      "groups_for": 1,
+      "groups_against": 0,
+      "L": 2.944,
+      "unclamped_settled": 72.5,
+      "interval_v2_proposed": [
+        0.79,
+        0.99
+      ],
+      "drivers": [
+        {
+          "group": "cbk.go.ke",
+          "direction": "SUPPORTS",
+          "weight": 2.94,
+          "tier": "PRIMARY"
+        }
+      ]
+    }
+  },
+  {
+    "name": "V02 two fitting primaries",
+    "claim_type": "STATISTICAL",
+    "verdict": "SUPPORTED",
+    "confidence_label": "HIGH",
+    "items": [
+      {
+        "id": "a",
+        "stance": "SUPPORTS",
+        "tier": "PRIMARY",
+        "group": "cbk.go.ke",
+        "fits": true,
+        "stale": null
+      },
+      {
+        "id": "b",
+        "stance": "SUPPORTS",
+        "tier": "PRIMARY",
+        "group": "knbs.or.ke",
+        "fits": true,
+        "stale": null
+      }
+    ],
+    "expected": {
+      "score": 100,
+      "p_true": 1.0,
+      "interval": [
+        0.46,
+        0.97
+      ],
+      "groups_for": 2,
+      "groups_against": 0,
+      "L": 5.889,
+      "unclamped_settled": 99.7,
+      "interval_v2_proposed": [
+        0.99,
+        1.0
+      ],
+      "drivers": [
+        {
+          "group": "cbk.go.ke",
+          "direction": "SUPPORTS",
+          "weight": 2.94,
+          "tier": "PRIMARY"
+        },
+        {
+          "group": "knbs.or.ke",
+          "direction": "SUPPORTS",
+          "weight": 2.94,
+          "tier": "PRIMARY"
+        }
+      ]
+    }
+  },
+  {
+    "name": "V03 correlated duplicate of V02 (same group)",
+    "claim_type": "STATISTICAL",
+    "verdict": "SUPPORTED",
+    "confidence_label": "HIGH",
+    "items": [
+      {
+        "id": "a",
+        "stance": "SUPPORTS",
+        "tier": "PRIMARY",
+        "group": "cbk.go.ke",
+        "fits": true,
+        "stale": null
+      },
+      {
+        "id": "b",
+        "stance": "SUPPORTS",
+        "tier": "PRIMARY",
+        "group": "knbs.or.ke",
+        "fits": true,
+        "stale": null
+      },
+      {
+        "id": "c",
+        "stance": "SUPPORTS",
+        "tier": "PRIMARY",
+        "group": "cbk.go.ke",
+        "fits": true,
+        "stale": null
+      },
+      {
+        "id": "d",
+        "stance": "SUPPORTS",
+        "tier": "REPUTABLE_REPORTING",
+        "group": "knbs.or.ke",
+        "fits": false,
+        "stale": null
+      }
+    ],
+    "expected": {
+      "score": 100,
+      "p_true": 1.0,
+      "interval": [
+        0.46,
+        0.97
+      ],
+      "groups_for": 2,
+      "groups_against": 0,
+      "L": 5.889,
+      "unclamped_settled": 99.7,
+      "interval_v2_proposed": [
+        0.99,
+        1.0
+      ],
+      "drivers": [
+        {
+          "group": "cbk.go.ke",
+          "direction": "SUPPORTS",
+          "weight": 2.94,
+          "tier": "PRIMARY"
+        },
+        {
+          "group": "knbs.or.ke",
+          "direction": "SUPPORTS",
+          "weight": 2.94,
+          "tier": "PRIMARY"
+        }
+      ]
+    }
+  },
+  {
+    "name": "V04 three independent primaries",
+    "claim_type": "STATISTICAL",
+    "verdict": "SUPPORTED",
+    "confidence_label": "HIGH",
+    "items": [
+      {
+        "id": "p0",
+        "stance": "SUPPORTS",
+        "tier": "PRIMARY",
+        "group": "g0",
+        "fits": true,
+        "stale": null
+      },
+      {
+        "id": "p1",
+        "stance": "SUPPORTS",
+        "tier": "PRIMARY",
+        "group": "g1",
+        "fits": true,
+        "stale": null
+      },
+      {
+        "id": "p2",
+        "stance": "SUPPORTS",
+        "tier": "PRIMARY",
+        "group": "g2",
+        "fits": true,
+        "stale": null
+      }
+    ],
+    "expected": {
+      "score": 100,
+      "p_true": 1.0,
+      "interval": [
+        0.56,
+        0.97
+      ],
+      "groups_for": 3,
+      "groups_against": 0,
+      "L": 8.833,
+      "unclamped_settled": 100.0,
+      "interval_v2_proposed": [
+        1.0,
+        1.0
+      ],
+      "drivers": [
+        {
+          "group": "g0",
+          "direction": "SUPPORTS",
+          "weight": 2.94,
+          "tier": "PRIMARY"
+        },
+        {
+          "group": "g1",
+          "direction": "SUPPORTS",
+          "weight": 2.94,
+          "tier": "PRIMARY"
+        },
+        {
+          "group": "g2",
+          "direction": "SUPPORTS",
+          "weight": 2.94,
+          "tier": "PRIMARY"
+        }
+      ]
+    }
+  },
+  {
+    "name": "V05 single reference (settled fact)",
+    "claim_type": "SETTLED_FACT",
+    "verdict": "SUPPORTED",
+    "confidence_label": "MEDIUM",
+    "items": [
+      {
+        "id": "a",
+        "stance": "SUPPORTS",
+        "tier": "AUTHORITATIVE_REFERENCE",
+        "group": "britannica.com",
+        "fits": false,
+        "stale": null
+      }
+    ],
+    "expected": {
+      "score": 70,
+      "p_true": 0.9,
+      "interval": [
+        0.27,
+        0.94
+      ],
+      "groups_for": 1,
+      "groups_against": 0,
+      "L": 2.197,
+      "unclamped_settled": 70.0,
+      "interval_v2_proposed": [
+        0.63,
+        0.98
+      ],
+      "drivers": [
+        {
+          "group": "britannica.com",
+          "direction": "SUPPORTS",
+          "weight": 2.2,
+          "tier": "AUTHORITATIVE_REFERENCE"
+        }
+      ]
+    }
+  },
+  {
+    "name": "V06 two reference works",
+    "claim_type": "SETTLED_FACT",
+    "verdict": "SUPPORTED",
+    "confidence_label": "HIGH",
+    "items": [
+      {
+        "id": "a",
+        "stance": "SUPPORTS",
+        "tier": "AUTHORITATIVE_REFERENCE",
+        "group": "britannica.com",
+        "fits": false,
+        "stale": null
+      },
+      {
+        "id": "b",
+        "stance": "SUPPORTS",
+        "tier": "AUTHORITATIVE_REFERENCE",
+        "group": "owner:wikimedia",
+        "fits": false,
+        "stale": null
+      }
+    ],
+    "expected": {
+      "score": 99,
+      "p_true": 0.99,
+      "interval": [
+        0.4,
+        0.96
+      ],
+      "groups_for": 2,
+      "groups_against": 0,
+      "L": 4.394,
+      "unclamped_settled": 98.8,
+      "interval_v2_proposed": [
+        0.95,
+        1.0
+      ],
+      "drivers": [
+        {
+          "group": "britannica.com",
+          "direction": "SUPPORTS",
+          "weight": 2.2,
+          "tier": "AUTHORITATIVE_REFERENCE"
+        },
+        {
+          "group": "owner:wikimedia",
+          "direction": "SUPPORTS",
+          "weight": 2.2,
+          "tier": "AUTHORITATIVE_REFERENCE"
+        }
+      ]
+    }
+  },
+  {
+    "name": "V07 two reputable outlets",
+    "claim_type": "CHECKABLE_EVENT",
+    "verdict": "SUPPORTED",
+    "confidence_label": "MEDIUM",
+    "items": [
+      {
+        "id": "a",
+        "stance": "SUPPORTS",
+        "tier": "REPUTABLE_REPORTING",
+        "group": "nation.africa",
+        "fits": false,
+        "stale": null
+      },
+      {
+        "id": "b",
+        "stance": "SUPPORTS",
+        "tier": "REPUTABLE_REPORTING",
+        "group": "bbc.com",
+        "fits": false,
+        "stale": null
+      }
+    ],
+    "expected": {
+      "score": 79,
+      "p_true": 0.94,
+      "interval": [
+        0.31,
+        0.95
+      ],
+      "groups_for": 2,
+      "groups_against": 0,
+      "L": 2.773,
+      "unclamped_settled": 94.1,
+      "interval_v2_proposed": [
+        0.81,
+        0.98
+      ],
+      "drivers": [
+        {
+          "group": "bbc.com",
+          "direction": "SUPPORTS",
+          "weight": 1.39,
+          "tier": "REPUTABLE_REPORTING"
+        },
+        {
+          "group": "nation.africa",
+          "direction": "SUPPORTS",
+          "weight": 1.39,
+          "tier": "REPUTABLE_REPORTING"
+        }
+      ]
+    }
+  },
+  {
+    "name": "V08 fitting primary vs one reputable outlet",
+    "claim_type": "STATISTICAL",
+    "verdict": "SUPPORTED",
+    "confidence_label": "MEDIUM",
+    "items": [
+      {
+        "id": "a",
+        "stance": "SUPPORTS",
+        "tier": "PRIMARY",
+        "group": "cbk.go.ke",
+        "fits": true,
+        "stale": null
+      },
+      {
+        "id": "b",
+        "stance": "CONTRADICTS",
+        "tier": "REPUTABLE_REPORTING",
+        "group": "nation.africa",
+        "fits": false,
+        "stale": null
+      }
+    ],
+    "expected": {
+      "score": 79,
+      "p_true": 0.83,
+      "interval": [
+        0.24,
+        0.88
+      ],
+      "groups_for": 1,
+      "groups_against": 1,
+      "L": 1.558,
+      "unclamped_settled": 82.6,
+      "interval_v2_proposed": [
+        0.55,
+        0.95
+      ],
+      "drivers": [
+        {
+          "group": "cbk.go.ke",
+          "direction": "SUPPORTS",
+          "weight": 2.94,
+          "tier": "PRIMARY"
+        },
+        {
+          "group": "nation.africa",
+          "direction": "CONTRADICTS",
+          "weight": 1.39,
+          "tier": "REPUTABLE_REPORTING"
+        }
+      ]
+    }
+  },
+  {
+    "name": "V09 contradicted by two primaries",
+    "claim_type": "STATISTICAL",
+    "verdict": "CONTRADICTED",
+    "confidence_label": "HIGH",
+    "items": [
+      {
+        "id": "a",
+        "stance": "CONTRADICTS",
+        "tier": "PRIMARY",
+        "group": "who.int",
+        "fits": true,
+        "stale": null
+      },
+      {
+        "id": "b",
+        "stance": "CONTRADICTS",
+        "tier": "PRIMARY",
+        "group": "health.go.ke",
+        "fits": true,
+        "stale": null
+      }
+    ],
+    "expected": {
+      "score": 100,
+      "p_true": 0.0,
+      "interval": [
+        0.03,
+        0.54
+      ],
+      "groups_for": 0,
+      "groups_against": 2,
+      "L": -5.889,
+      "unclamped_settled": 99.7,
+      "interval_v2_proposed": [
+        0.0,
+        0.01
+      ],
+      "drivers": [
+        {
+          "group": "health.go.ke",
+          "direction": "CONTRADICTS",
+          "weight": 2.94,
+          "tier": "PRIMARY"
+        },
+        {
+          "group": "who.int",
+          "direction": "CONTRADICTS",
+          "weight": 2.94,
+          "tier": "PRIMARY"
+        }
+      ]
+    }
+  },
+  {
+    "name": "V10 conflicting fitting primaries",
+    "claim_type": "STATISTICAL",
+    "verdict": "INSUFFICIENT_EVIDENCE",
+    "confidence_label": "LOW",
+    "items": [
+      {
+        "id": "a",
+        "stance": "SUPPORTS",
+        "tier": "PRIMARY",
+        "group": "cbk.go.ke",
+        "fits": true,
+        "stale": null
+      },
+      {
+        "id": "b",
+        "stance": "CONTRADICTS",
+        "tier": "PRIMARY",
+        "group": "knbs.or.ke",
+        "fits": true,
+        "stale": null
+      }
+    ],
+    "expected": {
+      "score": null,
+      "p_true": 0.5,
+      "interval": [
+        0.2,
+        0.8
+      ],
+      "groups_for": 1,
+      "groups_against": 1,
+      "L": 0.0,
+      "unclamped_settled": 50.0,
+      "interval_v2_proposed": [
+        0.21,
+        0.79
+      ],
+      "drivers": [
+        {
+          "group": "cbk.go.ke",
+          "direction": "SUPPORTS",
+          "weight": 2.94,
+          "tier": "PRIMARY"
+        },
+        {
+          "group": "knbs.or.ke",
+          "direction": "CONTRADICTS",
+          "weight": 2.94,
+          "tier": "PRIMARY"
+        }
+      ]
+    }
+  },
+  {
+    "name": "V11 stale statistic (single primary)",
+    "claim_type": "STATISTICAL",
+    "verdict": "INSUFFICIENT_EVIDENCE",
+    "confidence_label": "LOW",
+    "items": [
+      {
+        "id": "a",
+        "stance": "SUPPORTS",
+        "tier": "PRIMARY",
+        "group": "knbs.or.ke",
+        "fits": true,
+        "stale": true
+      }
+    ],
+    "expected": {
+      "score": null,
+      "p_true": 0.81,
+      "interval": [
+        0.22,
+        0.93
+      ],
+      "groups_for": 1,
+      "groups_against": 0,
+      "L": 1.472,
+      "unclamped_settled": 65.7,
+      "interval_v2_proposed": [
+        0.46,
+        0.96
+      ],
+      "drivers": [
+        {
+          "group": "knbs.or.ke",
+          "direction": "SUPPORTS",
+          "weight": 1.47,
+          "tier": "PRIMARY"
+        }
+      ]
+    }
+  },
+  {
+    "name": "V12 stale primary plus fresh reputable",
+    "claim_type": "STATISTICAL",
+    "verdict": "PARTLY_TRUE",
+    "confidence_label": "MEDIUM",
+    "items": [
+      {
+        "id": "a",
+        "stance": "SUPPORTS",
+        "tier": "PRIMARY",
+        "group": "knbs.or.ke",
+        "fits": true,
+        "stale": true
+      },
+      {
+        "id": "b",
+        "stance": "SUPPORTS",
+        "tier": "REPUTABLE_REPORTING",
+        "group": "nation.africa",
+        "fits": false,
+        "stale": null
+      }
+    ],
+    "expected": {
+      "score": 79,
+      "p_true": 0.95,
+      "interval": [
+        0.31,
+        0.95
+      ],
+      "groups_for": 2,
+      "groups_against": 0,
+      "L": 2.859,
+      "unclamped_settled": 94.6,
+      "interval_v2_proposed": [
+        0.82,
+        0.99
+      ],
+      "drivers": [
+        {
+          "group": "knbs.or.ke",
+          "direction": "SUPPORTS",
+          "weight": 1.47,
+          "tier": "PRIMARY"
+        },
+        {
+          "group": "nation.africa",
+          "direction": "SUPPORTS",
+          "weight": 1.39,
+          "tier": "REPUTABLE_REPORTING"
+        }
+      ]
+    }
+  },
+  {
+    "name": "V13 all-unknown tiers (two sites)",
+    "claim_type": "CHECKABLE_EVENT",
+    "verdict": "INSUFFICIENT_EVIDENCE",
+    "confidence_label": "LOW",
+    "items": [
+      {
+        "id": "a",
+        "stance": "SUPPORTS",
+        "tier": "UNKNOWN",
+        "group": "blog-a.example",
+        "fits": false,
+        "stale": null
+      },
+      {
+        "id": "b",
+        "stance": "SUPPORTS",
+        "tier": "UNKNOWN",
+        "group": "blog-b.example",
+        "fits": false,
+        "stale": null
+      }
+    ],
+    "expected": {
+      "score": null,
+      "p_true": 0.69,
+      "interval": [
+        0.16,
+        0.92
+      ],
+      "groups_for": 2,
+      "groups_against": 0,
+      "L": 0.811,
+      "unclamped_settled": 69.2,
+      "interval_v2_proposed": [
+        0.37,
+        0.9
+      ],
+      "drivers": [
+        {
+          "group": "blog-a.example",
+          "direction": "SUPPORTS",
+          "weight": 0.41,
+          "tier": "UNKNOWN"
+        },
+        {
+          "group": "blog-b.example",
+          "direction": "SUPPORTS",
+          "weight": 0.41,
+          "tier": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  {
+    "name": "V14 unknown corroborating a reputable outlet",
+    "claim_type": "CHECKABLE_EVENT",
+    "verdict": "SUPPORTED",
+    "confidence_label": "MEDIUM",
+    "items": [
+      {
+        "id": "a",
+        "stance": "SUPPORTS",
+        "tier": "REPUTABLE_REPORTING",
+        "group": "nation.africa",
+        "fits": false,
+        "stale": null
+      },
+      {
+        "id": "b",
+        "stance": "SUPPORTS",
+        "tier": "UNKNOWN",
+        "group": "blog-b.example",
+        "fits": false,
+        "stale": null
+      }
+    ],
+    "expected": {
+      "score": 79,
+      "p_true": 0.86,
+      "interval": [
+        0.24,
+        0.94
+      ],
+      "groups_for": 2,
+      "groups_against": 0,
+      "L": 1.792,
+      "unclamped_settled": 85.7,
+      "interval_v2_proposed": [
+        0.61,
+        0.96
+      ],
+      "drivers": [
+        {
+          "group": "nation.africa",
+          "direction": "SUPPORTS",
+          "weight": 1.39,
+          "tier": "REPUTABLE_REPORTING"
+        },
+        {
+          "group": "blog-b.example",
+          "direction": "SUPPORTS",
+          "weight": 0.41,
+          "tier": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  {
+    "name": "V15 no eligible evidence",
+    "claim_type": "CHECKABLE_EVENT",
+    "verdict": "INSUFFICIENT_EVIDENCE",
+    "confidence_label": "LOW",
+    "items": [
+      {
+        "id": "a",
+        "stance": "CONTEXT",
+        "tier": "PRIMARY",
+        "group": "cbk.go.ke",
+        "fits": true,
+        "stale": null
+      },
+      {
+        "id": "b",
+        "stance": "SUPPORTS",
+        "tier": "FACT_CHECK",
+        "group": "pesacheck.org",
+        "fits": false,
+        "stale": null
+      }
+    ],
+    "expected": {
+      "score": null,
+      "p_true": 0.5,
+      "interval": [
+        0.1,
+        0.9
+      ],
+      "groups_for": 0,
+      "groups_against": 0,
+      "L": 0,
+      "unclamped_settled": 50.0,
+      "interval_v2_proposed": [
+        0.09,
+        0.91
+      ],
+      "drivers": []
+    }
+  },
+  {
+    "name": "V16 same group both stances, contradiction ties",
+    "claim_type": "CHECKABLE_EVENT",
+    "verdict": "INSUFFICIENT_EVIDENCE",
+    "confidence_label": "LOW",
+    "items": [
+      {
+        "id": "a",
+        "stance": "SUPPORTS",
+        "tier": "REPUTABLE_REPORTING",
+        "group": "nation.africa",
+        "fits": false,
+        "stale": null
+      },
+      {
+        "id": "b",
+        "stance": "CONTRADICTS",
+        "tier": "REPUTABLE_REPORTING",
+        "group": "nation.africa",
+        "fits": false,
+        "stale": null
+      }
+    ],
+    "expected": {
+      "score": null,
+      "p_true": 0.2,
+      "interval": [
+        0.07,
+        0.79
+      ],
+      "groups_for": 0,
+      "groups_against": 1,
+      "L": -1.386,
+      "unclamped_settled": 65.0,
+      "interval_v2_proposed": [
+        0.05,
+        0.56
+      ],
+      "drivers": [
+        {
+          "group": "nation.africa",
+          "direction": "CONTRADICTS",
+          "weight": 1.39,
+          "tier": "REPUTABLE_REPORTING"
+        }
+      ]
+    }
+  },
+  {
+    "name": "V17 SUPPORTED label but net contradiction (conflict case)",
+    "claim_type": "CHECKABLE_EVENT",
+    "verdict": "SUPPORTED",
+    "confidence_label": "MEDIUM",
+    "items": [
+      {
+        "id": "a",
+        "stance": "SUPPORTS",
+        "tier": "PRIMARY",
+        "group": "cbk.go.ke",
+        "fits": true,
+        "stale": null
+      },
+      {
+        "id": "c0",
+        "stance": "CONTRADICTS",
+        "tier": "REPUTABLE_REPORTING",
+        "group": "o0.example",
+        "fits": false,
+        "stale": null
+      },
+      {
+        "id": "c1",
+        "stance": "CONTRADICTS",
+        "tier": "REPUTABLE_REPORTING",
+        "group": "o1.example",
+        "fits": false,
+        "stale": null
+      },
+      {
+        "id": "c2",
+        "stance": "CONTRADICTS",
+        "tier": "REPUTABLE_REPORTING",
+        "group": "o2.example",
+        "fits": false,
+        "stale": null
+      }
+    ],
+    "expected": {
+      "score": 60,
+      "p_true": 0.23,
+      "interval": [
+        0.17,
+        0.75
+      ],
+      "groups_for": 1,
+      "groups_against": 3,
+      "L": -1.214,
+      "unclamped_settled": 50.0,
+      "interval_v2_proposed": [
+        0.1,
+        0.46
+      ],
+      "drivers": [
+        {
+          "group": "cbk.go.ke",
+          "direction": "SUPPORTS",
+          "weight": 2.94,
+          "tier": "PRIMARY"
+        },
+        {
+          "group": "o0.example",
+          "direction": "CONTRADICTS",
+          "weight": 1.39,
+          "tier": "REPUTABLE_REPORTING"
+        },
+        {
+          "group": "o1.example",
+          "direction": "CONTRADICTS",
+          "weight": 1.39,
+          "tier": "REPUTABLE_REPORTING"
+        },
+        {
+          "group": "o2.example",
+          "direction": "CONTRADICTS",
+          "weight": 1.39,
+          "tier": "REPUTABLE_REPORTING"
+        }
+      ]
+    }
+  },
+  {
+    "name": "V18 opposite: lone stronger group first listed (order independence)",
+    "claim_type": "STATISTICAL",
+    "verdict": "SUPPORTED",
+    "confidence_label": "MEDIUM",
+    "items": [
+      {
+        "id": "b",
+        "stance": "CONTRADICTS",
+        "tier": "REPUTABLE_REPORTING",
+        "group": "nation.africa",
+        "fits": false,
+        "stale": null
+      },
+      {
+        "id": "a",
+        "stance": "SUPPORTS",
+        "tier": "PRIMARY",
+        "group": "cbk.go.ke",
+        "fits": true,
+        "stale": null
+      }
+    ],
+    "expected": {
+      "score": 79,
+      "p_true": 0.83,
+      "interval": [
+        0.24,
+        0.88
+      ],
+      "groups_for": 1,
+      "groups_against": 1,
+      "L": 1.558,
+      "unclamped_settled": 82.6,
+      "interval_v2_proposed": [
+        0.55,
+        0.95
+      ],
+      "drivers": [
+        {
+          "group": "cbk.go.ke",
+          "direction": "SUPPORTS",
+          "weight": 2.94,
+          "tier": "PRIMARY"
+        },
+        {
+          "group": "nation.africa",
+          "direction": "CONTRADICTS",
+          "weight": 1.39,
+          "tier": "REPUTABLE_REPORTING"
+        }
+      ]
+    }
+  },
+  {
+    "name": "V19 primary not fitting the topic",
+    "claim_type": "STATISTICAL",
+    "verdict": "SUPPORTED",
+    "confidence_label": "MEDIUM",
+    "items": [
+      {
+        "id": "a",
+        "stance": "SUPPORTS",
+        "tier": "PRIMARY",
+        "group": "unrelated.go.ke",
+        "fits": false,
+        "stale": null
+      },
+      {
+        "id": "b",
+        "stance": "SUPPORTS",
+        "tier": "REPUTABLE_REPORTING",
+        "group": "nation.africa",
+        "fits": false,
+        "stale": null
+      }
+    ],
+    "expected": {
+      "score": 79,
+      "p_true": 0.94,
+      "interval": [
+        0.31,
+        0.95
+      ],
+      "groups_for": 2,
+      "groups_against": 0,
+      "L": 2.773,
+      "unclamped_settled": 94.1,
+      "interval_v2_proposed": [
+        0.81,
+        0.98
+      ],
+      "drivers": [
+        {
+          "group": "nation.africa",
+          "direction": "SUPPORTS",
+          "weight": 1.39,
+          "tier": "REPUTABLE_REPORTING"
+        },
+        {
+          "group": "unrelated.go.ke",
+          "direction": "SUPPORTS",
+          "weight": 1.39,
+          "tier": "PRIMARY"
+        }
+      ]
+    }
+  }
+]

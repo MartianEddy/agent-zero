@@ -50,3 +50,7 @@ Feature-flag account enforcement. With the flag off, the system behaves as today
 - Wording: sign-in copy says what happens (enter your WhatsApp number, receive a 6-digit code, an account is created the first time) and no longer says "one-time code" or "no password". WhatsApp message: `*{code}* is your Agent Zero login code.`
 - Needs the owner before go-live: set `TURNSTILE_SECRET_KEY` on Render, confirm the template button, set `ACCOUNTS_ENABLED=true` with the full WhatsApp configuration, and resume the suspended API.
 
+
+## Implementation note (2026-12-09): where the build differs from the decision
+
+Investigations did not gain an `account_id`. Web cases are owned by the account's own `users` row, and WhatsApp cases stay under the shared WhatsApp owner, readable by a signed-in account through linked sender references. The reasons, the isolation consequences and the staged path to one unified identity are in [identity-and-services.md](../architecture/identity-and-services.md). Migration 0025 indexes the `sender_ref` lookup that this arrangement depends on.
