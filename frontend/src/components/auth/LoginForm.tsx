@@ -123,7 +123,7 @@ export function LoginForm({ next }: { next: string }) {
         <Button type="submit" className="mt-5 w-full" disabled={!phoneValid || busy || (turnstileEnabled && !token)}>
           {busy ? "Sending" : "Send code"} <ArrowRight />
         </Button>
-        <button type="button" onClick={() => { setStep("chat"); setError(null); setCode(""); }} className="mt-4 block w-full text-center text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
+        <button type="button" onClick={() => { setStep("chat"); setError(null); setCode(""); }} className="mt-4 block min-h-11 w-full text-center text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
           Can’t get a code here? Sign in by messaging us on WhatsApp
         </button>
       </form>
@@ -139,10 +139,10 @@ export function LoginForm({ next }: { next: string }) {
         {errorBox}
         <Button type="submit" className="mt-5 w-full" disabled={busy || code.length !== 6}>{busy ? "Checking" : "Sign in"} <ArrowRight /></Button>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
-          <button type="button" onClick={() => void sendCode()} disabled={wait > 0 || busy || (turnstileEnabled && !token)} className="text-brand-ink underline-offset-4 hover:underline disabled:text-faint disabled:no-underline">
+          <button type="button" onClick={() => void sendCode()} disabled={wait > 0 || busy || (turnstileEnabled && !token)} className="min-h-11 text-brand-ink underline-offset-4 hover:underline disabled:text-faint disabled:no-underline">
             {wait > 0 ? `Resend in ${wait}s` : "Resend code"}
           </button>
-          <button type="button" onClick={() => { setStep("phone"); setError(null); }} className="text-muted underline-offset-4 hover:text-ink hover:underline">Wrong number? Change it</button>
+          <button type="button" onClick={() => { setStep("phone"); setError(null); }} className="min-h-11 text-muted underline-offset-4 hover:text-ink hover:underline">Wrong number? Change it</button>
         </div>
         {turnstileEnabled && <div className="mt-3"><Turnstile onToken={setToken} resetSignal={resetSignal} /></div>}
         <p className="mt-4 text-sm leading-6 text-muted">Nothing arrived? Open WhatsApp and look for a message from Agent 0, or <button type="button" onClick={() => { setStep("chat"); setError(null); setCode(""); }} className="text-brand-ink underline underline-offset-4">sign in by messaging us instead</button>.</p>
@@ -163,7 +163,7 @@ export function LoginForm({ next }: { next: string }) {
       <Input id={`${id}-chat`} value={code} onChange={(e) => onCodeChange(e.target.value)} autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} maxLength={9} placeholder="ABCD-EFGH" className="font-mono tracking-widest" aria-describedby={error ? errorId : undefined} />
       {errorBox}
       <Button type="submit" className="mt-5 w-full" disabled={busy || code.replace("-", "").length !== 8}>{busy ? "Checking" : "Sign in"} <ArrowRight /></Button>
-      <button type="button" onClick={() => { setStep("phone"); setError(null); setCode(""); }} className="mt-4 block w-full text-center text-sm text-muted underline-offset-4 hover:text-ink hover:underline">Back to phone number sign-in</button>
+      <button type="button" onClick={() => { setStep("phone"); setError(null); setCode(""); }} className="mt-4 block min-h-11 w-full text-center text-sm text-muted underline-offset-4 hover:text-ink hover:underline">Back to phone number sign-in</button>
     </form>
   );
 }

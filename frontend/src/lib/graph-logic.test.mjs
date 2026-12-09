@@ -52,3 +52,41 @@ test("review updates one edge", () => {
   assert.equal(linkStrengthWords(graph.edges[1]), "Possible link");
   assert.equal(relatedMatchWords(0.8), "Strong match");
 });
+
+import { burstSpan, cohesionLevel, maxCentrality, nodeScale, readBursts } from "./graph-logic.mjs";
+
+test("node size grows with centrality and is neutral when the field is absent", () => {
+  const nodes = [{ id: "a", centrality: 0.1 }, { id: "b", centrality: 0.5 }, { id: "c" }];
+  const max = maxCentrality(nodes);
+  assert.equal(max, 0.5);
+  assert.equal(nodeScale(nodes[2], max), 1);
+  assert.equal(nodeScale(nodes[1], max), 1.8);
+  assert.ok(nodeScale(nodes[0], max) > 1 && nodeScale(nodes[0], max) < 1.8);
+  assert.equal(maxCentrality([{ id: "x" }]), 0);
+  assert.equal(nodeScale({ id: "x", centrality: 0.4 }, 0), 1);
+  assert.equal(nodeScale({ id: "x", centrality: Number.NaN }, 1), 1);
+  assert.equal(maxCentrality(undefined), 0);
+});
+
+test("cohesion is described in three bands and is null when absent", () => {
+  assert.equal(cohesionLevel(0.8), "high");
+  assert.equal(cohesionLevel(0.4), "mid");
+  assert.equal(cohesionLevel(0.1), "low");
+  assert.equal(cohesionLevel(undefined), null);
+  assert.equal(cohesionLevel("0.9"), null);
+});
+
+test("bursts: spans in plain units, de-duplicated, small ones dropped, absent is empty", () => {
+  assert.deepEqual(burstSpan("2026-12-01T10:00:00Z", "2026-12-01T10:30:00Z"), { unit: "minutes", n: 30 });
+  assert.deepEqual(burstSpan("2026-12-01T10:00:00Z", "2026-12-01T16:00:00Z"), { unit: "hours", n: 6 });
+  assert.deepEqual(burstSpan("bad", "worse"), { unit: "minutes", n: 1 });
+  const burst = { claim: "Schools close tomorrow", case_ids: ["a", "b", "c"], started_at: "2026-12-01T10:00:00Z", ended_at: "2026-12-01T12:00:00Z" };
+  const graph = { nodes: [], edges: [], clusters: [{ id: "c1", bursts: [burst] }], bursts: [burst, { ...burst, claim: "schools close tomorrow" }, { claim: "Tiny", count: 1, started_at: "", ended_at: "" }] };
+  const out = readBursts(graph);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].count, 3);
+  assert.equal(out[0].span.unit, "hours");
+  assert.deepEqual(readBursts({ nodes: [], edges: [], clusters: [] }), []);
+  assert.deepEqual(readBursts(null), []);
+  assert.equal(readBursts({ clusters: [{ bursts: [burst] }] }).length, 1, "falls back to per-group lists");
+});

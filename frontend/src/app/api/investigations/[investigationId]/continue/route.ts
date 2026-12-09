@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { backendFetch } from "@/lib/backend-fetch";
+import { withIdempotencyKey } from "@/lib/idempotency";
 
 export async function POST(
   request: NextRequest,
@@ -11,7 +12,7 @@ export async function POST(
       `/api/v1/investigations/${encodeURIComponent(investigationId)}/continue`,
       {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: withIdempotencyKey(request, new Headers({ "content-type": "application/json" })),
         body: await request.text(),
         cache: "no-store",
       },

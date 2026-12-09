@@ -101,7 +101,7 @@ export function EvidenceTab({ results, model, filter, onFilter }: { results: Res
         <div role="group" aria-label="Filter evidence" className="flex flex-wrap gap-2">
           {FILTERS.map((item) => (
             <button key={item} type="button" aria-pressed={filter === item} onClick={() => onFilter(item)}
-              className={cn("h-8 rounded-full border border-line-strong bg-surface px-3 text-xs font-semibold text-muted hover:bg-subtle", filter === item && "border-ink bg-ink text-white hover:bg-ink")}>
+              className={cn("min-h-11 rounded-full border border-line-strong bg-surface px-4 text-sm font-semibold text-muted hover:bg-subtle", filter === item && "border-ink bg-ink text-white hover:bg-ink")}>
               {item === "ALL" ? "All" : item === "CONTEXT" ? "Context" : (relationshipPresentation(item) as string)}
             </button>
           ))}

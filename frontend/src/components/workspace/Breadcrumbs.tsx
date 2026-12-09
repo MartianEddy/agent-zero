@@ -13,7 +13,7 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
           return (
             <li key={`${item.label}-${index}`} className="flex min-w-0 items-center gap-1.5">
               {item.href && !last
-                ? <Link href={item.href} className="font-medium hover:text-ink hover:underline">{item.label}</Link>
+                ? <Link href={item.href} className="inline-flex min-h-11 items-center font-medium hover:text-ink hover:underline">{item.label}</Link>
                 : <span aria-current={last ? "page" : undefined} className={last ? "truncate font-mono text-ink" : undefined}>{item.label}</span>}
               {!last && <ChevronRight className="size-3.5 text-faint" aria-hidden />}
             </li>

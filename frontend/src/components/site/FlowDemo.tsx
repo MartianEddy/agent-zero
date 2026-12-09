@@ -20,7 +20,7 @@ function Window({ children, label }: { children: React.ReactNode; label: string 
     <div className="overflow-hidden rounded-xl border border-night-line bg-night-2 shadow-pop" role="img" aria-label={label}>
       <div className="flex items-center gap-1.5 border-b border-night-line bg-night-3/70 px-4 py-2.5">
         <span className="size-2.5 rounded-full bg-coral/80" /><span className="size-2.5 rounded-full bg-amber/80" /><span className="size-2.5 rounded-full bg-brand/80" />
-        <span className="ml-3 truncate font-mono text-[11px] text-white/40">agent0.app / new check</span>
+        <span className="ml-3 truncate font-mono text-[11px] text-white/55">agent0.app / new check</span>
       </div>
       <div className="min-h-[300px] p-5 sm:p-6">{children}</div>
     </div>
@@ -63,8 +63,8 @@ function ResearchScreen() {
       <ul className="grid gap-2.5">
         {rows.map((row, index) => (
           <motion.li key={row.name} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 * index }} className="flex items-center gap-3 rounded-lg border border-night-line bg-night p-3">
-            <FileSearch className="size-4 shrink-0 text-white/40" aria-hidden />
-            <div className="min-w-0 flex-1"><p className="truncate text-sm text-white">{row.name}</p><p className="text-xs text-white/45">{row.tag}</p></div>
+            <FileSearch className="size-4 shrink-0 text-white/55" aria-hidden />
+            <div className="min-w-0 flex-1"><p className="truncate text-sm text-white">{row.name}</p><p className="text-xs text-white/55">{row.tag}</p></div>
             <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-semibold", row.ok ? "bg-brand/15 text-brand" : "bg-amber/15 text-amber")}>{row.state}</span>
           </motion.li>
         ))}

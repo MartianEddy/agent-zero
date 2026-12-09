@@ -1,9 +1,12 @@
+"use client";
+
 import { ChevronDown } from "lucide-react";
 import type { Finding } from "@/app/investigate/types";
 import { safeEvidenceText } from "@/app/investigate/presentation.mjs";
 import {
   driverSentence, intervalSentence, normalizeConfidenceDetail, strengthSentence, strengthWords, tierLabel, weightWords,
 } from "@/lib/confidence.mjs";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const LEGACY_LEVEL = { LOW: 1, MEDIUM: 2, HIGH: 3 } as const;
@@ -27,6 +30,7 @@ function IntervalBar({ interval, point }: { interval: [number, number]; point: n
 
 /** Verdict strength in plain words, with the number second. Renders well when `confidence_detail` is absent. */
 export function ConfidencePanel({ finding }: { finding: Finding }) {
+  const { t } = useI18n();
   const d = normalizeConfidenceDetail(finding.confidence_detail) as null | { score: number | null; interval: [number, number] | null; pTrue: number | null; drivers: { group: string; direction: "SUPPORTS" | "CONTRADICTS"; weight: number; tier: string | null }[]; groupsFor: number; groupsAgainst: number };
   const legacy = finding.evidence_confidence;
   const words = strengthWords(d?.score ?? null, legacy) as string | null;
@@ -37,12 +41,12 @@ export function ConfidencePanel({ finding }: { finding: Finding }) {
   return (
     <div className="rounded-lg border border-line p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <p className="text-sm font-semibold">Evidence strength: {words ?? "No score"}</p>
+        <p className="text-sm font-semibold">{t("conf.strength", { words: words ? t(`conf.${words.toLowerCase()}`) : t("conf.nostrength") })}</p>
         {words && <div className="flex gap-1" aria-hidden>{[1, 2, 3].map((n) => <span key={n} className={cn("h-1.5 w-7 rounded-full", n <= level ? "bg-brand-ink" : "bg-line-strong")} />)}</div>}
-        {d?.score != null && <p className="ml-auto text-sm text-muted"><span className="font-mono text-base font-semibold text-ink">{d.score}</span> out of 100</p>}
+        {d?.score != null && <p className="ml-auto text-sm text-muted"><span className="font-mono text-base font-semibold text-ink">{d.score}</span> {t("conf.out")}</p>}
       </div>
-      {words && <p className="mt-2 text-sm leading-6 text-muted">{strengthSentence(words) as string}</p>}
-      {noScore && <p className="mt-2 text-sm leading-6 text-muted">There is not enough solid evidence to put a number on this, so none is shown.</p>}
+      {words && <p className="mt-2 text-sm leading-6 text-muted">{words ? t(`conf.sentence.${words.toLowerCase()}`) : (strengthSentence(words) as string)}</p>}
+      {noScore && <p className="mt-2 text-sm leading-6 text-muted">{t("conf.noscore")}</p>}
       {finding.confidence_rationale && <p className="mt-2 text-sm leading-6 text-muted">{safeEvidenceText(finding.confidence_rationale)}</p>}
       {/* The range is not shown yet: measured against its own point estimate it was consistent in
           only 77% of random cases (docs/architecture/algorithms/confidence-model.md). Showing a
@@ -53,7 +57,7 @@ export function ConfidencePanel({ finding }: { finding: Finding }) {
       {d && d.drivers.length > 0 && (
         <details className="group mt-4 rounded-md border border-line bg-bg">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
-            Why this strength?
+            {t("conf.why")}
             <ChevronDown className="size-4 text-faint transition-transform group-open:rotate-180" aria-hidden />
           </summary>
           <div className="border-t border-line px-3 py-3">
@@ -70,7 +74,7 @@ export function ConfidencePanel({ finding }: { finding: Finding }) {
           </div>
         </details>
       )}
-      <p className="mt-3 text-xs text-faint">This shows how much solid evidence was found and how closely it agrees. It is not proof, and it is not the chance that the claim is true. A person should make the final call.</p>
+      <p className="mt-3 text-sm leading-6 text-muted">{t("conf.disclaimer")}</p>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
-const base = "w-full rounded-md border border-line-strong bg-surface px-3.5 py-3 text-[15px] text-ink placeholder:text-faint transition-[border-color,box-shadow] duration-150 focus:border-brand-ink focus:outline-none focus:ring-4 focus:ring-brand/40 disabled:opacity-60";
+const base = "w-full rounded-md border border-line-strong bg-surface px-3.5 py-3 text-base text-ink placeholder:text-muted transition-[border-color,box-shadow] duration-150 focus:border-brand-ink focus:outline-none focus:ring-4 focus:ring-brand/40 disabled:opacity-60";
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(base, "h-11 py-0", className)} {...props} />;

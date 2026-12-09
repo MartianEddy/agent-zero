@@ -17,7 +17,7 @@
   --color-ink: #151915;
   --color-ink-soft: #2b312a;
   --color-muted: #5b6358;
-  --color-faint: #8a9186;
+  --color-faint: #667061;
 
   /* Night surfaces for hero, header and footer */
   --color-night: #070c09;
@@ -137,4 +137,11 @@
   @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
   @keyframes shimmer { to { background-position: 200% 0; } }
   @keyframes pulse-ring { 0% { transform: scale(.8); opacity: .8; } 100% { transform: scale(1.8); opacity: 0; } }
+}
+
+/* Calm waiting indicator: a soft segment drifting along a track. It never fills up, so it cannot
+   suggest a percentage. Under prefers-reduced-motion it is replaced by a static track. */
+@theme {
+  --animate-calm-slide: calm-slide 2.4s ease-in-out infinite;
+  @keyframes calm-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(330%); } }
 }

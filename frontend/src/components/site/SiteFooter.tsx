@@ -16,23 +16,23 @@ export function SiteFooter() {
         <div>
           <Link href="/" aria-label="Agent 0 home"><Logo /></Link>
           <p className="mt-4 max-w-xs text-sm leading-6 text-white/55">Evidence for better-informed human decisions. Assume nothing. Follow the evidence.</p>
-          <p className="mt-3 text-xs text-white/40">A product of Sinaps Technology, Nairobi.</p>
+          <p className="mt-3 text-xs text-white/55">A product of Sinaps Technology, Nairobi.</p>
         </div>
         {columns.map((column) => (
           <nav key={column.title} aria-label={column.title}>
             <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-brand">{column.title}</p>
             <ul className="grid gap-2">
-              {column.links.map((link) => <li key={link.href}><Link href={link.href} className="text-sm text-white/65 transition-colors hover:text-white">{link.label}</Link></li>)}
+              {column.links.map((link) => <li key={link.href}><Link href={link.href} className="inline-flex min-h-11 items-center text-sm text-white/65 transition-colors hover:text-white">{link.label}</Link></li>)}
             </ul>
           </nav>
         ))}
         <div>
           <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-brand">Contact</p>
-          <a href={WHATSAPP_CONTACT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-white/65 transition-colors hover:text-white">Message us on WhatsApp <ArrowUpRight className="size-3.5" /></a>
+          <a href={WHATSAPP_CONTACT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-sm text-white/65 transition-colors hover:text-white">Message us on WhatsApp <ArrowUpRight className="size-3.5" /></a>
         </div>
       </div>
       <div className="border-t border-night-line">
-        <p className="mx-auto w-full max-w-6xl px-5 py-5 text-xs text-white/40 sm:px-8">AI investigates. Humans decide. Agent Zero is built by Sinaps Technology. This is a shared demo: please use public information only.</p>
+        <p className="mx-auto w-full max-w-6xl px-5 py-5 text-xs text-white/55 sm:px-8">AI investigates. Humans decide. Agent Zero is built by Sinaps Technology. This is a shared demo: please use public information only.</p>
       </div>
     </footer>
   );

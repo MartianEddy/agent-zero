@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { backendFetch } from "@/lib/backend-fetch";
+import { withIdempotencyKey } from "@/lib/idempotency";
 
 export async function POST(request: NextRequest) {
   try {
     const form = await request.formData();
-    const headers = new Headers();
-    const idempotencyKey = request.headers.get("idempotency-key");
-    if (idempotencyKey) headers.set("idempotency-key", idempotencyKey);
+    const headers = withIdempotencyKey(request);
     const response = await backendFetch(`/api/v1/investigations/media`, {
       method: "POST",
       headers,

@@ -36,7 +36,7 @@ export function QuickCheck({ className, autoFocus = false }: { className?: strin
         <p className="mb-2 text-xs font-medium text-faint">Try an example</p>
         <div className="flex flex-wrap gap-2">
           {EXAMPLES.map((example) => (
-            <button key={example} type="button" onClick={() => setText(example)} className="rounded-full border border-line px-3 py-1.5 text-left text-xs text-muted transition-colors hover:border-line-strong hover:bg-subtle hover:text-ink">{example}</button>
+            <button key={example} type="button" onClick={() => setText(example)} className="min-h-11 rounded-full border border-line px-3.5 py-2 text-left text-sm text-muted transition-colors hover:border-line-strong hover:bg-subtle hover:text-ink">{example}</button>
           ))}
         </div>
       </div>

@@ -12,7 +12,8 @@ import { Card, CardBody } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { safeEvidenceText } from "@/app/investigate/presentation.mjs";
-import { applyReview, filterGraph, GRAPH_H, GRAPH_W, layoutGraph, linkStrengthWords, linkedCount } from "@/lib/graph-logic.mjs";
+import { applyReview, cohesionLevel, filterGraph, GRAPH_H, GRAPH_W, layoutGraph, linkStrengthWords, linkedCount, maxCentrality, nodeScale, readBursts } from "@/lib/graph-logic.mjs";
+import { useI18n } from "@/lib/i18n";
 import { loadGraph, reviewEdge } from "@/lib/graph-client";
 import type { GraphData, GraphEdge, GraphNode, ReviewDecision } from "@/lib/graph-types";
 import { VERDICT_ORDER, verdictView } from "@/lib/verdict";
@@ -47,6 +48,7 @@ function shortTitle(text: string, max = 90) {
 }
 
 export function CaseGraph() {
+  const { t } = useI18n();
   const [graph, setGraph] = useState<GraphData | null>(null);
   const [sample, setSample] = useState(false);
   const [selection, setSelection] = useState<Selection>(null);
@@ -68,6 +70,10 @@ export function CaseGraph() {
   const positions = useMemo(() => (graph ? (layoutGraph(graph.nodes, graph.edges) as Record<string, { x: number; y: number }>) : {}), [graph]);
   const filtered = useMemo(() => (graph ? (filterGraph(graph, { verdicts: verdicts as Set<string>, cluster, from, to }) as { nodes: GraphNode[]; edges: GraphEdge[] }) : { nodes: [], edges: [] }), [graph, verdicts, cluster, from, to]);
   const nodeById = useMemo(() => new Map((graph?.nodes ?? []).map((node) => [node.id, node])), [graph]);
+  const maxC = useMemo(() => (maxCentrality(graph?.nodes) as number), [graph]);
+  const bursts = useMemo(() => (graph ? (readBursts(graph) as { claim: string; count: number; span: { unit: "minutes" | "hours"; n: number } }[]) : []), [graph]);
+  const selectedCluster = graph?.clusters.find((c) => c.id === cluster) ?? null;
+  const cohesion = selectedCluster ? (cohesionLevel(selectedCluster.cohesion) as "high" | "mid" | "low" | null) : null;
   const filtersOn = verdicts.size > 0 || cluster !== "" || from !== "" || to !== "";
 
   const hulls = useMemo(() => (graph?.clusters ?? []).flatMap((c) => {
@@ -148,6 +154,15 @@ export function CaseGraph() {
         </Alert>
       )}
 
+      {bursts.length > 0 && (
+        <Alert tone="info" title={t("graph.banner.title")}>
+          <ul className="grid gap-1">
+            {bursts.map((burst) => <li key={burst.claim}>{t("graph.banner.item", { claim: burst.claim, count: burst.count, span: t(`graph.span.${burst.span.unit}`, { n: burst.span.n }) })}</li>)}
+          </ul>
+          <p className="mt-1.5">{t("graph.banner.note")}</p>
+        </Alert>
+      )}
+
       <Card><CardBody className="grid gap-4">
         <div role="group" aria-label="Filter by result" className="flex flex-wrap gap-2">
           {VERDICT_KEYS.filter((key) => verdictCounts.has(key)).map((key) => {
@@ -172,6 +187,7 @@ export function CaseGraph() {
           <div><Label htmlFor="graph-to">Checked until</Label><Input id="graph-to" type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} /></div>
           <Button type="button" variant="outline" onClick={resetFilters} disabled={!filtersOn}><X /> Clear filters</Button>
         </div>
+        {cohesion && <p className="text-sm text-muted">{t(`graph.cohesion.${cohesion}`)}</p>}
         <p className="text-sm text-muted" role="status">Showing {filtered.nodes.length} of {graph.nodes.length} cases and {filtered.edges.length} link{filtered.edges.length === 1 ? "" : "s"}.</p>
       </CardBody></Card>
 
@@ -179,7 +195,7 @@ export function CaseGraph() {
         <Card className="overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
             <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted" aria-label="Key">
-              <li>Shape and colour show the result.</li><li className="inline-flex items-center gap-1.5"><span className="h-0.5 w-5 bg-ink-soft" aria-hidden />Confirmed link</li><li className="inline-flex items-center gap-1.5"><span className="w-5 border-t-2 border-dashed border-ink-soft" aria-hidden />Suggested link</li>
+              <li>Shape and colour show the result.{maxC > 0 && <> {t("graph.size.note")}</>}</li><li className="inline-flex items-center gap-1.5"><span className="h-0.5 w-5 bg-ink-soft" aria-hidden />Confirmed link</li><li className="inline-flex items-center gap-1.5"><span className="w-5 border-t-2 border-dashed border-ink-soft" aria-hidden />Suggested link</li>
             </ul>
             <div className="flex items-center gap-1">
               <Button type="button" size="icon" variant="ghost" aria-label="Zoom out" onClick={() => zoom(1.3)}><Minus /></Button>
@@ -216,11 +232,12 @@ export function CaseGraph() {
                 const p = positions[node.id]; if (!p) return null;
                 const key: VerdictKey = node.verdict ?? "NONE";
                 const on = selection?.kind === "node" && selection.id === node.id;
+                const nr = r * (nodeScale(node, maxC) as number);
                 return (
                   <g key={node.id} data-hit role="button" tabIndex={0} aria-pressed={on} aria-label={`Case ${node.reference}: ${verdictName(key)}. ${shortTitle(node.title, 70)}`} transform={`translate(${p.x} ${p.y})`} className="cursor-pointer" onClick={() => setSelection({ kind: "node", id: node.id })} onKeyDown={activate({ kind: "node", id: node.id })}>
-                    <circle r={r + 14} fill="transparent" />
-                    <Marker verdict={key} r={r} selected={on} />
-                    <text y={r + 22 * fs} textAnchor="middle" fontSize={16 * fs} fontWeight={600} fill="var(--color-ink)" stroke="var(--color-bg)" strokeWidth={4} paintOrder="stroke">{node.reference}</text>
+                    <circle r={nr + 14} fill="transparent" />
+                    <Marker verdict={key} r={nr} selected={on} />
+                    <text y={nr + 22 * fs} textAnchor="middle" fontSize={16 * fs} fontWeight={600} fill="var(--color-ink)" stroke="var(--color-bg)" strokeWidth={4} paintOrder="stroke">{node.reference}</text>
                   </g>
                 );
               })}
@@ -253,6 +270,7 @@ export function CaseGraph() {
               <p className="mt-3 text-sm text-muted">Result: <strong className="text-ink">{selectedNode.verdict ? verdictView(selectedNode.verdict).label : "Still being checked"}</strong></p>
               {selectedNode.confidence_score !== null && <p className="mt-1 text-sm text-muted">Evidence strength score: <span className="font-mono text-ink">{selectedNode.confidence_score}</span> out of 100. This is not proof.</p>}
               <p className="mt-1 text-sm text-muted">Checked on {new Date(selectedNode.created_at).toLocaleDateString(undefined, { dateStyle: "medium" })}</p>
+              {(nodeScale(selectedNode, maxC) as number) >= 1.5 && <p className="mt-1 text-sm text-muted">{t("graph.central")}</p>}
               <p className="mt-3 text-sm text-muted">{filtered.edges.filter((e) => e.source === selectedNode.id || e.target === selectedNode.id).length} link(s) shown. Select a line to see why it is there.</p>
               {sample ? <p className="mt-4 text-sm text-faint">Sample case, so there is no page to open.</p> : <Button asChild className="mt-4"><Link href={`/investigations/${encodeURIComponent(selectedNode.id)}`}>Open case</Link></Button>}
             </CardBody></Card>

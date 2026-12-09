@@ -1,15 +1,24 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ACTIVE_STATUSES, readError } from "@/lib/api";
+import { readError } from "@/lib/api";
+import { pollDelay, shouldPoll } from "@/lib/wait.mjs";
 import type { Investigation, Results } from "@/app/investigate/types";
 
+/**
+ * Loads a case and keeps it fresh while it runs. Polls with backoff (3 s up to 15 s), slows down
+ * after failures, pauses while the tab is hidden, refreshes at once when the tab returns, and stops
+ * when the case reaches a final status.
+ */
 export function useCase(id: string) {
   const [investigation, setInvestigation] = useState<Investigation | null>(null);
   const [results, setResults] = useState<Results | null>(null);
   const [lastChecked, setLastChecked] = useState<string>("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [offline, setOffline] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [restart, setRestart] = useState(0);
 
   const refresh = useCallback(async () => {
     const [statusResponse, resultsResponse] = await Promise.all([
@@ -27,29 +36,66 @@ export function useCase(id: string) {
   useEffect(() => {
     let stopped = false;
     let timer: number | undefined;
+    let attempt = 0;
+    let failures = 0;
+    let running = false;
+    let active = true;
+
+    const schedule = () => {
+      if (stopped || !active) return;
+      const delay = pollDelay(attempt, { hidden: document.hidden, failures });
+      setPaused(delay === null);
+      if (delay === null) return; // resumes on visibilitychange
+      timer = window.setTimeout(() => void tick(false), delay);
+    };
+
     const tick = async (first: boolean) => {
+      if (running || stopped) return;
+      running = true;
       try {
         const current = await refresh();
+        if (stopped) return;
+        failures = 0;
+        setOffline(false);
         setError("");
-        if (!ACTIVE_STATUSES.has(current.status)) return;
+        active = shouldPoll(current.status);
       } catch (reason) {
-        if (first || !stopped) setError(reason instanceof Error ? reason.message : "This case could not be loaded.");
-        if (first) return;
+        if (stopped) return;
+        failures += 1;
+        if (first) { setError(reason instanceof Error ? reason.message : "This case could not be loaded."); active = false; }
+        else setOffline(true); // the case keeps running on the server: say so and keep trying
       } finally {
-        if (first) setLoading(false);
+        running = false;
+        attempt += 1;
+        if (first && !stopped) setLoading(false);
       }
-      if (!stopped) timer = window.setTimeout(() => void tick(false), 5000);
+      schedule();
     };
-    void tick(true);
-    return () => { stopped = true; if (timer !== undefined) window.clearTimeout(timer); };
-  }, [refresh]);
+
+    const onVisibility = () => {
+      if (document.hidden) { if (timer !== undefined) window.clearTimeout(timer); setPaused(active); return; }
+      if (!active || stopped) return;
+      if (timer !== undefined) window.clearTimeout(timer);
+      setPaused(false);
+      void tick(false);
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
+    void tick(restart === 0);
+    return () => {
+      stopped = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [refresh, restart]);
 
   const retry = useCallback(async () => {
     const response = await fetch(`/api/investigations/${id}`, { method: "POST" });
     if (!response.ok) throw new Error(await readError(response));
     setResults(null);
     await refresh();
+    setRestart((value) => value + 1); // starts polling again for the new run
   }, [id, refresh]);
 
-  return { investigation, results, lastChecked, error, loading, refresh, retry };
+  return { investigation, results, lastChecked, error, loading, offline, paused, refresh, retry };
 }

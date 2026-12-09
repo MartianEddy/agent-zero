@@ -21,7 +21,7 @@ function Passage({ item, claim, onCite }: { item: Evidence; claim: string; onCit
           ? <mark key={index} className="rounded bg-mixed-bg px-0.5 font-semibold text-ink">{part.text}</mark>
           : <span key={index}>{part.text}</span>)}
       </p>
-      <button type="button" onClick={() => onCite(item.id)} className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-brand-ink hover:underline">
+      <button type="button" onClick={() => onCite(item.id)} className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-brand-ink hover:underline">
         Open the full passage<ArrowDown className="size-3" aria-hidden />
       </button>
     </li>

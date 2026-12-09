@@ -1,4 +1,12 @@
 import "../../lib/outcome.test.mjs";
+import "../../lib/confidence.test.mjs";
+import "../../lib/graph-logic.test.mjs";
+import "../../lib/i18n.test.mjs";
+import "../../lib/wait.test.mjs";
+import "../../lib/result.test.mjs";
+import "../../lib/intake.test.mjs";
+import "../../lib/tokens.test.mjs";
+import "../../components/a11y.test.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {

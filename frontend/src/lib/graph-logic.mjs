@@ -114,3 +114,58 @@ export function linkedCount(edges) {
   for (const edge of edges) { ids.add(edge.source); ids.add(edge.target); }
   return ids.size;
 }
+
+// ---- Optional fields added by the case-graph backend (all may be absent on older servers) ----
+
+/** Highest centrality in the data, or 0 when none is present. */
+export function maxCentrality(nodes) {
+  let max = 0;
+  for (const node of nodes ?? []) if (typeof node?.centrality === "number" && Number.isFinite(node.centrality) && node.centrality > max) max = node.centrality;
+  return max;
+}
+
+/**
+ * Size multiplier for a case: 1 when centrality is absent, up to 1.8 for the most connected case.
+ * Relative to the busiest case, so it works whatever scale the server uses.
+ */
+export function nodeScale(node, max) {
+  const c = node?.centrality;
+  if (typeof c !== "number" || !Number.isFinite(c) || c <= 0 || !(max > 0)) return 1;
+  return 1 + 0.8 * Math.min(1, c / max);
+}
+
+/** "high" | "mid" | "low" from a 0..1 cohesion, or null when the server did not send one. */
+export function cohesionLevel(cohesion) {
+  if (typeof cohesion !== "number" || !Number.isFinite(cohesion)) return null;
+  return cohesion >= 0.6 ? "high" : cohesion >= 0.35 ? "mid" : "low";
+}
+
+/** Whole span of a burst as { unit: "minutes" | "hours", n }. */
+export function burstSpan(startedAt, endedAt) {
+  const a = new Date(startedAt).getTime();
+  const b = new Date(endedAt).getTime();
+  const minutes = Number.isFinite(a) && Number.isFinite(b) ? Math.max(1, Math.round(Math.abs(b - a) / 60000)) : 1;
+  return minutes < 90 ? { unit: "minutes", n: minutes } : { unit: "hours", n: Math.round(minutes / 60) };
+}
+
+/**
+ * Claim bursts for the banner: the same claim submitted several times in a short window.
+ * Reads graph.bursts, or the per-group lists when that is missing. Returns [] when absent.
+ * @returns {{claim: string, count: number, span: {unit: string, n: number}}[]}
+ */
+export function readBursts(graph) {
+  const raw = Array.isArray(graph?.bursts) ? graph.bursts : (graph?.clusters ?? []).flatMap((c) => (Array.isArray(c?.bursts) ? c.bursts : []));
+  const seen = new Set();
+  const out = [];
+  for (const b of raw) {
+    if (!b || typeof b.claim !== "string" || !b.claim.trim()) continue;
+    const ids = Array.isArray(b.case_ids) ? b.case_ids.length : 0;
+    const count = typeof b.count === "number" ? b.count : ids;
+    if (count < 2) continue;
+    const key = b.claim.trim().toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ claim: b.claim.trim().slice(0, 140), count, span: burstSpan(b.started_at, b.ended_at) });
+  }
+  return out.sort((x, y) => y.count - x.count).slice(0, 3);
+}

@@ -12,6 +12,7 @@ import { EvidenceSceneLoader } from "@/components/three/EvidenceSceneLoader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { WHATSAPP_CONTACT_URL } from "@/lib/contact";
+import { T } from "@/lib/i18n";
 import { VERDICT_ORDER, verdictView } from "@/lib/verdict";
 
 const TILE: Record<string, string> = {
@@ -36,17 +37,17 @@ export default function HomePage() {
         <div className="pointer-events-none absolute -right-20 top-24 -z-10 size-[460px] rounded-full bg-teal/25 blur-[130px]" />
         <Container className="grid items-center gap-8 pb-28 pt-14 sm:pt-20 lg:grid-cols-[1.05fr_1fr]">
           <Reveal>
-            <Eyebrow dark><Sparkles className="size-3.5" /> AI investigates. Humans decide.</Eyebrow>
+            <Eyebrow dark><Sparkles className="size-3.5" /> <T k="home.eyebrow" /></Eyebrow>
             <h1 className="text-5xl font-semibold leading-[1.0] tracking-tight sm:text-7xl">
-              Check it before <span className="text-gradient">you share it.</span>
+              <T k="home.title.a" /> <span className="text-gradient"><T k="home.title.b" /></span>
             </h1>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-white/65">Paste a claim, a link or an image. Agent 0 finds the sources, compares what they say, and tells you in plain words what holds up and what does not.</p>
+            <p className="mt-6 max-w-xl text-lg leading-8 text-white/65"><T k="home.sub" /></p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Button asChild size="lg"><Link href="/investigate">Start a check <ArrowRight /></Link></Button>
-              <Button asChild size="lg" variant="glass"><a href={WHATSAPP_CONTACT_URL} target="_blank" rel="noopener noreferrer"><Smartphone /> Check on WhatsApp</a></Button>
+              <Button asChild size="lg"><Link href="/investigate"><T k="home.cta.start" /> <ArrowRight aria-hidden /></Link></Button>
+              <Button asChild size="lg" variant="glass"><a href={WHATSAPP_CONTACT_URL} target="_blank" rel="noopener noreferrer"><Smartphone aria-hidden /> <T k="home.cta.whatsapp" /></a></Button>
             </div>
             <ul className="mt-9 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/55">
-              {["Free to try", "English and Kiswahili", "Every result links to its sources"].map((item) => <li key={item} className="flex items-center gap-2"><CircleCheck className="size-4 text-brand" aria-hidden />{item}</li>)}
+              {["home.point.1", "home.point.2", "home.point.3"].map((item) => <li key={item} className="flex items-center gap-2"><CircleCheck className="size-4 text-brand" aria-hidden /><T k={item} /></li>)}
             </ul>
           </Reveal>
 
@@ -197,7 +198,7 @@ export default function HomePage() {
       </section>
 
       <CtaBand title="Do not guess. Check." text="Assume nothing. Follow the evidence.">
-        <Button asChild size="lg"><Link href="/investigate">Start a check <ArrowRight /></Link></Button>
+        <Button asChild size="lg"><Link href="/investigate"><T k="home.cta.start" /> <ArrowRight aria-hidden /></Link></Button>
         <Button asChild size="lg" variant="glass"><Link href="/faq">Read the FAQ</Link></Button>
       </CtaBand>
     </SitePage>
