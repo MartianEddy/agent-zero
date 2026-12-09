@@ -295,10 +295,18 @@ def _limits(world, **values) -> None:
     world.state["settings"] = _settings(**values)
 
 
+_submission_counter = iter(range(10**9))
+
+
 def _try_create(world, browser: str, session: str | None = None):
+    # Each call is a different claim: the same text twice inside two minutes is deliberately
+    # treated as one case (double-click protection), which would hide the daily limit.
     return world.http.post(
         "/api/v1/investigations",
-        json={"input_type": "TEXT", "content": "Nairobi is the capital of Kenya."},
+        json={
+            "input_type": "TEXT",
+            "content": f"Nairobi is the capital of Kenya, check number {next(_submission_counter)}.",
+        },
         headers=_headers(browser, session),
     )
 

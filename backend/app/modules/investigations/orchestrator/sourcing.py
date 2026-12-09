@@ -163,6 +163,14 @@ def _save_retrieved_source(
         )
         ports.add_limitation(session, investigation.id, message)
         return None
+    if "LOCAL_TLS_UNTRUSTED" in getattr(page, "notes", ()):
+        ports.add_limitation(
+            session,
+            investigation.id,
+            f"The security certificate of {source.domain or 'one source'} could not be verified "
+            "by Agent 0, so its text was read through a third-party service and could not be "
+            "authenticated.",
+        )
     text = page.text[: getattr(settings, "max_retrieved_document_chars", 60_000)]
     source.title = (page.title or source.title or "")[:2000] or None
     source.author = (page.author or source.author or "")[:255] or None

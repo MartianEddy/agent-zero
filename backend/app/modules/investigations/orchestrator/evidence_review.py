@@ -1,7 +1,7 @@
 """Turn retrieved pages into validated evidence and build the reasoning packet."""
 
 import json
-from datetime import timezone
+from datetime import UTC
 from uuid import UUID
 
 from sqlalchemy import select
@@ -264,8 +264,8 @@ def _evidence_packet(session: Session, investigation: Investigation) -> str:
     settings = ports.get_settings()
     received_at = investigation.created_at
     if received_at.tzinfo is None:
-        received_at = received_at.replace(tzinfo=timezone.utc)
-    received_at = received_at.astimezone(timezone.utc)
+        received_at = received_at.replace(tzinfo=UTC)
+    received_at = received_at.astimezone(UTC)
     claims = list(session.scalars(select(Claim).where(Claim.investigation_id == investigation.id)))
     evidence_rows = list(
         session.execute(

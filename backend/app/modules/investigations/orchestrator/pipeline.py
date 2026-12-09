@@ -41,7 +41,6 @@ from app.modules.investigations.usage import (
     ModelCallBudgetExceeded,
 )
 
-
 # Seconds of the case budget kept for the evidence review after searching and reading.
 REASONING_RESERVE_SECONDS = 40.0
 

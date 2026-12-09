@@ -2,7 +2,7 @@
 
 import logging
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -143,9 +143,9 @@ def _valid_publication_date(value: object) -> str | None:
 def _relative_date_context(text: str, received_at: datetime) -> str:
     """Resolve common relative dates deterministically against intake UTC date."""
     utc_received = (
-        received_at.astimezone(timezone.utc)
+        received_at.astimezone(UTC)
         if received_at.tzinfo
-        else received_at.replace(tzinfo=timezone.utc)
+        else received_at.replace(tzinfo=UTC)
     )
     reference_date = utc_received.date()
     normalized = []

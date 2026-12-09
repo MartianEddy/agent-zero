@@ -2,6 +2,7 @@ import hashlib
 import hmac
 import json
 import re
+import time
 import uuid
 from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
@@ -269,10 +270,38 @@ def _enqueue_confirmed_draft(session: Session, investigation: Investigation) -> 
     return job
 
 
+def _screen_web_text(content: str, input_type):
+    """The same safety screens WhatsApp uses, applied to typed text on the web."""
+    if input_type != InputType.TEXT:
+        return None
+    from app.modules.conversations import guardrails, understanding
+
+    return guardrails.screen_input(content, understanding.detect_language(content))
+
+
+def _submission_key(owner_id, content: str, input_type, supplied: str | None) -> str:
+    """Idempotency key for a new case. The web client does not send one, so a double click
+    used to create two cases. Without a supplied key, the same text from the same person
+    inside a two-minute window is the same submission."""
+    if supplied:
+        return f"{owner_id}:{supplied}"
+    digest = hashlib.sha256(f"{input_type}:{content}".encode()).hexdigest()[:32]
+    return f"{owner_id}:auto:{digest}:{int(time.time() // 120)}"
+
+
 @router.post("/triage")
 def triage_submission(body: TriageRequest, session: DbSession) -> dict[str, object]:
     """Run structured claim triage, then pause for human edits before queueing research."""
     owner_id = current_owner_id()
+    blocked = _screen_web_text(body.content, body.input_type)
+    if blocked is not None:
+        # Same shape as "no claim found", so the page shows the message without any change.
+        return {
+            "claims": [],
+            "clarification_question": blocked.reply,
+            "draft_id": None,
+            "blocked": {"kind": blocked.kind},
+        }
     enforce_daily_case_limit(session, owner_id)
     draft = InvestigationService(session).create(
         owner_id=owner_id,
@@ -407,14 +436,15 @@ def create_investigation(
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> InvestigationResponse:
     owner_id = current_owner_id()
+    blocked = _screen_web_text(body.content, body.input_type)
+    if blocked is not None:
+        raise HTTPException(status_code=422, detail=blocked.reply)
     enforce_daily_case_limit(session, owner_id)
     investigation = InvestigationService(session).create(
         owner_id=owner_id,
         content=body.content,
         input_type=body.input_type,
-        idempotency_key=(
-            f"{owner_id}:{idempotency_key}" if idempotency_key else f"{owner_id}:{uuid4()}"
-        ),
+        idempotency_key=_submission_key(owner_id, body.content, body.input_type, idempotency_key),
     )
     return InvestigationResponse.model_validate(investigation)
 

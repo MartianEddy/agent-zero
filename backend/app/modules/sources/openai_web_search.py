@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from typing import Any
 
+
 class OpenAIWebSearchError(RuntimeError):
     """Raised when the hosted web-search request cannot produce a usable response."""
 

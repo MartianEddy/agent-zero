@@ -37,6 +37,10 @@ class RetrievedPage:
     author: str | None = None
     published_at: str | None = None
     modified_at: str | None = None
+    # How the page was obtained, for the result to tell the truth about. For example
+    # "LOCAL_TLS_UNTRUSTED": our own reader refused the site's certificate, so this text came
+    # through a third-party reader and Agent 0 could not authenticate the site itself.
+    notes: tuple[str, ...] = ()
 
 
 def parse_reader_response(value: str) -> RetrievedPage:

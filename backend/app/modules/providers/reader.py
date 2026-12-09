@@ -10,6 +10,7 @@ An unsafe URL stops the chain at once: another reader would not make it safe.
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Callable
 
 from app.modules.providers.health import BREAKER_CATEGORIES, breaker_for
@@ -97,6 +98,7 @@ def category_of(exc: Exception) -> str | None:
 def read_page(settings: object, url: str, timeout: float) -> RetrievedPage:
     """Read a page with the first reader that can. Raises the last error if none can."""
     last: SourceRetrievalError | None = None
+    notes: list[str] = []
     for name in chain_for(settings):
         breaker = breaker_for(f"reader:{name}")
         if not breaker.allow():
@@ -122,7 +124,11 @@ def read_page(settings: object, url: str, timeout: float) -> RetrievedPage:
                     else "unavailable"
                 )
             last = exc
+            if category == "TLS_UNTRUSTED":
+                notes.append(f"{name}_TLS_UNTRUSTED")
             continue
         breaker.record_success()
+        if notes:
+            page = dataclasses.replace(page, notes=(*page.notes, *notes))
         return page
     raise last or SourceRetrievalError("No page reader is available right now")
