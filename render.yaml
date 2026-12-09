@@ -83,7 +83,7 @@ services:
       - key: CLICKCAST_IDENTITY_KEY
         sync: false
       - key: SOURCE_READER_PROVIDER
-        value: jina_reader
+        value: trafilatura_then_jina
       - key: JINA_API_KEY
         sync: false
       - key: WHATSAPP_ACCESS_TOKEN

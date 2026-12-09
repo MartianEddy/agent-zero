@@ -1,3 +1,4 @@
+import os
 import re
 from functools import lru_cache
 from typing import Literal
@@ -47,7 +48,7 @@ class Settings(BaseSettings):
     max_image_pixels: int = 20_000_000
     source_reader_provider: Literal[
         "disabled", "jina_reader", "trafilatura", "trafilatura_then_jina"
-    ] = "jina_reader"
+    ] = "trafilatura_then_jina"
     jina_api_key: SecretStr | None = None
     max_model_calls_per_investigation: int = 4
     # Off by default. When on, redacted prompts and outputs are stored for evaluation and
@@ -120,6 +121,33 @@ class Settings(BaseSettings):
     agent_zero_builder: str = "Sinaps Technology"
     # Public website, linked from the "about Agent Zero" reply when set.
     public_site_url: AnyHttpUrl | None = None
+
+    @property
+    def is_deployed(self) -> bool:
+        """True when running on a hosted service, whatever APP_ENV says.
+
+        Render sets RENDER=true. The blueprint runs with APP_ENV=development because real
+        authentication is not built yet, so APP_ENV alone cannot tell a laptop from a
+        public service.
+        """
+        return os.environ.get("RENDER", "").lower() == "true" or self.app_env in {
+            "staging",
+            "production",
+        }
+
+    @model_validator(mode="after")
+    def refuse_to_run_open_when_deployed(self) -> "Settings":
+        """Fail closed: a deployed API must only answer the web server.
+
+        Without WEB_PROXY_SECRET the API accepts anyone and gives every caller the same
+        shared development owner. That is fine on a laptop and never acceptable deployed.
+        """
+        if self.is_deployed and not self.web_proxy_secret:
+            raise ValueError(
+                "WEB_PROXY_SECRET is required when the service is deployed: without it the "
+                "API would answer anyone and share one owner between all callers"
+            )
+        return self
 
     @model_validator(mode="after")
     def require_auth_outside_development(self) -> "Settings":

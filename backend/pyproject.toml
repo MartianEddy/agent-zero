@@ -20,11 +20,22 @@ dependencies = [
     "opentelemetry-api>=1.44,<2.0",
     "opentelemetry-sdk>=1.45,<1.46",
     "opentelemetry-exporter-otlp-proto-http>=1.45,<1.46",
+    # Local page reading, first in the reader chain (ADR-012, ADR-013).
+    "trafilatura>=2.0,<3.0",
+    # Case graph analysis (communities, centrality) and fuzzy entity and claim matching.
+    "networkx>=3.3,<4.0",
+    "rapidfuzz>=3.9,<4.0",
+    # Offline language identification, includes Kiswahili.
+    "py3langid>=0.3,<1.0",
 ]
 
 [project.optional-dependencies]
-# Local page reader (ADR-012). Off unless installed and selected in settings.
-free-sources = ["trafilatura>=2.0,<3.0"]
+# Heavier ML pieces, off unless installed: multilingual claim embeddings for claim memory
+# (ONNX, no torch) and calibration of the confidence score.
+ml = [
+    "fastembed>=0.4,<1.0",
+    "scikit-learn>=1.5,<2.0",
+]
 
 [tool.poetry]
 package-mode = false
@@ -33,6 +44,9 @@ package-mode = false
 pytest = ">=8.3,<9.0"
 httpx = ">=0.27,<1.0"
 ruff = ">=0.12,<1.0"
+hypothesis = ">=6.100,<7.0"
+bandit = ">=1.7,<2.0"
+pip-audit = ">=2.7,<3.0"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

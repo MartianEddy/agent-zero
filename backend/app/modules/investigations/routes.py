@@ -106,6 +106,9 @@ async def bind_web_client(request: Request, session: Session = Depends(get_db)) 
     settings = get_settings()
     secret = settings.web_proxy_secret.get_secret_value() if settings.web_proxy_secret else ""
     if not secret:
+        if getattr(settings, "is_deployed", False):
+            # Never serve a deployed API without the web server's secret.
+            raise HTTPException(status_code=503, detail="Service not configured")
         _web_owner.set(None)
         return
     presented = request.headers.get("x-agent-zero-proxy", "")

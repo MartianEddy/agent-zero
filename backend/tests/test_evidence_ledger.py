@@ -159,10 +159,10 @@ def test_0014_migration_maps_legacy_rows_to_unknown_and_rolls_back():
         assert "source_tier" not in evidence_after_downgrade.c
 
 
-def test_jina_reader_is_enabled_by_default():
+def test_the_local_reader_is_tried_first_by_default():
     from app.core.config import Settings
 
-    assert Settings(_env_file=None).source_reader_provider == "jina_reader"
+    assert Settings(_env_file=None).source_reader_provider == "trafilatura_then_jina"
 
 
 def test_incidental_wire_names_in_body_text_do_not_group_unrelated_sources():
