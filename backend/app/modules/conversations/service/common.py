@@ -109,6 +109,39 @@ def language_of(conversation) -> str:
     return "en"
 
 
+def raw_pending_media(conversation) -> dict | None:
+    """The image or video waiting for its claim, expired or not (kept in the meta entry)."""
+    for item in getattr(conversation, "context_json", None) or []:
+        if isinstance(item, dict) and item.get("role") == _META_ROLE:
+            pending = item.get("pending_media")
+            return pending if isinstance(pending, dict) else None
+    return None
+
+
+def pending_media(conversation, now) -> dict | None:
+    """The waiting media if it has not expired."""
+    from datetime import UTC, datetime
+
+    pending = raw_pending_media(conversation)
+    if pending is None:
+        return None
+    try:
+        expires = datetime.fromisoformat(str(pending.get("expires_at")))
+    except ValueError:
+        return None
+    if expires.tzinfo is None:
+        expires = expires.replace(tzinfo=UTC)
+    return pending if expires > now else None
+
+
+def set_pending_media(conversation, pending: dict | None) -> None:
+    """Keep (or clear) the waiting media next to the saved language."""
+    entry: dict = {"role": _META_ROLE, "language": language_of(conversation)}
+    if pending:
+        entry["pending_media"] = pending
+    conversation.context_json = [*visible_turns(conversation), entry]
+
+
 def set_language(conversation, language: str) -> None:
     language = copy.lang_of(language)
     if language_of(conversation) == language and any(
@@ -116,10 +149,11 @@ def set_language(conversation, language: str) -> None:
         for t in getattr(conversation, "context_json", None) or []
     ):
         return
-    conversation.context_json = [
-        *visible_turns(conversation),
-        {"role": _META_ROLE, "language": language},
-    ]
+    pending = raw_pending_media(conversation)
+    entry: dict = {"role": _META_ROLE, "language": language}
+    if pending:
+        entry["pending_media"] = pending
+    conversation.context_json = [*visible_turns(conversation), entry]
 
 
 def language_for_sender(session: Session, sender_ref: str) -> str:

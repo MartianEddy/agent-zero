@@ -132,6 +132,14 @@ class Settings(BaseSettings):
     # existing web cases from their browsers.
     web_client_identity_key: SecretStr | None = None
     whatsapp_conversation_enabled: bool = False
+    # Read images and videos sent on WhatsApp (docs/engineering/media-v2-contract.md). Off: they
+    # get the same "not supported" reply as before.
+    whatsapp_media_enabled: bool = False
+    whatsapp_media_timeout_seconds: float = 20.0
+    # Hosts Meta serves media from (suffix match). The download URL must be https on one of these.
+    whatsapp_media_host_suffixes: str = "fbsbx.com,fbcdn.net,whatsapp.net"
+    # How long an image or video waits for its claim before it is dropped.
+    whatsapp_media_pending_minutes: int = 30
     # Accounts and web login by one-time code. Off until the rollout is approved.
     accounts_enabled: bool = False
     # Most cases (including claim reviews that call the model) one person may start from the

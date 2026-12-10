@@ -840,8 +840,25 @@ def no_result_yet(language: str = "en") -> str:
     return "That check doesn’t have a result yet. Reply *STATUS* to see how it’s going."
 
 
+def media_enabled() -> bool:
+    """Whether WhatsApp images and videos are read (WHATSAPP_MEDIA_ENABLED)."""
+    from app.core.config import get_settings
+
+    return bool(getattr(get_settings(), "whatsapp_media_enabled", False))
+
+
 def new_check_prompt(language: str = "en") -> str:
-    """Says what is supported. WhatsApp cannot read images yet, so none is invited."""
+    """Says what is supported. Images are mentioned only when WHATSAPP_MEDIA_ENABLED is on."""
+    if media_enabled():
+        if lang_of(language) == "sw":
+            return (
+                "Nitumie dai, kiungo, picha au video unayotaka nikague. Siwezi kusikiliza "
+                "ujumbe wa sauti bado."
+            )
+        return (
+            "Send me the next claim, link, photo or video you want checked. I can’t listen "
+            "to voice notes yet."
+        )
     if lang_of(language) == "sw":
         return (
             "Nitumie dai au kiungo kingine unachotaka nikague. Ninasoma maandishi na viungo, "
@@ -1042,6 +1059,23 @@ def case_status_label(status_value: str, language: str = "en") -> str:
 
 
 def help_message(language: str = "en") -> str:
+    text = _help_message(language)
+    if not media_enabled():
+        return text
+    if lang_of(language) == "sw":
+        return text.replace(
+            "Ninasoma maandishi na viungo. Siwezi kusoma picha, ujumbe wa sauti wala video "
+            "bado.",
+            "Ninasoma maandishi, viungo, picha na video. Siwezi kusikiliza ujumbe wa sauti "
+            "bado.",
+        )
+    return text.replace(
+        "I read typed text and links. I can’t read images, voice notes or videos yet.",
+        "I read typed text, links, photos and videos. I can’t listen to voice notes yet.",
+    )
+
+
+def _help_message(language: str = "en") -> str:
     if lang_of(language) == "sw":
         return (
             "*Mimi ni Agent Zero.* Ninakagua madai kwa kutumia vyanzo vya umma.\n\n"
@@ -1408,6 +1442,46 @@ _TEXT: dict[str, tuple[str, str]] = {
         "received, and I’ll take it from there.",
         "Ungependa nikague nini? Tuma dai, kiungo, au ujumbe uliopokea, nami nitaendelea.",
     ),
+    "media_ask_image": (
+        "What does this image claim? Type it in a sentence, or reply CHECK and I will read "
+        "the text in it.",
+        "Picha hii inadai nini? Andika dai kwa sentensi moja, au andika ANGALIA nami nitasoma "
+        "maandishi yaliyomo.",
+    ),
+    "media_ask_video": (
+        "What does this video claim? Type it in a sentence, or reply CHECK and I will look "
+        "at what is shown in it.",
+        "Video hii inadai nini? Andika dai kwa sentensi moja, au andika ANGALIA nami nitaangalia "
+        "kinachoonyeshwa.",
+    ),
+    "media_unreadable": (
+        "I couldn’t read that file. Please send a clear photo or a short video (JPEG, PNG, "
+        "WebP, MP4 or WebM), or type the claim.",
+        "Sikuweza kusoma faili hiyo. Tafadhali tuma picha safi au video fupi (JPEG, PNG, WebP, "
+        "MP4 au WebM), au andika dai.",
+    ),
+    "media_too_large": (
+        "That file is too large for me. Send a smaller photo or a shorter video, or type the "
+        "claim.",
+        "Faili hiyo ni kubwa mno. Tuma picha ndogo zaidi au video fupi, au andika dai.",
+    ),
+    "media_download_failed": (
+        "I couldn’t download that file from WhatsApp. Please send it again, or type the claim.",
+        "Sikuweza kupakua faili hiyo kutoka WhatsApp. Tafadhali itume tena, au andika dai.",
+    ),
+    "media_expired": (
+        "That photo or video is no longer waiting. Please send it again, or type the claim.",
+        "Picha au video hiyo haisubiri tena. Tafadhali itume tena, au andika dai.",
+    ),
+    "media_voice": (
+        "I can’t listen to voice notes yet. Type what was said.",
+        "Siwezi kusikiliza ujumbe wa sauti bado. Andika kilichosemwa.",
+    ),
+    "media_document": (
+        "I can only read documents that are photos or videos. Send it as a photo, or type "
+        "the claim.",
+        "Ninaweza kusoma hati ambazo ni picha au video tu. Itume kama picha, au andika dai.",
+    ),
     "need_the_claim": (
         "Send me the message or link you want checked, and I’ll check it.",
         "Nitumie ujumbe au kiungo unachotaka nikague, nami nitakikagua.",
@@ -1522,6 +1596,12 @@ _TEXT: dict[str, tuple[str, str]] = {
         "Siwezi kusoma hilo bado. Andika dai au bandika kiungo nami nitaendelea.",
     ),
 }
+
+
+def media_looked_at(items: list[str], language: str = "en") -> str:
+    """One line naming what was looked at in a photo or video."""
+    joined = ", ".join(items)
+    return f"Nimeangalia: {joined}." if lang_of(language) == "sw" else f"Looked at: {joined}."
 
 
 def t(key: str, language: str = "en", **values: object) -> str:

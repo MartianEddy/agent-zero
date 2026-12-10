@@ -176,6 +176,8 @@ class IncomingWhatsAppMessage:
     # Business-scoped user ID. Present in every webhook since April 2026, even when the
     # phone number is hidden, so it is the stable identity for a user.
     user_id: str | None = None
+    # Image or video reference ({"id", "mime_type", "sha256", "kind"}); ``text`` is the caption.
+    media: dict | None = None
 
 
 class WhatsAppConfigurationError(RuntimeError):
@@ -206,6 +208,48 @@ def verify_webhook_signature(body: bytes, signature: str | None, app_secret: str
         return False
     expected = "sha256=" + hmac.new(app_secret.encode(), body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected, signature)
+
+
+_MAX_CAPTION_CHARS = 4096
+_MEDIA_ID_PATTERN = re.compile(r"[A-Za-z0-9_\-]{1,128}")
+
+
+def _media_reference(message: dict, message_type: str) -> tuple[dict | None, str | None]:
+    """Media id, MIME type, hash and caption of an image, video or document message.
+
+    A document counts only when its MIME type is image/* or video/*. Any other document,
+    audio, voice note or sticker has no reference and is answered as unsupported.
+    """
+    if message_type not in {"image", "video", "document"}:
+        return None, None
+    if not getattr(get_settings(), "whatsapp_media_enabled", False):
+        return None, None  # switched off: these stay plain unsupported messages
+    body = message.get(message_type)
+    if not isinstance(body, dict):
+        return None, None
+    media_id = body.get("id")
+    mime = body.get("mime_type")
+    if not isinstance(media_id, str) or not _MEDIA_ID_PATTERN.fullmatch(media_id):
+        return None, None
+    mime_value = mime.split(";")[0].strip().lower() if isinstance(mime, str) else ""
+    if message_type == "document":
+        if not (mime_value.startswith("image/") or mime_value.startswith("video/")):
+            return None, None
+        kind = "video" if mime_value.startswith("video/") else "image"
+    else:
+        kind = message_type
+    sha = body.get("sha256")
+    caption = body.get("caption")
+    caption_text = caption.strip()[:_MAX_CAPTION_CHARS] if isinstance(caption, str) else None
+    return (
+        {
+            "id": media_id,
+            "mime_type": mime_value[:100] or None,
+            "sha256": sha[:100] if isinstance(sha, str) else None,
+            "kind": kind,
+        },
+        caption_text or None,
+    )
 
 
 def _message_event(
@@ -257,6 +301,9 @@ def _message_event(
         if not isinstance(reply, str) or not reply.strip():
             return None, "invalid_interactive_reply"
         text = reply.strip()
+    media, caption = _media_reference(message, message_type)
+    if media is not None:
+        text = caption
     return (
         IncomingWhatsAppMessage(
             message_id=message_id,
@@ -265,6 +312,7 @@ def _message_event(
             message_type=message_type,
             text=text,
             user_id=_business_scoped_user_id(message, contacts),
+            media=media,
         ),
         None,
     )
@@ -953,6 +1001,7 @@ def _pending_payload(event: IncomingWhatsAppMessage, settings) -> str:
             "message_type": event.message_type,
             "text": event.text,
             "user_id": event.user_id,
+            "media": event.media,
         }
     )
 
@@ -972,6 +1021,7 @@ def _event_from_pending(raw: str, settings) -> IncomingWhatsAppMessage | None:
             message_type=data["message_type"],
             text=data.get("text"),
             user_id=data.get("user_id"),
+            media=data.get("media") if isinstance(data.get("media"), dict) else None,
         )
     except (ValueError, KeyError, TypeError):
         return None
@@ -1197,6 +1247,7 @@ async def _handle_message(
         message_type=event.message_type,
         text=event.text,
         user_id=event.user_id,
+        media=event.media,
     )
     return await ConversationService(session, settings).handle_turn(
         turn, send_message or _send_whatsapp_reply
@@ -1233,6 +1284,11 @@ def _process_events_in_background(
     session_factory = session_factory or SessionLocal
     send = send or _send_with_retries
     for event in events:
+        if event.media is not None and getattr(settings, "whatsapp_media_enabled", False):
+            # The download happens in the worker, not in this web process. The event is already
+            # stored; if the task cannot be queued the sweeper picks it up.
+            if _queue_media_task(event.message_id):
+                continue
         if event.message_type in {"text", "interactive"}:
             try:
                 # Read receipt and typing indicator before any model call.
@@ -1244,6 +1300,53 @@ def _process_events_in_background(
             _finish_pending(session_factory, event.message_id, PENDING_DONE)
         elif outcome == "rejected":
             _finish_pending(session_factory, event.message_id, PENDING_REJECTED)
+
+
+def _queue_media_task(message_id: str) -> bool:
+    try:
+        from app.worker import celery_app
+
+        celery_app.send_task("agent_zero.process_whatsapp_media", args=[message_id])
+        return True
+    except Exception:  # noqa: BLE001 - the sweeper will re-drive the stored event
+        logger.warning("WhatsApp media task could not be queued; the sweeper will retry")
+        return False
+
+
+def run_pending_event(message_id: str, settings, *, session_factory=None, send=None) -> str:
+    """Process one stored inbound event (used by the media worker task).
+
+    Returns "done", "retry", "rejected", "in_progress" or "skipped" (not waiting any more).
+    A failed run stays RECEIVED, so the sweeper re-drives it after the stale window.
+    """
+    from app.modules.conversations.models import WhatsAppInboundEvent
+
+    session_factory = session_factory or SessionLocal
+    send = send or _send_with_retries
+    with session_factory() as session:
+        row = session.scalar(
+            select(WhatsAppInboundEvent).where(
+                WhatsAppInboundEvent.provider == PENDING_PROVIDER,
+                WhatsAppInboundEvent.message_id == message_id,
+            )
+        )
+        if row is None or row.state != PENDING_RECEIVED:
+            return "skipped"
+        raw = row.reply_text or ""
+    event = _event_from_pending(raw, settings)
+    if event is None:
+        _finish_pending(session_factory, message_id, PENDING_FAILED)
+        return "rejected"
+    try:
+        send_typing_indicator(event.message_id)
+    except Exception:  # noqa: BLE001 - the indicator is optional
+        logger.info("WhatsApp typing indicator could not be sent")
+    outcome = _drive_event(event, settings, session_factory=session_factory, send=send)
+    if outcome == "done":
+        _finish_pending(session_factory, message_id, PENDING_DONE)
+    elif outcome == "rejected":
+        _finish_pending(session_factory, message_id, PENDING_REJECTED)
+    return outcome
 
 
 def _record_statuses(status_events: list[dict[str, object]]) -> int:

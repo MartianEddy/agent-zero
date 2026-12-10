@@ -20,6 +20,7 @@ from app.modules.conversations.service import (
     drafts,
     identity,
     inbound,
+    media,
     ports,
 )
 from app.modules.investigations.investigator import ModelInvocationFailed
@@ -86,7 +87,11 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
 
     # Choose the reply language for this turn from what the person wrote (and wrote
     # recently), and keep it so a result sent later uses the same language.
-    if event.text and event.message_type in {"text", "interactive"}:
+    media_on = media.enabled(settings)
+    media_expired = media.expire_waiting(conversation, now) if media_on else False
+    if event.text and (
+        event.message_type in {"text", "interactive"} or (media_on and event.media is not None)
+    ):
         recent = [
             str(turn.get("content", ""))
             for turn in common.visible_turns(conversation)
@@ -102,13 +107,29 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
         )
     language = common.language_of(conversation)
 
+    if media_on and event.media is not None:
+        continued = await media.accept(
+            session,
+            conversation=conversation,
+            event=event,
+            settings=settings,
+            send_message=send_message,
+            owner_id=owner_id,
+            now=now,
+        )
+        if continued is None:
+            return True
+        event = continued  # the caption continues as a typed claim
+
     if event.message_type not in {"text", "interactive"} or event.text is None:
         await inbound._send_saved_reply(
             session,
             conversation=conversation,
             event=event,
             user_text="[unsupported message type]",
-            reply=understanding.unsupported_media_reply(event.message_type, language),
+            reply=understanding.unsupported_media_reply(
+                event.message_type, language, media_enabled=media_on
+            ),
             send_message=send_message,
         )
         return True
@@ -168,6 +189,42 @@ async def _handle_turn(session: Session, event: ConversationTurn, settings, send
             )
             return True
         pending = False
+
+    if media_on and event.message_type == "text":
+        waiting = media.keep_waiting(conversation, settings, now)
+        word = normalized_command.strip(" .!?")
+        if waiting is not None and not pending and word in media.CHECK_WORDS:
+            await media.start_check(
+                session,
+                conversation=conversation,
+                event=event,
+                settings=settings,
+                waiting=waiting,
+                send_message=send_message,
+            )
+            return True
+        if waiting is not None and not pending and word in media.CANCEL_WORDS:
+            media.intake.discard_object(waiting)
+            common.set_pending_media(conversation, None)
+            await inbound._send_saved_reply(
+                session,
+                conversation=conversation,
+                event=event,
+                send_message=send_message,
+                user_text=command,
+                reply=copy.t("cancelled", language),
+            )
+            return True
+        if media_expired and word in media.CHECK_WORDS:
+            await inbound._send_saved_reply(
+                session,
+                conversation=conversation,
+                event=event,
+                send_message=send_message,
+                user_text=command,
+                reply=copy.t("media_expired", language),
+            )
+            return True
 
     command = copy.normalize_command_alias(
         copy.strip_politeness(command), pending=pending

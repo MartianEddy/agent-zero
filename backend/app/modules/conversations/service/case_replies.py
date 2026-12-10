@@ -326,7 +326,7 @@ def _result_message(
             select(Claim).where(Claim.investigation_id == investigation.id)
         )
     }
-    return copy.result_message(
+    message = copy.result_message(
         [
             copy.FindingView(
                 status=item.status,
@@ -349,6 +349,22 @@ def _result_message(
         unopened_sources=_unopened_sources(session, investigation.id),
         search_limited=bool(brief.limitations),
     )
+    return _with_media_line(session, investigation, message, language)
+
+
+def _with_media_line(session: Session, investigation, message: str, language: str) -> str:
+    """For image and video cases, say what was looked at (one line, before the closing step)."""
+    from app.modules.conversations.service import media
+
+    if not getattr(copy, "media_enabled", lambda: False)():
+        return message
+    line = media.media_line(session, investigation, language)
+    if not line or line in message:
+        return message
+    paragraphs = message.split("\n\n")
+    if len(paragraphs) < 2:
+        return f"{message}\n\n{line}"
+    return "\n\n".join([*paragraphs[:-1], line, paragraphs[-1]])
 
 
 def _unopened_sources(session: Session, investigation_id: UUID) -> int:

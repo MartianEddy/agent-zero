@@ -536,9 +536,21 @@ _MEDIA_NAMES_SW = {
 }
 
 
-def unsupported_media_reply(message_type: str | None, language: str = "en") -> str:
+def unsupported_media_reply(
+    message_type: str | None, language: str = "en", *, media_enabled: bool | None = None
+) -> str:
     """Say plainly what was not read and what is supported."""
+    from app.modules.conversations import messages as copy
+
     key = (message_type or "").lower()
+    if copy.media_enabled() if media_enabled is None else media_enabled:
+        # Photos and videos are read now; only what is still unsupported is named.
+        if key in {"audio", "voice"}:
+            return copy.t("media_voice", language)
+        if key == "document":
+            return copy.t("media_document", language)
+        if key in {"image", "video"}:
+            return copy.t("media_unreadable", language)
     if _is_sw(language):
         kind = _MEDIA_NAMES_SW.get(key)
         first = f"Siwezi kusoma {kind} bado." if kind else "Siwezi kusoma ujumbe wa aina hiyo bado."

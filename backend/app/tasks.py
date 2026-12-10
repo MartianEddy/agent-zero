@@ -37,6 +37,30 @@ from app.worker import celery_app
 logger = logging.getLogger(__name__)
 
 
+def _discard_pending_media(conversation) -> None:
+    """Delete the private file of an image or video that never became a case."""
+    from app.modules.conversations.media_intake import discard_object
+    from app.modules.conversations.service import common
+
+    discard_object(common.raw_pending_media(conversation))
+
+
+def _expire_pending_media(session, now: datetime) -> None:
+    """Drop waiting images and videos whose 30 minutes ran out, on conversations still alive."""
+    from app.modules.conversations.service import common
+
+    if not getattr(get_settings(), "whatsapp_media_enabled", False):
+        return
+    live = session.scalars(
+        select(WhatsAppConversation).where(WhatsAppConversation.expires_at > now)
+    )
+    for conversation in live:
+        raw = common.raw_pending_media(conversation)
+        if raw is not None and common.pending_media(conversation, now) is None:
+            _discard_pending_media(conversation)
+            common.set_pending_media(conversation, None)
+
+
 @celery_app.task(name="agent_zero.expire_whatsapp_conversations")
 def expire_whatsapp_conversations() -> int:
     """Delete expired conversational context and its associated model usage.
@@ -65,6 +89,7 @@ def expire_whatsapp_conversations() -> int:
                     )
                 )
             )
+        _expire_pending_media(session, now)
         expired = list(
             session.scalars(
                 select(WhatsAppConversation).where(WhatsAppConversation.expires_at <= now)
@@ -72,6 +97,7 @@ def expire_whatsapp_conversations() -> int:
         )
         deleted = 0
         for conversation in expired:
+            _discard_pending_media(conversation)
             if conversation.owner_id in keep_owners and conversation.recipient_encrypted:
                 conversation.context_json = []
                 conversation.processed_events = []
@@ -622,6 +648,28 @@ def send_whatsapp_progress() -> int:
     """Beat task: send due progress messages (a no-op unless WHATSAPP_PROGRESS_ENABLED)."""
     with SessionLocal() as session:
         return run_progress_tick(session)
+
+
+@celery_app.task(name="agent_zero.process_whatsapp_media", acks_late=True)
+def process_whatsapp_media(message_id: str) -> str:
+    """Download, validate and store a WhatsApp image or video, then answer the person.
+
+    The webhook only stores the event. The work runs here so a slow download never holds
+    the web request. If this task is lost, the inbound sweeper re-drives the stored event.
+    """
+    from app.modules.channels.whatsapp import (
+        WhatsAppConfigurationError,
+        _configured_settings,
+        run_pending_event,
+    )
+
+    try:
+        settings = _configured_settings()
+    except WhatsAppConfigurationError:
+        return "skipped"
+    if not settings.whatsapp_conversation_enabled or not settings.whatsapp_media_enabled:
+        return "skipped"
+    return run_pending_event(message_id, settings)
 
 
 @celery_app.task(name="agent_zero.sweep_whatsapp_inbound")

@@ -20,7 +20,7 @@ from app.modules.conversations.models import (
     WhatsAppConversation,
 )
 from app.modules.conversations.schemas import ConversationTurn
-from app.modules.conversations.service import common, identity, inbound, ports
+from app.modules.conversations.service import common, identity, inbound, media, ports
 from app.modules.investigations.models import (
     AuditEvent,
     Claim,
@@ -117,6 +117,7 @@ async def _confirm_conversation_draft(
     if existing_job is not None:
         existing = session.get(Investigation, existing_job.investigation_id)
         inbound._clear_conversation_draft(conversation)
+        common.set_pending_media(conversation, None)
         reply = (
             copy.fit(copy.t("already_underway", language), existing.reference, language)
             if existing is not None
@@ -137,6 +138,12 @@ async def _confirm_conversation_draft(
         item["text"] for item in conversation.proposed_claims
     )
     input_type = InputType(conversation.draft_input_type or InputType.TEXT.value)
+    # An image or video that arrived for this claim goes onto the case.
+    waiting = common.pending_media(conversation, now) if media.enabled(settings) else None
+    media_asset = None
+    if waiting is not None:
+        input_type = InputType(str(waiting["media_type"]))
+        media_asset = media.intake.asset_dict(waiting)
     investigation = ports.InvestigationService(session).create(
         # Resolved again at the write: a merge since the turn began may have moved the owner.
         owner_id=common.owner_for(session, conversation.sender_ref, create=True),
@@ -147,10 +154,11 @@ async def _confirm_conversation_draft(
         source_metadata={
             "platform": "meta_cloud_api",
             "sender_ref": conversation.sender_ref,
-            "message_type": "TEXT",
+            "message_type": str(waiting["media_type"]) if waiting is not None else "TEXT",
             "conversation_id": str(conversation.id),
             "approved_preview_version": conversation.preview_version,
         },
+        media_asset=media_asset,
         enqueue=False,
         commit=False,
     )
@@ -273,6 +281,8 @@ async def _confirm_conversation_draft(
     investigation.current_stage = "RECEIVED"
     reference = investigation.reference
     inbound._clear_conversation_draft(conversation)
+    if waiting is not None:
+        common.set_pending_media(conversation, None)
     if notification_preference is not None and notification_preference.notifications_disabled:
         update_expectation = copy.update_expectation("off", language)
     elif not getattr(settings, "whatsapp_support_url", None):

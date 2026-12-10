@@ -111,7 +111,11 @@ def _append_turn(
             {"role": "assistant", "content": reply[:1200]},
         ]
     )
-    conversation.context_json = [*turns[-8:], {"role": "meta", "language": language}]
+    meta: dict = {"role": "meta", "language": language}
+    waiting = common.raw_pending_media(conversation)
+    if waiting:
+        meta["pending_media"] = waiting
+    conversation.context_json = [*turns[-8:], meta]
     processed = list(conversation.processed_events or [])
     processed.append({"message_id": message_id, "reply": reply[:3900]})
     conversation.processed_events = processed[-50:]
