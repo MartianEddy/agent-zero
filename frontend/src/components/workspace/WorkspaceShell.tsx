@@ -3,66 +3,71 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { ArrowUpRight, BookOpen, CircleHelp, Ellipsis, LayoutDashboard, Plus, Smartphone } from "lucide-react";
-import { PRIMARY_NAV } from "@/components/site/nav";
-import { Logo } from "@/components/brand/Logo";
+import { ArrowUpRight, Ellipsis, type LucideIcon } from "lucide-react";
+import { APP_NAV, LEARN_NAV } from "@/components/site/nav";
+import { Logo, LogoMark } from "@/components/brand/Logo";
 import { AccountCard } from "@/components/auth/AccountChip";
 import { LanguageToggle } from "@/components/site/LanguageToggle";
 import { WHATSAPP_CONTACT_URL } from "@/lib/contact";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-const learn = [
-  { href: "/dashboard", labelKey: "nav.overview", icon: LayoutDashboard },
-  { href: "/methodology", labelKey: "nav.methodology", icon: BookOpen },
-  { href: "/faq", labelKey: "nav.faq", icon: CircleHelp },
-  { href: "/whatsapp", labelKey: "nav.whatsapp", icon: Smartphone },
-];
-
-function NavLink({ href, label, icon: Icon, active }: { href: string; label: string; icon: typeof Plus; active?: boolean }) {
+function NavLink({ href, label, icon: Icon, active, quiet }: { href: string; label: string; icon: LucideIcon; active?: boolean; quiet?: boolean }) {
   return (
     <Link href={href} aria-current={active ? "page" : undefined}
-      className={cn("flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted transition-colors hover:bg-subtle hover:text-ink", active && "bg-brand-soft font-semibold text-ink")}>
-      <Icon className={cn("size-4", active && "text-brand-ink")} aria-hidden />{label}
+      className={cn("relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-small font-medium transition-colors duration-150",
+        quiet ? "text-white/60 hover:bg-white/[0.06] hover:text-white" : "text-white/70 hover:bg-white/[0.06] hover:text-white",
+        active && "bg-white/[0.09] text-white")}>
+      {active && <span aria-hidden className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-brand" />}
+      <Icon className={cn("size-4", active && "text-brand")} aria-hidden />{label}
     </Link>
   );
 }
 
+/**
+ * The workspace. Desktop: a night sidebar (Check a claim, My cases, Graph, Overview; Learn below; account at the
+ * bottom) beside a paper canvas. Mobile: a compact night bar on top and a four-tab bar below.
+ */
 export function WorkspaceShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "";
   const { t } = useI18n();
+  const next = pathname || "/investigations";
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
-      <aside aria-label="Agent 0" className="sticky top-0 hidden h-screen flex-col gap-1 overflow-y-auto border-r border-line bg-surface px-4 py-5 lg:flex">
-        <Link href="/" aria-label={t("nav.home")} className="mb-5 ml-1 inline-flex w-fit"><Logo /></Link>
-        <nav aria-label={t("nav.main")} className="grid gap-1">
-          {PRIMARY_NAV.map(({ href, labelKey, icon, match }) => <NavLink key={href} href={href} label={t(labelKey)} icon={icon} active={match(pathname)} />)}
+    <div className="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+      <aside aria-label="Agent Zero" data-night className="sticky top-0 hidden h-screen flex-col gap-1 overflow-y-auto bg-night px-3 py-5 text-white lg:flex">
+        <Link href="/" aria-label={t("nav.home")} className="mb-6 ml-1 inline-flex w-fit"><Logo /></Link>
+        <nav aria-label={t("nav.main")} className="grid gap-0.5">
+          {APP_NAV.map(({ href, labelKey, icon, match }) => <NavLink key={href} href={href} label={t(labelKey)} icon={icon} active={match(pathname)} />)}
         </nav>
-        <p className="mb-1 mt-6 px-3 text-[11px] font-semibold uppercase tracking-wider text-faint">{t("nav.more")}</p>
-        <nav aria-label={t("nav.more")} className="grid gap-1">{learn.map((item) => <NavLink key={item.href} href={item.href} icon={item.icon} label={t(item.labelKey)} active={pathname === item.href} />)}</nav>
-        <LanguageToggle className="mt-4 w-fit" />
-        <div className="mt-auto"><AccountCard next={pathname || "/investigations"} /></div>
-        <div className="mt-3 flex items-center justify-between px-1 text-xs text-faint">
-          <a href={WHATSAPP_CONTACT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 hover:text-ink">{t("nav.contact")} <ArrowUpRight className="size-3" aria-hidden /></a>
-          <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-ink">{t("nav.privacy")}</Link>
+        <p className="eyebrow mb-1 mt-7 px-3 text-white/55">{t("nav.learn")}</p>
+        <nav aria-label={t("nav.learn")} className="grid gap-0.5">
+          {LEARN_NAV.map((item) => <NavLink key={item.href} href={item.href} icon={item.icon} label={t(item.labelKey)} active={item.match(pathname)} quiet />)}
+        </nav>
+        <div className="mt-auto grid gap-3 pt-6">
+          <LanguageToggle tone="dark" className="w-fit" />
+          <AccountCard next={next} />
+          <div className="flex items-center justify-between px-1 text-caption text-white/55">
+            <a href={WHATSAPP_CONTACT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 hover:text-white">{t("nav.contact")} <ArrowUpRight className="size-3" aria-hidden /></a>
+            <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-white">{t("nav.privacy")}</Link>
+          </div>
         </div>
       </aside>
 
       <div className="min-w-0 pb-20 lg:pb-0">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-bg/90 px-4 backdrop-blur-md lg:hidden">
-          <Link href="/" aria-label={t("nav.home")}><Logo className="h-8 w-[98px]" /></Link>
-          <div className="flex items-center gap-2">
-            <LanguageToggle />
+        <header data-night className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-night-line bg-night/95 px-3 text-white backdrop-blur-md lg:hidden">
+          <Link href="/" aria-label={t("nav.home")} className="flex min-h-11 items-center gap-2 pl-1"><LogoMark /><span className="text-small font-semibold tracking-tight">Agent Zero</span></Link>
+          <div className="flex items-center gap-1.5">
+            <LanguageToggle tone="dark" />
             <details className="group relative">
-              <summary aria-label={t("nav.more.pages")} className="grid size-11 cursor-pointer list-none place-items-center rounded-md border border-line-strong bg-surface text-ink-soft hover:bg-subtle [&::-webkit-details-marker]:hidden">
+              <summary aria-label={t("nav.more.pages")} className="grid size-11 cursor-pointer list-none place-items-center rounded-md text-white/80 hover:bg-white/10 [&::-webkit-details-marker]:hidden">
                 <Ellipsis className="size-5" aria-hidden />
               </summary>
-              <div className="absolute right-0 top-12 z-40 grid w-[min(20rem,calc(100vw-2rem))] gap-1 rounded-xl border border-line bg-surface p-3 shadow-pop">
-                <nav aria-label={t("nav.more")} className="grid gap-1">{learn.map((item) => <NavLink key={item.href} href={item.href} icon={item.icon} label={t(item.labelKey)} active={pathname === item.href} />)}</nav>
-                <div className="mt-2"><AccountCard next={pathname || "/investigations"} /></div>
-                <div className="mt-1 flex items-center justify-between px-1 text-xs text-faint">
-                  <a href={WHATSAPP_CONTACT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center hover:text-ink">{t("nav.contact")}</a>
-                  <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-ink">{t("nav.privacy")}</Link>
+              <div className="animate-pop-in absolute right-0 top-12 z-40 grid w-[min(20rem,calc(100vw-1.5rem))] origin-top-right gap-1 rounded-xl border border-night-line bg-night-2 p-3 shadow-pop">
+                <nav aria-label={t("nav.learn")} className="grid gap-0.5">{LEARN_NAV.map((item) => <NavLink key={item.href} href={item.href} icon={item.icon} label={t(item.labelKey)} active={item.match(pathname)} quiet />)}</nav>
+                <div className="mt-2"><AccountCard next={next} /></div>
+                <div className="mt-1 flex items-center justify-between px-1 text-caption text-white/60">
+                  <a href={WHATSAPP_CONTACT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center hover:text-white">{t("nav.contact")}</a>
+                  <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-white">{t("nav.privacy")}</Link>
                 </div>
               </div>
             </details>
@@ -71,10 +76,11 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         <main id="content">{children}</main>
       </div>
 
-      <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
-        {PRIMARY_NAV.map(({ href, labelKey, icon: Icon, match }) => (
-          <Link key={href} href={href} aria-current={match(pathname) ? "page" : undefined} className={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium text-muted", match(pathname) && "text-brand-ink")}>
-            <Icon className="size-5" aria-hidden /><span className="max-w-full truncate px-0.5">{t(labelKey.replace("nav.", "nav.tab."))}</span>
+      <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+        {APP_NAV.map(({ href, labelKey, tabKey, icon: Icon, match }) => (
+          <Link key={href} href={href} aria-current={match(pathname) ? "page" : undefined} className={cn("relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-caption font-medium text-muted transition-colors", match(pathname) && "text-ink")}>
+            {match(pathname) && <span aria-hidden className="absolute inset-x-6 top-0 h-0.5 rounded-b-full bg-brand-ink" />}
+            <Icon className="size-5" aria-hidden /><span className="max-w-full truncate px-0.5">{t(tabKey ?? labelKey)}</span>
           </Link>
         ))}
       </nav>
@@ -86,9 +92,9 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?:
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0 max-w-2xl">
-        {eyebrow && <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-brand-ink">{eyebrow}</p>}
-        <h1 className="break-words text-3xl font-semibold leading-tight sm:text-4xl">{title}</h1>
-        {description && <p className="mt-3 leading-7 text-muted">{description}</p>}
+        {eyebrow && <p className="eyebrow mb-2 text-brand-ink">{eyebrow}</p>}
+        <h1 className="headline break-words text-h2">{title}</h1>
+        {description && <p className="mt-3 text-body text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>

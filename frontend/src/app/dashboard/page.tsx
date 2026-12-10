@@ -73,7 +73,7 @@ export default function DashboardPage() {
         <PageHeader eyebrow={greeting} title={t("dash.title")} description={sub || undefined} />
         <div className="sr-only" role="status" aria-live="polite">{announcement}</div>
 
-        <form onSubmit={start} className="mb-3 max-w-3xl rounded-xl border border-line bg-surface p-4 shadow-card transition-shadow focus-within:border-brand-ink focus-within:shadow-pop focus-within:ring-4 focus-within:ring-brand/30">
+        <form onSubmit={start} className="mb-3 max-w-3xl rounded-2xl border border-line bg-surface p-3 shadow-raised transition-shadow focus-within:border-ink focus-within:ring-4 focus-within:ring-brand/40">
           <label htmlFor={id} className="sr-only">{t("dash.check.label")}</label>
           <Textarea id={id} rows={3} maxLength={20000} value={claim} onChange={(event) => setClaim(event.target.value)} onKeyDown={onKey} placeholder={t("dash.check.ph")} className="border-0 px-1 shadow-none focus:ring-0" />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
@@ -94,11 +94,11 @@ export default function DashboardPage() {
 
         {first && (
           <Rise className="mb-8">
-            <Card className="border-info-fg/25 bg-info-bg/40 shadow-card">
+            <Card className="shadow-raised">
               <CardBody className="flex flex-wrap items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="mb-1.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-info-fg"><span className="relative flex size-2" aria-hidden><span className="absolute inline-flex size-full animate-ping rounded-full bg-info-fg/50 motion-reduce:animate-none" /><span className="relative inline-flex size-2 rounded-full bg-info-fg" /></span>{t("dash.continue.title")}</p>
-                  <p className="line-clamp-2 break-words text-lg font-semibold leading-snug">{safeEvidenceText(first.title || t("row.untitled")) as string}</p>
+                  <p className="mb-1.5 flex items-center gap-2 eyebrow text-brand-ink"><span className="relative flex size-2" aria-hidden><span className="absolute inline-flex size-full animate-ping rounded-full bg-brand-ink/40 motion-reduce:animate-none" /><span className="relative inline-flex size-2 rounded-full bg-brand-ink" /></span>{t("dash.continue.title")}</p>
+                  <p className="headline line-clamp-2 break-words text-h3 sm:text-[1.5rem]">{safeEvidenceText(first.title || t("row.untitled")) as string}</p>
                   <p className="mt-1 text-sm text-muted">{t("dash.continue.text")}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2"><StateBadge kind="active" /><span className="font-mono text-xs text-faint">{first.reference}</span><span className="text-xs text-faint">{relativeTime(first.created_at, lang)}</span></div>
                 </div>
@@ -108,17 +108,17 @@ export default function DashboardPage() {
           </Rise>
         )}
 
-        <section aria-label={t("dash.stats.label")} className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <section aria-label={t("dash.stats.label")} className="mb-8 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-surface shadow-card sm:grid-cols-4 sm:divide-x sm:divide-line">
           {stats.map((stat, index) => (
-            <Card key={stat.label} className="px-4 py-3.5 shadow-card">
-              {loading ? <Skeleton className="h-9 w-10" /> : <Rise index={index}><p className="text-3xl font-semibold tracking-tight">{error ? "-" : stat.value}</p></Rise>}
-              <p className="mt-0.5 text-xs text-muted">{stat.label}</p>
-            </Card>
+            <div key={stat.label} className={`px-5 py-4 ${index % 2 === 1 ? "border-l border-line sm:border-l-0" : ""} ${index > 1 ? "border-t border-line sm:border-t-0" : ""}`}>
+              {loading ? <Skeleton className="h-9 w-10" /> : <Rise index={index}><p className="headline text-[2.25rem] tabular-nums">{error ? "-" : stat.value}</p></Rise>}
+              <p className="mt-0.5 text-caption text-muted">{stat.label}</p>
+            </div>
           ))}
         </section>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(260px,1fr)]">
-          <Card className="overflow-hidden shadow-card">
+          <Card className="overflow-hidden">
             <CardHeader className="pb-4"><CardTitle>{t("dash.recent")}</CardTitle><Link href="/investigations" className="inline-flex min-h-11 items-center text-sm font-medium text-brand-ink hover:underline">{t("dash.viewall")}</Link></CardHeader>
             <div className="divide-y divide-line border-t border-line" aria-busy={loading}>
               {loading && [0, 1, 2].map((key) => <div key={key} className="flex items-center gap-4 px-5 py-4"><Skeleton className="size-10" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-3/4" /><Skeleton className="h-3 w-1/3" /></div></div>)}
@@ -142,7 +142,7 @@ export default function DashboardPage() {
           </Card>
 
           <div className="grid content-start gap-6">
-            <Card className="shadow-card">
+            <Card>
               <CardHeader><CardTitle>{t("dash.read.title")}</CardTitle><Link href="/methodology" className="inline-flex min-h-11 items-center text-sm font-medium text-brand-ink hover:underline">{t("dash.read.details")}</Link></CardHeader>
               <CardBody>
                 <ul className="grid gap-3.5">
@@ -152,7 +152,7 @@ export default function DashboardPage() {
                 </ul>
               </CardBody>
             </Card>
-            <Card className="border-brand-ink/20 bg-brand-soft/50 shadow-card">
+            <Card>
               <CardBody>
                 <Smartphone className="mb-3 size-5 text-brand-ink" aria-hidden />
                 <h2 className="font-semibold">{t("dash.wa.title")}</h2>

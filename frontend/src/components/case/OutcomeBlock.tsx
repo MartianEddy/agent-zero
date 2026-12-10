@@ -37,7 +37,7 @@ export function OutcomeBlock({ status, outcome, canRetry, retrying, onRetry }: {
 
   if (kind === "technical") {
     return (
-      <div className={cn("rounded-lg border p-4 sm:p-5", TONES.problem)} data-kind="technical">
+      <div className={cn("rounded-xl border p-4 sm:p-5", TONES.problem)} data-kind="technical">
         <p className="flex items-center gap-2 text-sm font-semibold"><Icon className="size-4" aria-hidden />{t(meta.labelKey)}</p>
         <h3 className="mt-2 text-lg font-semibold leading-snug text-ink">{t("result.technical.title")}</h3>
         <p className="mt-1 max-w-2xl leading-7 text-ink-soft">{t("result.technical.body")}</p>
@@ -51,11 +51,11 @@ export function OutcomeBlock({ status, outcome, canRetry, retrying, onRetry }: {
 
   const explanation = (statusPresentation(status).explanation as string) ?? "";
   return (
-    <div className={cn("rounded-lg border p-4 sm:p-5", TONES[meta.tone])} data-kind={kind}>
+    <div className={cn("rounded-xl border p-4 sm:p-5", TONES[meta.tone])} data-kind={kind}>
       <p className="flex items-center gap-2 text-sm font-semibold"><Icon className="size-4" aria-hidden />{t(meta.labelKey)}</p>
       {outcome ? (
         <>
-          <h3 className="mt-2 text-xl font-semibold leading-snug text-ink">{safeEvidenceText(outcome.headline)}</h3>
+          <h3 className="headline mt-2 text-[1.625rem] text-ink">{safeEvidenceText(outcome.headline)}</h3>
           <p className="mt-1.5 max-w-2xl leading-7 text-ink-soft">{safeEvidenceText(outcome.why)}</p>
           {outcome.nextStep && <p className="mt-3 max-w-2xl text-sm leading-6 text-ink"><span className="font-semibold">{t("result.next")}:</span> {safeEvidenceText(outcome.nextStep)}</p>}
         </>

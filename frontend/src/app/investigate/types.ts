@@ -45,8 +45,6 @@ export type TriagePreview = {
   draft_id: string | null;
   claims: TriageClaim[];
   clarification_question?: string | null;
-  triage_provider?: string;
-  triage_model?: string;
 };
 export type EvidenceRelationship = {
   claim_id: string;

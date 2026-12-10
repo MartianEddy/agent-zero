@@ -1,31 +1,39 @@
 @import "tailwindcss";
 
 /*
- * Agent 0 design tokens.
- * Calm, editorial, high-contrast. One brand accent (lime, from the logo) used sparingly;
- * verdict colours always pair with a text label and an icon, never colour alone.
+ * Agent Zero design tokens.
+ *
+ * Direction: night chrome, paper canvas. Near-black surfaces carry the brand and the navigation;
+ * evidence is read on warm paper. One accent (lime, from the logo ring) marks the primary action and
+ * the current place, never decoration. Headlines use an editorial serif for trust; everything that is
+ * operated (labels, controls, data) uses Geist. Verdict colours always pair with a word and an icon.
+ *
+ * Type scale (one scale, used everywhere): caption 12 / small 14 / body 16 / lead 18 / h3 20 / h2 30-40 / h1 36-56 / display 44-76.
+ * Space: 4px base. Radius: 6 / 10 / 14 / 20. Motion: 120 / 180 / 260 ms, strong ease-out.
  */
 @theme {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --font-display: var(--font-display-serif), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
 
-  --color-bg: #f6f8f1;
+  /* Paper and ink */
+  --color-bg: #f7f7f2;
   --color-surface: #ffffff;
-  --color-subtle: #f2f3ee;
-  --color-line: #e3e5dd;
-  --color-line-strong: #cfd3c7;
-  --color-ink: #151915;
-  --color-ink-soft: #2b312a;
-  --color-muted: #5b6358;
-  --color-faint: #667061;
+  --color-subtle: #f0f0ea;
+  --color-line: #e5e5dc;
+  --color-line-strong: #cdcfc4;
+  --color-ink: #0f130f;
+  --color-ink-soft: #272d26;
+  --color-muted: #565e53;
+  --color-faint: #636c5f;
 
-  /* Night surfaces for hero, header and footer */
-  --color-night: #070c09;
-  --color-night-2: #0d1612;
-  --color-night-3: #15221b;
-  --color-night-line: #243329;
+  /* Night surfaces: header, sidebar, hero, footer, sign-in panel */
+  --color-night: #080b09;
+  --color-night-2: #0e1410;
+  --color-night-3: #161f19;
+  --color-night-line: #243027;
 
-  /* Supporting accents. Each is paired with a soft tint for light surfaces. */
+  /* Supporting hues. Kept for data and status only, not for decoration. */
   --color-teal: #14d3b4;
   --color-teal-soft: #d9f8f0;
   --color-sky: #4cc3ff;
@@ -38,11 +46,13 @@
   --color-coral-soft: #ffe3df;
   --color-lime-soft: #e7ffc8;
 
+  /* Brand accent */
   --color-brand: #a3ff47;
-  --color-brand-soft: #e9ffd0;
+  --color-brand-soft: #eefadb;
   --color-brand-ink: #2d5a0f;
-  --color-brand-strong: #8fe632;
+  --color-brand-strong: #92ef34;
 
+  /* Outcome colours */
   --color-ok-bg: #e3f5e8;
   --color-ok-fg: #17603a;
   --color-bad-bg: #fbe5e2;
@@ -56,23 +66,66 @@
   --color-info-bg: #e1eff8;
   --color-info-fg: #245a78;
 
+  /* Radius */
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-xl: 20px;
 
-  --shadow-card: 0 1px 2px rgb(21 25 21 / 4%), 0 8px 24px rgb(21 25 21 / 5%);
-  --shadow-pop: 0 12px 40px rgb(21 25 21 / 14%);
+  /* Elevation: hairline first, shadow only where it explains lift */
+  --shadow-card: 0 1px 0 rgb(15 19 15 / 3%), 0 1px 2px rgb(15 19 15 / 4%);
+  --shadow-raised: 0 1px 2px rgb(15 19 15 / 5%), 0 8px 24px -8px rgb(15 19 15 / 10%);
+  --shadow-pop: 0 16px 48px -12px rgb(15 19 15 / 22%);
 
-  --animate-fade-in: fade-in 180ms ease-out;
+  /* Type scale */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.25rem;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.5rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.75rem;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.85rem;
+  --text-h3: 1.25rem;
+  --text-h3--line-height: 1.75rem;
+  --text-h2: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem);
+  --text-h2--line-height: 1.12;
+  --text-h1: clamp(2.25rem, 1.6rem + 2.8vw, 3.5rem);
+  --text-h1--line-height: 1.05;
+  --text-display: clamp(2.75rem, 1.7rem + 5vw, 4.75rem);
+  --text-display--line-height: 1;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 260ms;
+
+  --animate-fade-in: fade-in 180ms var(--ease-out);
+  --animate-pop-in: pop-in 180ms var(--ease-out);
   @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes pop-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-float-slow: float 9s ease-in-out infinite;
+  --animate-shimmer: shimmer 2.4s linear infinite;
+  --animate-pulse-ring: pulse-ring 2.4s cubic-bezier(.2,.6,.3,1) infinite;
+  --animate-calm-slide: calm-slide 2.4s ease-in-out infinite;
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  @keyframes shimmer { to { background-position: 200% 0; } }
+  @keyframes pulse-ring { 0% { transform: scale(.8); opacity: .8; } 100% { transform: scale(1.8); opacity: 0; } }
+  /* Calm waiting indicator: a soft segment drifting along a track. It never fills, so it cannot suggest a percentage. */
+  @keyframes calm-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(330%); } }
 }
 
 @layer base {
   html { scroll-behavior: smooth; color-scheme: light; }
-  body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); font-size: 1rem; line-height: 1.6; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; font-feature-settings: "cv11", "ss01"; overflow-x: clip; }
   ::selection { background: var(--color-brand); color: var(--color-ink); }
   :focus-visible { outline: 2px solid var(--color-brand-ink); outline-offset: 3px; border-radius: 4px; }
+  .on-night :focus-visible, [data-night] :focus-visible { outline-color: var(--color-brand); }
   h1, h2, h3, h4 { text-wrap: balance; letter-spacing: -0.02em; }
   p { text-wrap: pretty; }
   button, [role="button"], a { -webkit-tap-highlight-color: transparent; }
@@ -82,30 +135,45 @@
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
 
+/* Headlines: serif for voice, tight and optically even. */
+@utility headline {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+@utility eyebrow {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
 
-/* Reusable effects. Pure CSS, so they cost no JavaScript. */
+/* Surfaces and effects. Pure CSS. */
 @utility bg-grid-dark {
   background-image:
-    linear-gradient(to right, rgb(163 255 71 / 7%) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(163 255 71 / 7%) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 40%, transparent 100%);
+    linear-gradient(to right, rgb(255 255 255 / 4%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 4%) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 20%, #000 30%, transparent 100%);
 }
 @utility bg-grid-light {
   background-image:
-    linear-gradient(to right, rgb(21 25 21 / 5%) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(21 25 21 / 5%) 1px, transparent 1px);
+    linear-gradient(to right, rgb(15 19 15 / 4%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(15 19 15 / 4%) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(ellipse 80% 80% at 50% 0%, #000 30%, transparent 100%);
 }
 @utility glass {
-  background: linear-gradient(145deg, rgb(255 255 255 / 10%), rgb(255 255 255 / 3%));
-  border: 1px solid rgb(255 255 255 / 12%);
+  background: rgb(255 255 255 / 5%);
+  border: 1px solid rgb(255 255 255 / 10%);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
 @utility text-gradient {
-  background: linear-gradient(100deg, #a3ff47 0%, #14d3b4 55%, #4cc3ff 100%);
+  background: linear-gradient(100deg, #a3ff47 0%, #7ee8a0 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -118,7 +186,7 @@
     inset: 0;
     padding: 1px;
     border-radius: inherit;
-    background: linear-gradient(135deg, rgb(163 255 71 / 70%), rgb(20 211 180 / 30%) 40%, transparent 70%);
+    background: linear-gradient(135deg, rgb(163 255 71 / 50%), rgb(255 255 255 / 6%) 45%, transparent 75%);
     mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     mask-composite: exclude;
     -webkit-mask-composite: xor;
@@ -128,20 +196,9 @@
 @utility shadow-glow {
   box-shadow: 0 0 0 1px rgb(163 255 71 / 30%), 0 10px 40px -8px rgb(163 255 71 / 45%);
 }
-
-@theme {
-  --animate-float: float 6s ease-in-out infinite;
-  --animate-float-slow: float 9s ease-in-out infinite;
-  --animate-shimmer: shimmer 2.4s linear infinite;
-  --animate-pulse-ring: pulse-ring 2.4s cubic-bezier(.2,.6,.3,1) infinite;
-  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-  @keyframes shimmer { to { background-position: 200% 0; } }
-  @keyframes pulse-ring { 0% { transform: scale(.8); opacity: .8; } 100% { transform: scale(1.8); opacity: 0; } }
-}
-
-/* Calm waiting indicator: a soft segment drifting along a track. It never fills up, so it cannot
-   suggest a percentage. Under prefers-reduced-motion it is replaced by a static track. */
-@theme {
-  --animate-calm-slide: calm-slide 2.4s ease-in-out infinite;
-  @keyframes calm-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(330%); } }
+/* Soft lime wash behind night heroes. One light source, top centre. */
+@utility night-wash {
+  background:
+    radial-gradient(60% 50% at 50% -10%, rgb(163 255 71 / 14%), transparent 70%),
+    var(--color-night);
 }

@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { LogIn, LogOut, ShieldCheck, UserRound } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { LogIn, LogOut, UserRound } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { forgetAuth, useAuthStatus } from "@/lib/use-auth";
 import { cn } from "@/lib/utils";
@@ -16,42 +15,39 @@ async function signOut(router: ReturnType<typeof useRouter>) {
   router.refresh();
 }
 
-/** Sign-in state in the workspace sidebar. Shows what signing in gets you, or that you are in. */
+/**
+ * Account block at the bottom of the workspace sidebar (night surface). Signed in: who you are, a link to
+ * the account page and a sign-out button. Signed out: one sentence about what signing in keeps, and a button.
+ */
 export function AccountCard({ next }: { next: string }) {
   const { t } = useI18n();
   const status = useAuthStatus();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  if (status === "loading") return <div className="h-[132px] animate-pulse rounded-lg bg-subtle" aria-hidden />;
-  if (status === "off") {
-    return (
-      <div className="rounded-lg border border-line bg-subtle/60 p-3.5">
-        <p className="text-xs leading-5 text-muted">{t("auth.card.off")}</p>
-      </div>
-    );
-  }
+  if (status === "loading") return <div className="h-14 animate-pulse rounded-lg bg-white/5 motion-reduce:animate-none" aria-hidden />;
+  if (status === "off") return <p className="rounded-lg border border-white/10 px-3 py-2.5 text-caption text-white/60">{t("auth.card.off")}</p>;
   if (status === "in") {
     return (
-      <div className="rounded-lg border border-brand-ink/20 bg-brand-soft/60 p-3.5">
-        <p className="flex items-center gap-1.5 text-xs font-semibold text-brand-ink"><ShieldCheck className="size-4" aria-hidden />{t("auth.card.in.title")}</p>
-        <p className="mt-1 text-xs leading-5 text-ink-soft">{t("auth.card.in.text")}</p>
-        <div className="mt-3 flex gap-2">
-          <Button asChild size="sm" variant="outline" className="flex-1"><Link href="/account"><UserRound aria-hidden />{t("auth.account")}</Link></Button>
-          <Button size="sm" variant="ghost" disabled={busy} onClick={() => { setBusy(true); void signOut(router); }}><LogOut aria-hidden />{t("auth.signout")}</Button>
-        </div>
+      <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] p-1.5">
+        <Link href="/account" className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 text-white/85 transition-colors hover:bg-white/10 hover:text-white">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand/15 text-brand"><UserRound className="size-4" aria-hidden /></span>
+          <span className="min-w-0"><span className="block truncate text-small font-medium leading-5">{t("auth.account")}</span><span className="block truncate text-caption leading-4 text-white/60">{t("auth.card.in.short")}</span></span>
+        </Link>
+        <button type="button" disabled={busy} aria-label={t("auth.signout")} title={t("auth.signout")} onClick={() => { setBusy(true); void signOut(router); }}
+          className="grid size-11 shrink-0 place-items-center rounded-md text-white/65 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"><LogOut className="size-4" aria-hidden /></button>
       </div>
     );
   }
   return (
-    <div className="rounded-lg border border-line bg-surface p-3.5 shadow-card">
-      <p className="text-sm font-semibold">{t("auth.card.out.title")}</p>
-      <p className="mt-1 text-xs leading-5 text-muted">{t("auth.card.out.text")}</p>
-      <Button asChild size="sm" className="mt-3 w-full"><Link href={`/login?next=${encodeURIComponent(next)}`}><LogIn aria-hidden />{t("auth.signin")}</Link></Button>
+    <div className="rounded-lg border border-white/10 bg-white/[0.04] p-3.5">
+      <p className="text-small font-medium text-white">{t("auth.card.out.title")}</p>
+      <p className="mt-1 text-caption text-white/60">{t("auth.card.out.text")}</p>
+      <Link href={`/login?next=${encodeURIComponent(next)}`} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-brand text-small font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-brand-strong active:scale-[.97]"><LogIn className="size-4" aria-hidden />{t("auth.signin")}</Link>
     </div>
   );
 }
 
-/** A small sign-in or account link for headers. Renders nothing while sign-in is off. */
+/** Sign-in or account link for headers. Renders nothing while sign-in is off. */
 export function AccountLink({ tone = "light", className }: { tone?: "light" | "dark"; className?: string }) {
   const { t } = useI18n();
   const status = useAuthStatus();
@@ -61,9 +57,8 @@ export function AccountLink({ tone = "light", className }: { tone?: "light" | "d
     <Link
       href={signedIn ? "/account" : "/login"}
       className={cn(
-        "inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-semibold transition-colors",
-        tone === "dark" ? "text-white/85 hover:bg-white/10 hover:text-white" : "text-ink-soft hover:bg-subtle",
-        !signedIn && (tone === "dark" ? "border border-white/25" : "border border-line-strong bg-surface"),
+        "inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-small font-medium transition-colors",
+        tone === "dark" ? "text-white/80 hover:bg-white/10 hover:text-white" : "text-ink-soft hover:bg-subtle",
         className,
       )}
     >

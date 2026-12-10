@@ -109,7 +109,7 @@ export function LoginForm({ next }: { next: string }) {
 
   if (step === "phone") {
     return (
-      <form onSubmit={sendCode} className="mt-8 rounded-xl border border-line bg-surface p-5 shadow-card" noValidate>
+      <form onSubmit={sendCode} className="mt-8" noValidate>
         <Label htmlFor={`${id}-phone`}>{t("login.phone")}</Label>
         <div className="flex gap-2">
           <Select aria-label={t("login.country")} value={country} onChange={(e) => { setCountry(e.target.value as CountryCode); setPhone(""); }} className="w-32 shrink-0">
@@ -134,7 +134,7 @@ export function LoginForm({ next }: { next: string }) {
 
   if (step === "code") {
     return (
-      <form onSubmit={verify} className="mt-8 rounded-xl border border-line bg-surface p-5 shadow-card" noValidate>
+      <form onSubmit={verify} className="mt-8" noValidate>
         <p className="text-sm leading-6 text-muted">{t("login.code.sent", { phone: parsed?.formatInternational() ?? "" })}</p>
         <Label htmlFor={`${id}-code`} className="mt-5">{t("login.code.label")}</Label>
         <Input id={`${id}-code`} value={code} onChange={(e) => onCodeChange(e.target.value)} autoComplete="one-time-code" inputMode="numeric" autoFocus spellCheck={false} maxLength={6} placeholder="123456" className="font-mono text-lg tracking-[0.4em]" aria-describedby={error ? errorId : undefined} />
@@ -154,7 +154,7 @@ export function LoginForm({ next }: { next: string }) {
   }
 
   return (
-    <form onSubmit={verify} className="mt-8 rounded-xl border border-line bg-surface p-5 shadow-card" noValidate>
+    <form onSubmit={verify} className="mt-8" noValidate>
       <h2 className="text-base font-semibold">{t("login.chat.title")}</h2>
       <ol className="mt-3 space-y-3 text-sm leading-6 text-muted">
         <li><span className="font-semibold text-ink">1.</span> {t("login.chat.1.pre")} <code className="rounded bg-brand-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-brand-ink">LOGIN</code> {t("login.chat.1.post")}</li>

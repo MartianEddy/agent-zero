@@ -3,17 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
-import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { AccountLink } from "@/components/auth/AccountChip";
 import { LanguageToggle } from "./LanguageToggle";
 import { cn } from "@/lib/utils";
-import { MORE_LINKS, PRIMARY_NAV } from "./nav";
+import { COMPANY_LINKS, PUBLIC_NAV } from "./nav";
 
+const cta = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md bg-brand px-4 text-small font-semibold text-ink transition-[background-color,transform] duration-150 ease-out hover:bg-brand-strong active:scale-[.97]";
+
+/** Public header: night, one row. Learn links on the left of centre, account and one primary action on the right. */
 export function SiteHeader() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -26,40 +28,48 @@ export function SiteHeader() {
   }, []);
 
   return (
-    <header className={cn("sticky top-0 z-40 border-b transition-colors duration-300", scrolled || open ? "border-night-line bg-night/90 backdrop-blur-md" : "border-transparent bg-night")}>
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-6 px-5 sm:px-8">
+    <header data-night className={cn("sticky top-0 z-40 border-b transition-[background-color,border-color] duration-200", scrolled || open ? "border-night-line bg-night/90 backdrop-blur-md" : "border-transparent bg-night")}>
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-4 px-5 sm:px-8">
         <Link href="/" aria-label={t("nav.home")} className="shrink-0"><Logo /></Link>
-        <nav aria-label={t("nav.main")} className="ml-auto hidden items-center gap-1 lg:flex">
-          {PRIMARY_NAV.map((link) => (
-            <Link key={link.href} href={link.href} aria-current={link.match(pathname ?? "") ? "page" : undefined}
-              className={cn("rounded-md px-3 py-2 text-sm font-medium text-white/65 transition-colors hover:text-white", link.match(pathname ?? "") && "bg-white/10 text-white")}>
-              {t(link.labelKey)}
-            </Link>
-          ))}
+        <nav aria-label={t("nav.main")} className="ml-6 hidden items-center gap-0.5 lg:flex">
+          {PUBLIC_NAV.map((link) => {
+            const active = link.match(pathname);
+            return (
+              <Link key={link.href} href={link.href} aria-current={active ? "page" : undefined}
+                className={cn("relative rounded-md px-3 py-2 text-small font-medium text-white/65 transition-colors duration-150 hover:text-white", active && "text-white")}>
+                {t(link.labelKey)}
+                {active && <span aria-hidden className="absolute inset-x-3 -bottom-[13px] h-px bg-brand" />}
+              </Link>
+            );
+          })}
         </nav>
-        <LanguageToggle tone="dark" className="hidden lg:inline-flex" />
-        <AccountLink tone="dark" className="hidden lg:inline-flex" />
-        <div className="ml-auto flex items-center gap-2 lg:hidden">
+        <div className="ml-auto hidden items-center gap-2 lg:flex">
           <LanguageToggle tone="dark" />
-          <AccountLink tone="dark" className="px-2" />
-          <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 lg:hidden" aria-expanded={open} aria-controls="mobile-nav" aria-label={open ? t("nav.menu.close") : t("nav.menu.open")} onClick={() => setOpen((value) => !value)}>
-            {open ? <X /> : <Menu />}
-          </Button>
+          <AccountLink tone="dark" />
+          <Link href="/investigate" className={cta}>{t("nav.check")}<ArrowRight className="size-4" aria-hidden /></Link>
+        </div>
+        <div className="ml-auto flex items-center gap-2 lg:hidden">
+          <Link href="/investigate" className={cta}>{t("nav.check")}</Link>
+          <button type="button" aria-expanded={open} aria-controls="mobile-nav" aria-label={open ? t("nav.menu.close") : t("nav.menu.open")} onClick={() => setOpen((value) => !value)}
+            className="grid size-11 place-items-center rounded-md text-white transition-colors hover:bg-white/10">
+            {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+          </button>
         </div>
       </div>
       {open && (
         <nav id="mobile-nav" aria-label={t("nav.mobile")} className="animate-fade-in max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-night-line bg-night px-5 pb-6 pt-3 lg:hidden">
-          <ul className="grid gap-1">
-            {PRIMARY_NAV.map((link) => (
-              <li key={link.href}><Link href={link.href} onClick={() => setOpen(false)} aria-current={link.match(pathname ?? "") ? "page" : undefined} className={cn("flex min-h-12 items-center gap-3 rounded-md px-3 text-[15px] font-medium text-white/85 hover:bg-white/10", link.match(pathname ?? "") && "bg-white/10 text-white")}><link.icon className="size-4" aria-hidden />{t(link.labelKey)}</Link></li>
+          <ul className="grid gap-0.5">
+            {PUBLIC_NAV.map((link) => (
+              <li key={link.href}><Link href={link.href} onClick={() => setOpen(false)} aria-current={link.match(pathname) ? "page" : undefined} className={cn("flex min-h-12 items-center rounded-md px-3 text-[15px] font-medium text-white/80 hover:bg-white/10", link.match(pathname) && "bg-white/10 text-white")}>{t(link.labelKey)}</Link></li>
+            ))}
+            {COMPANY_LINKS.map((link) => (
+              <li key={link.href}><Link href={link.href} onClick={() => setOpen(false)} className="flex min-h-12 items-center rounded-md px-3 text-[15px] text-white/60 hover:bg-white/10 hover:text-white">{t(link.labelKey)}</Link></li>
             ))}
           </ul>
-          <p className="mb-1 mt-5 px-3 text-[11px] font-semibold uppercase tracking-wider text-white/55">{t("nav.more")}</p>
-          <ul className="grid gap-1">
-            {MORE_LINKS.map((link) => (
-              <li key={link.href}><Link href={link.href} onClick={() => setOpen(false)} className="flex min-h-11 items-center rounded-md px-3 text-sm text-white/65 hover:bg-white/10 hover:text-white">{t(link.labelKey)}</Link></li>
-            ))}
-          </ul>
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-night-line pt-4">
+            <LanguageToggle tone="dark" />
+            <AccountLink tone="dark" />
+          </div>
         </nav>
       )}
     </header>

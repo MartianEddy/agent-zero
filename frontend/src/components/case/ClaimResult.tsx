@@ -34,10 +34,10 @@ export function ClaimResult({ claim, finding, evidence, finished, dateBasis, onC
   return (
     <Card className="overflow-hidden">
       <div className="border-b border-line bg-subtle/60 px-5 py-3 sm:px-6">
-        <p className="text-xs font-semibold uppercase tracking-wider text-faint">{t("case.claim.checked")} · {CLAIM_TYPE_LABEL[claim.type] ?? claim.type}</p>
+        <p className="eyebrow text-faint">{t("case.claim.checked")} · {CLAIM_TYPE_LABEL[claim.type] ?? claim.type}</p>
       </div>
       <div className="grid gap-5 p-5 sm:p-6">
-        <h2 className="text-xl font-semibold leading-snug sm:text-2xl">{safeEvidenceText(claim.text)}</h2>
+        <h2 className="headline text-[1.75rem] sm:text-[2.125rem]">{safeEvidenceText(claim.text)}</h2>
         {dateBasis && <p className="rounded-md bg-subtle px-3 py-2 text-sm text-muted">{safeEvidenceText(dateBasis)}</p>}
 
         {finding ? (

@@ -1,22 +1,32 @@
-import { FolderOpen, Network, Plus, BookOpen, UserRound, type LucideIcon } from "lucide-react";
+import { BookOpen, CircleHelp, FolderOpen, LayoutDashboard, Network, Plus, Scale, Smartphone, type LucideIcon } from "lucide-react";
 
-export type NavItem = { label: string; labelKey: string; href: string; icon: LucideIcon; match: (path: string) => boolean };
+export type NavItem = { label: string; labelKey: string; tabKey?: string; href: string; icon: LucideIcon; match: (path: string) => boolean };
 
-/** The one top-level structure, used by the public header, the workspace sidebar and the mobile bars. */
-export const PRIMARY_NAV: readonly NavItem[] = [
-  { label: "Check a claim", labelKey: "nav.check", href: "/investigate", icon: Plus, match: (path) => path === "/investigate" },
-  { label: "My cases", labelKey: "nav.cases", href: "/investigations", icon: FolderOpen, match: (path) => path.startsWith("/investigations") },
-  { label: "Graph", labelKey: "nav.graph", href: "/graph", icon: Network, match: (path) => path.startsWith("/graph") },
-  { label: "How it works", labelKey: "nav.how", href: "/how-it-works", icon: BookOpen, match: (path) => path === "/how-it-works" },
-  { label: "Account", labelKey: "nav.account", href: "/account", icon: UserRound, match: (path) => path === "/account" || path === "/login" },
+/** The workspace. Four places, in the order people use them. Also the mobile tab bar. */
+export const APP_NAV: readonly NavItem[] = [
+  { label: "Check a claim", labelKey: "nav.check", tabKey: "nav.tab.check", href: "/investigate", icon: Plus, match: (path) => path === "/investigate" },
+  { label: "My cases", labelKey: "nav.cases", tabKey: "nav.tab.cases", href: "/investigations", icon: FolderOpen, match: (path) => path.startsWith("/investigations") },
+  { label: "Graph", labelKey: "nav.graph", tabKey: "nav.tab.graph", href: "/graph", icon: Network, match: (path) => path.startsWith("/graph") },
+  { label: "Overview", labelKey: "nav.overview", tabKey: "nav.tab.overview", href: "/dashboard", icon: LayoutDashboard, match: (path) => path === "/dashboard" },
 ];
 
-/** Supporting pages. Reachable from the menu and footer, never competing with the main five. */
-export const MORE_LINKS = [
-  { label: "Overview", labelKey: "nav.overview", href: "/dashboard" },
-  { label: "Methodology", labelKey: "nav.methodology", href: "/methodology" },
-  { label: "WhatsApp", labelKey: "nav.whatsapp", href: "/whatsapp" },
-  { label: "For teams", labelKey: "nav.teams", href: "/newsrooms" },
-  { label: "FAQ", labelKey: "nav.faq", href: "/faq" },
+/** Reading material, grouped under "Learn" in the workspace and used as the public header links. */
+export const LEARN_NAV: readonly NavItem[] = [
+  { label: "How it works", labelKey: "nav.how", href: "/how-it-works", icon: BookOpen, match: (path) => path === "/how-it-works" },
+  { label: "Methodology", labelKey: "nav.methodology", href: "/methodology", icon: Scale, match: (path) => path === "/methodology" },
+  { label: "WhatsApp", labelKey: "nav.whatsapp", href: "/whatsapp", icon: Smartphone, match: (path) => path === "/whatsapp" },
+  { label: "FAQ", labelKey: "nav.faq", href: "/faq", icon: CircleHelp, match: (path) => path === "/faq" },
+];
+
+/** Public header: the same learn links plus teams. Account and the Check a claim button sit beside them. */
+export const PUBLIC_NAV: readonly { label: string; labelKey: string; href: string; match: (path: string) => boolean }[] = [
+  ...LEARN_NAV.slice(0, 3),
+  { label: "For teams", labelKey: "nav.teams", href: "/newsrooms", match: (path) => path === "/newsrooms" },
+  LEARN_NAV[3],
+];
+
+/** Footer and menu extras. */
+export const COMPANY_LINKS = [
   { label: "About", labelKey: "nav.about", href: "/about" },
+  { label: "Privacy", labelKey: "nav.privacy", href: "/privacy" },
 ] as const;

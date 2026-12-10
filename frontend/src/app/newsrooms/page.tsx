@@ -30,14 +30,14 @@ export default function NewsroomsPage() {
       <Section>
         <SectionHeading eyebrow="Who uses it" title="Useful wherever verification happens." intro="The same careful questions matter in a newsroom, a research desk, a classroom or a public office." />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {people.map(({ icon: Icon, title, text }) => <div key={title} className="rounded-lg border border-line bg-surface p-5"><Icon className="mb-4 size-5 text-brand-ink" aria-hidden /><h3 className="font-semibold">{title}</h3><p className="mt-1.5 text-sm leading-6 text-muted">{text}</p></div>)}
+          {people.map(({ icon: Icon, title, text }) => <div key={title} className="rounded-xl border border-line bg-surface p-5 shadow-card"><Icon className="mb-4 size-5 text-brand-ink" aria-hidden /><h3 className="font-semibold">{title}</h3><p className="mt-1.5 text-sm leading-6 text-muted">{text}</p></div>)}
         </div>
       </Section>
 
       <Section tone="subtle">
         <SectionHeading eyebrow="In practice" title="Support the decision. Do not make it for people." intro="Agent 0 is an investigation aid. It keeps its limits visible and does not replace newsroom standards, expert review or personal judgment." />
         <dl className="grid gap-4 sm:grid-cols-2">
-          {moments.map(([title, text]) => <div key={title} className="rounded-lg border border-line bg-surface p-5"><dt className="font-semibold">{title}</dt><dd className="mt-1 text-sm leading-6 text-muted">{text}</dd></div>)}
+          {moments.map(([title, text]) => <div key={title} className="rounded-xl border border-line bg-surface p-5 shadow-card"><dt className="font-semibold">{title}</dt><dd className="mt-1 text-sm leading-6 text-muted">{text}</dd></div>)}
         </dl>
         <p className="mt-8 max-w-2xl text-sm leading-6 text-muted">Cases can be exported as JSON from the workspace. Team accounts are not available yet, so please do not use it for private or sensitive material.</p>
       </Section>

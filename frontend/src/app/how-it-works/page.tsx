@@ -27,14 +27,14 @@ export default function HowItWorksPage() {
     <SitePage>
       <PageHero eyebrow="How it works" title="From a question to evidence you can inspect." intro="Agent 0 makes its work easy to follow, so you can see what was checked and where the gaps remain.">
         <Button asChild size="lg"><Link href="/investigate">Start a check <ArrowRight /></Link></Button>
-        <Button asChild size="lg" variant="outline"><Link href="/methodology">Read the method</Link></Button>
+        <Button asChild size="lg" variant="glass"><Link href="/methodology">Read the method</Link></Button>
       </PageHero>
 
       <Section>
         <SectionHeading eyebrow="Five steps" title="A clear path through every check." />
         <ol className="relative grid gap-4">
           {steps.map(({ icon: Icon, title, text }, index) => (
-            <li key={title} className="grid gap-4 rounded-lg border border-line bg-surface p-5 sm:grid-cols-[auto_1fr] sm:gap-6 sm:p-6">
+            <li key={title} className="grid gap-4 rounded-xl border border-line bg-surface p-5 shadow-card sm:grid-cols-[auto_1fr] sm:gap-6 sm:p-6">
               <div className="flex items-center gap-4 sm:flex-col sm:items-start"><span className="grid size-11 place-items-center rounded-md bg-brand-soft text-brand-ink"><Icon className="size-5" aria-hidden /></span><span className="font-mono text-xs text-faint">Step {index + 1}</span></div>
               <div><h3 className="text-lg font-semibold">{title}</h3><p className="mt-1.5 max-w-2xl leading-7 text-muted">{text}</p></div>
             </li>
@@ -45,7 +45,7 @@ export default function HowItWorksPage() {
       <Section tone="subtle">
         <SectionHeading eyebrow="Reading a result" title="A result is a starting point for your judgment." intro="A missing source does not make a claim false. A source count is not a verdict. When Agent 0 cannot establish something, it says so." />
         <div className="grid gap-4 sm:grid-cols-2">
-          {reading.map((item) => <div key={item.title} className="rounded-lg border border-line bg-surface p-5"><FileSearch className="mb-3 size-5 text-brand-ink" aria-hidden /><h3 className="font-semibold">{item.title}</h3><p className="mt-1 text-sm leading-6 text-muted">{item.text}</p></div>)}
+          {reading.map((item) => <div key={item.title} className="rounded-xl border border-line bg-surface p-5 shadow-card"><FileSearch className="mb-3 size-5 text-brand-ink" aria-hidden /><h3 className="font-semibold">{item.title}</h3><p className="mt-1 text-sm leading-6 text-muted">{item.text}</p></div>)}
         </div>
       </Section>
 
