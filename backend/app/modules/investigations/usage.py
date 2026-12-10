@@ -14,6 +14,24 @@ from app.modules.investigations.models import (
 )
 
 
+def limit_for_kind(kind: object) -> int:
+    """The model-call cap for one case: the base cap, plus one for an image or video case,
+    which also needs a visual review."""
+    settings = get_settings()
+    base = settings.max_model_calls_per_investigation
+    if getattr(kind, "value", kind) in {"IMAGE", "VIDEO"}:
+        return base + max(0, int(getattr(settings, "media_model_call_bonus", 0) or 0))
+    return base
+
+
+def model_call_limit(session: Session, investigation_id: UUID) -> int:
+    from app.modules.investigations.models import Investigation
+
+    return limit_for_kind(
+        session.scalar(select(Investigation.input_type).where(Investigation.id == investigation_id))
+    )
+
+
 class ModelCallBudgetExceeded(RuntimeError):
     def __init__(self, message: str, *, reset_at: datetime | None = None) -> None:
         self.reset_at = reset_at
@@ -60,7 +78,7 @@ class ModelCallBudget:
         self.investigation_id = investigation_id
         self.conversation_id = conversation_id
         self.limit = (
-            get_settings().max_model_calls_per_investigation
+            model_call_limit(session, investigation_id)
             if investigation_id is not None
             else get_settings().max_model_calls_per_whatsapp_conversation
         )

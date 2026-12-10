@@ -31,7 +31,7 @@ from app.modules.investigations.service import (
     InvestigationRetryUnavailable,
     is_retryable_failure_code,
 )
-from app.modules.investigations.usage import ModelCallBudgetExceeded
+from app.modules.investigations.usage import ModelCallBudgetExceeded, limit_for_kind
 from app.modules.sources.registry import SUFFIX_ENTRIES, lookup_source
 
 
@@ -155,7 +155,8 @@ def _retry_available(session: Session, investigation: Investigation) -> bool:
         select(InvestigationUsage).where(InvestigationUsage.investigation_id == investigation.id)
     )
     return (
-        usage is None or usage.model_calls < ports.get_settings().max_model_calls_per_investigation
+        usage is None
+        or usage.model_calls < limit_for_kind(getattr(investigation, "input_type", None))
     )
 
 
@@ -608,7 +609,7 @@ def _retry_message(
             session,
             investigation=investigation,
             actor="whatsapp-user",
-            max_model_calls=settings.max_model_calls_per_investigation,
+            max_model_calls=limit_for_kind(getattr(investigation, "input_type", None)),
         )
     except InvestigationRetryUnavailable as exc:
         keys = {

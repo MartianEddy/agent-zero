@@ -273,3 +273,17 @@ def test_failure_reasons_are_plain_sentences(session, monkeypatch) -> None:
     assert steps["FILE_DETAILS"]["status"] == "FAILED"
     assert steps["FILE_DETAILS"]["reason"] == "The file details could not be read."
     assert steps["FILE_DETAILS"]["reason"] and "analysis failed" not in str(summary)
+
+
+def test_media_cases_get_one_more_model_call():
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from app.modules.investigations import usage
+
+    settings = SimpleNamespace(max_model_calls_per_investigation=4, media_model_call_bonus=1)
+    for kind, expected in (("IMAGE", 5), ("VIDEO", 5), ("TEXT", 4), ("URL", 4)):
+        session = SimpleNamespace(scalar=lambda _stmt, k=kind: k)
+        with patch.object(usage, "get_settings", return_value=settings):
+            assert usage.model_call_limit(session, uuid4()) == expected
+            assert usage.limit_for_kind(kind) == expected

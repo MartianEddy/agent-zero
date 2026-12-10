@@ -261,6 +261,8 @@ def public_tool_name(name: str | None) -> str | None:
     return _PUBLIC_TOOL_NAMES.get(name.lower(), "search")
 
 
+from app.modules.investigations.usage import limit_for_kind  # noqa: E402
+
 router = APIRouter(
     prefix="/investigations",
     tags=["investigations"],
@@ -605,7 +607,7 @@ def retry_investigation(investigation_id: UUID, session: DbSession) -> Investiga
             session,
             investigation=investigation,
             actor="local-development-user",
-            max_model_calls=get_settings().max_model_calls_per_investigation,
+            max_model_calls=limit_for_kind(getattr(investigation, "input_type", None)),
         )
     except InvestigationRetryUnavailable as exc:
         details = {
@@ -978,7 +980,7 @@ def get_investigation_results(investigation_id: UUID, session: DbSession) -> dic
             and latest_job.status not in {"QUEUED", "RUNNING"}
             and (
                 usage is None
-                or usage.model_calls < get_settings().max_model_calls_per_investigation
+                or usage.model_calls < limit_for_kind(getattr(investigation, "input_type", None))
             )
         ),
         "media_assets": media_assets_payload(session, media_assets),

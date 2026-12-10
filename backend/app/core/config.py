@@ -65,6 +65,8 @@ class Settings(BaseSettings):
     # Hard cap when a PDF is streamed to a temporary file instead of memory.
     source_pdf_max_download_bytes: int = 125_000_000
     max_model_calls_per_investigation: int = 4
+    # An image or video case also gets one visual review, so it may make one more call.
+    media_model_call_bonus: int = 1
     # Off by default. When on, redacted prompts and outputs are stored for evaluation and
     # training. Enable only after consent and retention decisions are recorded.
     capture_stage_samples: bool = False
