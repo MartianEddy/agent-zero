@@ -90,8 +90,17 @@ def process_investigation(session: Session, *, job_id: UUID) -> str:
         job.status = "COMPLETE"
         session.commit()
         return "complete"
-    case_deadline = ports.monotonic() + getattr(
-        ports.get_settings(), "investigation_deadline_seconds", 120.0
+    settings_now = ports.get_settings()
+    media_bonus = (
+        float(getattr(settings_now, "media_deadline_bonus_seconds", 0.0) or 0.0)
+        if getattr(investigation.input_type, "value", investigation.input_type)
+        in {"IMAGE", "VIDEO"}
+        else 0.0
+    )
+    case_deadline = (
+        ports.monotonic()
+        + getattr(settings_now, "investigation_deadline_seconds", 120.0)
+        + media_bonus
     )
     # Searching and reading stop early enough to leave the evidence review its time:
     # without it a case ends "not enough evidence" even when supporting passages were read.

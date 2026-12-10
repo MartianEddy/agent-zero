@@ -89,6 +89,8 @@ class Settings(BaseSettings):
     max_retry_after_seconds: float = 5.0
     model_request_timeout_seconds: float = 45.0
     investigation_deadline_seconds: float = 120.0
+    # Image and video cases also read the media and ask for a visual review, so they get more time.
+    media_deadline_bonus_seconds: float = 45.0
     max_model_input_chars: int = 12_000
     clickcast_api_token: SecretStr | None = None
     clickcast_identity_key: SecretStr | None = None

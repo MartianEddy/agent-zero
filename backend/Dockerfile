@@ -1,7 +1,10 @@
 FROM python:3.12-slim
 
+# PYTHONPATH: child processes (the C2PA check runs in a spawned process) must find the `app`
+# package even when the parent was started by the `celery` launcher.
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app
 
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && \

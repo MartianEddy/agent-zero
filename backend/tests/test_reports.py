@@ -356,3 +356,12 @@ def test_case_results_api_names_no_tool_or_model_vendor():
         assert "openai" not in public and "exa" not in public and "jina" not in public
     assert public_tool_name("some_new_vendor") == "search"
     assert public_tool_name(None) is None
+
+
+def test_discovery_methods_name_no_vendor():
+    from app.modules.investigations.routes import public_discovery_method
+
+    assert public_discovery_method("OPENAI_WEB_SEARCH") == "WEB_SEARCH"
+    assert public_discovery_method("EXA") == "SEARCH_INDEX"
+    assert public_discovery_method("SUBMITTED_URL") == "SUBMITTED_URL"
+    assert public_discovery_method("MODEL_PROPOSED") == "MODEL_PROPOSED"

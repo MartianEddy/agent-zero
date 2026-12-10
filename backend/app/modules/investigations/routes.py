@@ -239,6 +239,22 @@ _PUBLIC_TOOL_NAMES = {
 }
 
 
+# Discovery methods the web app reads (SUBMITTED_URL, MODEL_PROPOSED) pass through; the names of
+# search vendors become the kind of tool.
+_PUBLIC_DISCOVERY = {"OPENAI_WEB_SEARCH": "WEB_SEARCH", "EXA": "SEARCH_INDEX"}
+
+
+def public_discovery_method(name: str | None) -> str | None:
+    if not name:
+        return name
+    upper = name.upper()
+    if upper in _PUBLIC_DISCOVERY:
+        return _PUBLIC_DISCOVERY[upper]
+    if any(vendor in upper for vendor in ("OPENAI", "EXA", "JINA", "GPT")):
+        return "SEARCH"
+    return name
+
+
 def public_tool_name(name: str | None) -> str | None:
     if not name:
         return name
@@ -995,7 +1011,7 @@ def get_investigation_results(investigation_id: UUID, session: DbSession) -> dic
                 "retrieval_failure_reason": item.retrieval_failure_reason,
                 "retrieval_provider": public_tool_name(item.retrieval_provider),
                 "retrieved_at": item.retrieved_at,
-                "discovery_method": item.discovery_method,
+                "discovery_method": public_discovery_method(item.discovery_method),
                 "discovery_trace_id": (
                     str(item.discovery_trace_id) if item.discovery_trace_id else None
                 ),
