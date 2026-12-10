@@ -64,7 +64,8 @@ class Settings(BaseSettings):
     source_pdf_ocr_budget_seconds: float = 40.0
     # Hard cap when a PDF is streamed to a temporary file instead of memory.
     source_pdf_max_download_bytes: int = 125_000_000
-    max_model_calls_per_investigation: int = 4
+    # One failed provider attempt plus its retry costs two calls, so 4 left image cases short.
+    max_model_calls_per_investigation: int = 6
     # An image or video case also gets one visual review, so it may make one more call.
     media_model_call_bonus: int = 1
     # Off by default. When on, redacted prompts and outputs are stored for evaluation and
