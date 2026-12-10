@@ -1,5 +1,6 @@
 "use client";
 
+import { reportUrl } from "@/lib/result.mjs";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, Download, ExternalLink, Link2, ListChecks, LoaderCircle, RotateCcw, Share2 } from "lucide-react";
@@ -133,7 +134,7 @@ export function CaseView({ id }: { id: string }) {
           actions={<>
             <Button variant="outline" size="sm" onClick={() => void copyLink()}><Link2 aria-hidden /> {t("case.copylink")}</Button>
             {canShare && <Button variant="outline" size="sm" onClick={() => void share()}><Share2 aria-hidden /> {t("case.share")}</Button>}
-            {results && <Button asChild variant="outline" size="sm"><a href={`/api/investigations/${investigation.id}/export`} download><Download aria-hidden /> {t("case.export")}</a></Button>}
+            {results && <Button asChild variant="outline" size="sm"><a href={reportUrl(investigation.id, "pdf")} download><Download aria-hidden /> {t("case.export")}</a></Button>}
             {finished && results && retryable && !stopped && <Button size="sm" variant="dark" disabled={retrying} onClick={() => void doRetry()}>{retrying ? <LoaderCircle className="animate-spin" aria-hidden /> : <RotateCcw aria-hidden />} {t("case.retry")}</Button>}
           </>} />
 

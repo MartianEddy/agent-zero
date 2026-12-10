@@ -77,9 +77,10 @@ test("share text works without a link and in Kiswahili, and long claims are shor
 });
 
 test("report urls and the probe only treat an explicit success as 'available'", () => {
-  assert.equal(reportUrl("a b"), "/api/investigations/a%20b/report?format=html");
+  assert.equal(reportUrl("a b"), "/api/investigations/a%20b/report?format=pdf");
   assert.equal(reportUrl("x", "json"), "/api/investigations/x/report?format=json");
-  assert.equal(reportUrl("x", "pdf"), "/api/investigations/x/report?format=html");
+  assert.equal(reportUrl("x", "html"), "/api/investigations/x/report?format=html");
+  assert.equal(reportUrl("x", "exe"), "/api/investigations/x/report?format=pdf");
   assert.match(reportProbeUrl("x"), /probe=1$/);
   for (const [status, expected] of [[200, "available"], [204, "available"], [404, "unavailable"], [405, "unavailable"], [500, "unavailable"], [401, "unavailable"], [0, "unavailable"]]) {
     assert.equal(interpretProbe(status), expected, String(status));

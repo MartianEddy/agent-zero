@@ -98,8 +98,12 @@ export function buildShareText(t, { claim, headline, why, reference, url }) {
   return url ? t("decide.share.template", { ...vars, url }) : t("decide.share.template.nourl", vars);
 }
 
-export function reportUrl(id, format = "html") {
-  return `/api/investigations/${encodeURIComponent(id)}/report?format=${format === "json" ? "json" : "html"}`;
+const REPORT_FORMATS = new Set(["pdf", "html", "json"]);
+
+/** The branded PDF is the default download; HTML and JSON stay available for tools. */
+export function reportUrl(id, format = "pdf") {
+  const chosen = REPORT_FORMATS.has(format) ? format : "pdf";
+  return `/api/investigations/${encodeURIComponent(id)}/report?format=${chosen}`;
 }
 
 export function reportProbeUrl(id) {

@@ -29,6 +29,8 @@ dependencies = [
     "rapidfuzz>=3.9,<4.0",
     # Offline language identification, includes Kiswahili.
     "py3langid>=0.3,<1.0",
+    # Branded PDF evidence reports, pure Python (BSD licence).
+    "reportlab>=4.2,<6.0",
 ]
 
 [project.optional-dependencies]

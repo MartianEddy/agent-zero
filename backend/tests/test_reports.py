@@ -1,5 +1,6 @@
 """Evidence report: content, escaping, owner isolation, undecided reasons."""
 
+import io
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -280,7 +281,7 @@ def test_route_json_and_html_for_owner(world):
 def test_route_other_owner_gets_404_and_nothing_leaks(world):
     with world.factory() as s:
         inv = make_case(s, owner_of(ALICE))
-    for fmt in ("json", "html"):
+    for fmt in ("json", "html", "pdf"):
         r = world.http.get(
             f"/api/v1/investigations/{inv.id}/report?format={fmt}", headers=headers(BOB)
         )
@@ -295,6 +296,53 @@ def test_route_requires_web_proxy_and_valid_format(world):
         inv = make_case(s, owner_of(ALICE))
     assert world.http.get(f"/api/v1/investigations/{inv.id}/report").status_code == 401
     bad = world.http.get(
-        f"/api/v1/investigations/{inv.id}/report?format=pdf", headers=headers(ALICE)
+        f"/api/v1/investigations/{inv.id}/report?format=docx", headers=headers(ALICE)
     )
     assert bad.status_code == 422
+
+
+def test_route_pdf_for_owner_is_a_branded_download(world):
+    with world.factory() as s:
+        inv = make_case(s, owner_of(ALICE))
+    r = world.http.get(
+        f"/api/v1/investigations/{inv.id}/report?format=pdf", headers=headers(ALICE)
+    )
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "application/pdf"
+    assert r.content.startswith(b"%PDF-")
+    assert f'filename="agent-zero-{inv.reference}.pdf"' in r.headers["content-disposition"]
+    assert r.headers["cache-control"] == "no-store"
+
+
+def test_pdf_escapes_hostile_text_and_links_only_web_urls(world):
+    from pypdf import PdfReader
+
+    from app.modules.reports.pdf import render_report_pdf
+
+    with world.factory() as s:
+        inv = make_case(s, owner_of(ALICE), claim=HOSTILE, passage=HOSTILE)
+        report = build_report(s, owner_of(ALICE), inv.id)
+    report["claims"][0]["sources"][0]["url"] = "javascript:alert(1)"
+    pdf = render_report_pdf(report)
+    reader = PdfReader(io.BytesIO(pdf))
+    text = "".join(page.extract_text() for page in reader.pages)
+    assert inv.reference in text and "You decide".upper() in text.upper()
+    assert "AI investigates. Humans decide." in text
+    assert b"javascript:" not in pdf
+    assert reader.metadata.title.startswith("Agent Zero evidence report")
+
+
+def test_pdf_names_no_model_vendor(world):
+    from app.modules.reports.pdf import render_report_pdf
+
+    with world.factory() as s:
+        inv = make_case(s, owner_of(ALICE))
+        report = build_report(s, owner_of(ALICE), inv.id)
+    report["method"]["models"] = ["gpt-5-mini"]
+    report["method"]["search_providers"] = ["openai_web_search"]
+    from pypdf import PdfReader
+
+    text = "".join(
+        p.extract_text() for p in PdfReader(io.BytesIO(render_report_pdf(report))).pages
+    ).lower()
+    assert "gpt" not in text and "openai" not in text

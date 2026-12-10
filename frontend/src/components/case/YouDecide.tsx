@@ -41,7 +41,7 @@ export function YouDecide({ investigationId, reference, items, onOpenSources }: 
           <Button type="button" variant="outline" onClick={onOpenSources}><ListChecks aria-hidden />{t("decide.sources")}</Button>
           <Button type="button" variant="outline" onClick={() => void copyShare()}><Copy aria-hidden />{t("decide.copy")}</Button>
           {reportAvailable && (
-            <Button asChild variant="dark"><a href={reportUrl(investigationId, "html")} download><Download aria-hidden />{t("decide.report")}</a></Button>
+            <Button asChild variant="dark"><a href={reportUrl(investigationId, "pdf")} download><Download aria-hidden />{t("decide.report")}</a></Button>
           )}
         </div>
         {reportAvailable && <p className="mt-2"><a className="inline-flex min-h-11 items-center text-sm font-medium text-brand-ink underline-offset-4 hover:underline" href={reportUrl(investigationId, "json")} download>{t("decide.report.json")}</a></p>}
