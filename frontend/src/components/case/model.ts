@@ -4,6 +4,7 @@ import {
 } from "@/app/investigate/presentation.mjs";
 import type { Evidence, Finding, Investigation, Results, Source } from "@/app/investigate/types";
 import { ACTIVE_STATUSES } from "@/lib/api";
+import { isShowableMediaEvidence, previewAvailable as isPreviewAvailable, viewerItems } from "@/lib/media.mjs";
 import { hostOf, sourceFailureKey } from "@/lib/reasons.mjs";
 
 export type CitedEvidence = { item: Evidence; relationship: string };
@@ -23,12 +24,18 @@ export function buildCaseModel(investigation: Investigation, results: Results | 
   const finished = !ACTIVE_STATUSES.has(investigation.status);
   const completed = investigation.status === "COMPLETE";
   const claims = results?.claims ?? [];
-  const evidence = (results?.evidence ?? []).filter((item) => item.method !== "MEDIA_FINGERPRINT");
+  // Raw probe output is never shown to people, so those records are dropped here for every tab.
+  const evidence = (results?.evidence ?? []).filter((item) => item.method !== "MEDIA_FINGERPRINT" && isShowableMediaEvidence(item));
   const mediaEvidence = evidence.filter((item) => Boolean(item.media_asset));
   const mediaAssets = results?.media_assets ?? mediaEvidence.flatMap((item) => (item.media_asset ? [item.media_asset] : []));
   const originalImage = mediaAssets.find((asset) => asset.media_type === "IMAGE" && asset.role.toUpperCase() === "ORIGINAL");
   const originalVideo = mediaAssets.find((asset) => asset.media_type === "VIDEO" && asset.role.toUpperCase() === "ORIGINAL");
-  const provenance = mediaEvidence.find((item) => item.provenance)?.provenance ?? null;
+  const mediaSummary = results?.media_summary ?? null;
+  const provenance = mediaSummary?.provenance ?? mediaEvidence.find((item) => item.provenance)?.provenance ?? null;
+  const hasMedia = Boolean(originalImage || originalVideo || mediaSummary);
+  const isVideo = mediaSummary ? mediaSummary.kind === "VIDEO" : Boolean(originalVideo && !originalImage);
+  const previewReady = isPreviewAvailable(mediaSummary, finished);
+  const viewer = viewerItems(investigation.id, mediaSummary, { isVideo, previewAvailable: previewReady }) as { src: string; seconds: number | null }[];
 
   const traces = results?.search_traces ?? [];
   const providerName = (provider: string) => provider.replaceAll("_", " ").toLowerCase();
@@ -54,7 +61,7 @@ export function buildCaseModel(investigation: Investigation, results: Results | 
   });
 
   return {
-    finished, completed, claims, evidence, mediaEvidence, originalImage, originalVideo, provenance,
+    finished, completed, claims, evidence, mediaEvidence, originalImage, originalVideo, provenance, mediaSummary, hasMedia, isVideo, previewReady, viewer,
     failedProviders, searchedProviders, lanes, sourceGroups, retrievalDisabled, readerFailureKey, unopenedSources,
     unretrieved: sources.filter((s) => s.retrieval_status !== "RETRIEVED").length,
     unknowns: results ? (unknownsFromResults(results, finished) as string[]) : [],

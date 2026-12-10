@@ -317,14 +317,26 @@ export function technicalMetadata(content) {
 
 const NORMALIZATION_LIMITATION = "EXIF and C2PA provenance were not analyzed in this pass.";
 
-/** @param {string} value */
-function humanizeLimitation(value) {
-  if (/C2PA|content credentials?.*(failed|error|did not complete)|(?:failed|error|did not complete).*content credentials?/i.test(value)) {
+/**
+ * Plain wording for a media limitation. Specific mappings come first, so each failure says which check
+ * did not finish. Only an unrecognised media message falls through to the general sentence.
+ * @param {string} value
+ */
+export function humanizeLimitation(value) {
+  if (/C2PA|content credentials?.*(failed|error|did not complete|could not)|(?:failed|error|did not complete).*content credentials?/i.test(value)) {
     return "Agent 0 couldn’t check the content credentials attached to this image.";
   }
+  if (/FILE_METADATA|file details could not be read/i.test(value)) return "The file details could not be read.";
+  if (/PERCEPTUAL_HASH|image fingerprint could not/i.test(value)) {
+    return "The image fingerprint could not be made, so it was not compared with earlier checks.";
+  }
   if (/EXIF/i.test(value)) return "Some information stored in the image file was unavailable.";
-  if (/visual interpretation|visual analysis/i.test(value)) return "Agent 0 couldn’t examine what is visible in the image.";
-  if (/provider|pipeline|analyzer|MEDIA_|MediaAnalysisRun/i.test(value)) return "Part of the image review could not be completed.";
+  if (/visual interpretation|visual analysis|VISUAL_(REVIEW|OBSERVATION)|VISION/i.test(value)) return "Agent 0 couldn’t examine what is visible in the image.";
+  if (/No video keyframes could be extracted|KEYFRAME.*(failed|error)/i.test(value)) return "No still frames could be taken from the video.";
+  if (/Could not extract the video frame/i.test(value)) return "Some frames could not be taken from the video.";
+  if (/provider|pipeline|analyzer|MEDIA_|MediaAnalysisRun|analysis failed|media check could not/i.test(value)) {
+    return "One of the image checks could not be finished.";
+  }
   return safeEvidenceText(value);
 }
 

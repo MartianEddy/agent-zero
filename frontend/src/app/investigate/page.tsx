@@ -16,6 +16,7 @@ import { Label, Textarea } from "@/components/ui/field";
 import { CLAIM_TYPE_LABEL, formatBytes, readError } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { classifyCreate, classifyTriage, counterState, createKeyStore, createSubmitLock } from "@/lib/intake.mjs";
+import { acceptedMediaType } from "@/lib/media.mjs";
 import { cn } from "@/lib/utils";
 
 const MEDIA_TYPES = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm"];
@@ -73,7 +74,9 @@ export default function InvestigatePage() {
 
   function chooseFile(next: File | null) {
     if (previewRef.current) URL.revokeObjectURL(previewRef.current);
-    const safe = next && MEDIA_TYPES.includes(next.type) ? next : null;
+    const inferred = next ? acceptedMediaType(next) : null;
+    // Some browsers give an empty type. Name it from the extension so the upload carries a real media type.
+    const safe = next && inferred ? (next.type ? next : new File([next], next.name, { type: inferred, lastModified: next.lastModified })) : null;
     previewRef.current = safe ? URL.createObjectURL(safe) : null;
     setPreviewUrl(previewRef.current ?? "");
     setFile(safe);
@@ -177,9 +180,9 @@ export default function InvestigatePage() {
                 {file && (
                   <div className="mt-4 flex items-center gap-4 rounded-lg border border-line bg-bg p-3">
                     <div className="size-20 shrink-0 overflow-hidden rounded-md bg-subtle">
-                      {previewUrl && (file.type.startsWith("video/") ? <video src={previewUrl} preload="metadata" className="size-full object-cover" aria-label={t("intake.file.preview.video")} /> : <Image src={previewUrl} alt={t("intake.file.preview.image")} width={160} height={160} unoptimized loading="lazy" className="size-full object-cover" />)}
+                      {previewUrl && ((acceptedMediaType(file) ?? "").startsWith("video/") ? <video src={previewUrl} preload="metadata" className="size-full object-cover" aria-label={t("intake.file.preview.video")} /> : <Image src={previewUrl} alt={t("intake.file.preview.image")} width={160} height={160} unoptimized loading="lazy" className="size-full object-cover" />)}
                     </div>
-                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{file.name || "File"}</p><p className="text-xs text-muted">{file.type} · {formatBytes(file.size)}</p></div>
+                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{file.name || "File"}</p><p className="text-xs text-muted">{acceptedMediaType(file) ?? file.type} · {formatBytes(file.size)}</p></div>
                     <Button type="button" variant="ghost" size="icon" aria-label={t("intake.file.remove")} onClick={() => chooseFile(null)}><X aria-hidden /></Button>
                   </div>
                 )}

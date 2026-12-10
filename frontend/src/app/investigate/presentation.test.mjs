@@ -6,6 +6,7 @@ import "../../lib/wait.test.mjs";
 import "../../lib/result.test.mjs";
 import "../../lib/intake.test.mjs";
 import "../../lib/tokens.test.mjs";
+import "../../lib/media.test.mjs";
 import "../../components/a11y.test.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -195,4 +196,19 @@ test("private coordinates, paths, URLs, and certificates are not rendered", () =
     'Structured visual observations (not forensic findings): [{"observation":"Coordinates 36.8219,-1.2921"}]',
   );
   assert.doesNotMatch(visual[0].observation, /36\.8219|-1\.2921/);
+});
+
+test("media limitations get a specific plain sentence, not one catch-all", () => {
+  const map = (value) => presentedLimitations({ evidence: [], brief: { limitations: [value], version: 1, summary: "" } })[0];
+  assert.equal(map("FILE_METADATA analysis failed"), "The file details could not be read.");
+  assert.equal(map("The file details could not be read."), "The file details could not be read.");
+  assert.equal(map("PERCEPTUAL_HASH analysis failed"), "The image fingerprint could not be made, so it was not compared with earlier checks.");
+  assert.equal(map("The image fingerprint could not be calculated."), "The image fingerprint could not be made, so it was not compared with earlier checks.");
+  assert.equal(map("The Content Credentials check could not be completed."), "Agent 0 couldn’t check the content credentials attached to this image.");
+  assert.equal(map("C2PA analysis failed"), "Agent 0 couldn’t check the content credentials attached to this image.");
+  assert.equal(map("VISUAL_REVIEW analysis failed"), "Agent 0 couldn’t examine what is visible in the image.");
+  assert.equal(map("No video keyframes could be extracted."), "No still frames could be taken from the video.");
+  assert.equal(map("Could not extract the video frame near 3.2 seconds."), "Some frames could not be taken from the video.");
+  assert.equal(map("Part of the media check could not be completed."), "One of the image checks could not be finished.");
+  assert.doesNotMatch(map("SOMETHING analysis failed"), /Part of the image review/);
 });

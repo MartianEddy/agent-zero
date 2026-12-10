@@ -63,6 +63,9 @@ export type ProvenanceSummary = {
   validation_codes: string[];
   limitations: string[];
   analysis_run_id?: string;
+  /** Not sent by every backend version. Shown only when present. */
+  signer?: string | null;
+  generator?: string | null;
 };
 
 export type MediaAssetSummary = {
@@ -73,6 +76,42 @@ export type MediaAssetSummary = {
   role: string;
   artifact_type?: string | null;
   parent_asset_id?: string | null;
+  width?: number | null;
+  height?: number | null;
+  frame_index?: number | null;
+  timestamp_seconds?: number | null;
+};
+
+export type MediaFileDetails = {
+  format?: string | null;
+  width?: number | null;
+  height?: number | null;
+  camera_details_present?: boolean | null;
+  capture_time_present?: boolean | null;
+  location_present?: boolean | null;
+  edited_with?: string | null;
+};
+export type MediaAnalysisStep = {
+  step: "FILE_DETAILS" | "FINGERPRINT" | "CONTENT_CREDENTIALS" | "VISUAL_REVIEW" | "KEYFRAMES" | string;
+  status: "DONE" | "FAILED" | "SKIPPED" | "PENDING" | string;
+  reason?: string | null;
+};
+export type SeenBefore = {
+  investigation_id: string;
+  reference: string;
+  created_at: string;
+  distance?: number;
+  match: "SAME" | "VERY_SIMILAR" | string;
+};
+/** The media part of the results payload (media v2). Absent on older cases and before the backend ships it. */
+export type MediaSummary = {
+  kind: "IMAGE" | "VIDEO";
+  preview_ready: boolean;
+  frames?: { index: number; timestamp_seconds: number | null }[];
+  file?: MediaFileDetails | null;
+  provenance?: ProvenanceSummary | null;
+  analysis?: MediaAnalysisStep[];
+  seen_before?: SeenBefore[];
 };
 
 export type Source = {
@@ -151,6 +190,7 @@ export type Results = {
   status: InvestigationStatus;
   current_stage: string;
   media_assets?: MediaAssetSummary[];
+  media_summary?: MediaSummary | null;
   claims: Claim[];
   sources: Source[];
   source_relationships: {

@@ -22,6 +22,8 @@ import { BriefTab } from "./BriefTab";
 import { ClaimResult } from "./ClaimResult";
 import { EvidenceTab, type EvidenceFilter } from "./EvidenceTab";
 import { FailurePanel } from "./FailurePanel";
+import { MediaLightbox } from "./MediaLightbox";
+import { MediaSummaryCard } from "./MediaSummaryCard";
 import { MediaTab } from "./MediaTab";
 import { relLabel } from "./labels";
 import { buildCaseModel, citedEvidence } from "./model";
@@ -38,6 +40,7 @@ export function CaseView({ id }: { id: string }) {
   const [tab, setTab] = useState("summary");
   const [filter, setFilter] = useState<EvidenceFilter>("ALL");
   const [focus, setFocus] = useState<string | null>(null);
+  const [viewer, setViewer] = useState<number | null>(null);
   const [retrying, setRetrying] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const canShare = useSyncExternalStore(subscribeNever, () => typeof navigator.share === "function", () => false);
@@ -108,7 +111,7 @@ export function CaseView({ id }: { id: string }) {
   const stopped = failureKind(investigation, results) !== null;
   const retryable = canRetryCase(investigation, results);
   const titleKey = completed ? "case.title.done" : stopped ? (investigation.status === "CANCELLED" ? "case.title.cancelled" : "case.title.stopped") : "case.title.running";
-  const hasMedia = Boolean(model.originalImage || model.originalVideo);
+  const hasMedia = model.hasMedia;
   const keyAll = results ? model.claims.flatMap((claim) => { const f = results.findings.find((x) => x.claim_id === claim.id); return f ? citedEvidence(f, model.evidence).slice(0, 4) : []; }) : [];
   // One signal per site and relationship, so the same site never fills the row twice.
   const seenSignals = new Set<string>();
@@ -155,6 +158,7 @@ export function CaseView({ id }: { id: string }) {
             </TabsList>
 
             <TabsContent value="summary" className="grid gap-6">
+              {hasMedia && <MediaSummaryCard investigation={investigation} model={model} onOpen={setViewer} />}
               {model.claims.length > 0 ? model.claims.map((claim) => (
                 <ClaimResult key={claim.id} claim={claim} finding={results.findings.find((f) => f.claim_id === claim.id)} evidence={model.evidence} finished={finished} dateBasis={model.dateBasis} onCite={cite}
                   canRetry={retryable} retrying={retrying} onRetry={() => void doRetry()} />
@@ -215,10 +219,11 @@ export function CaseView({ id }: { id: string }) {
             </TabsContent>
 
             <TabsContent value="evidence"><EvidenceTab results={results} model={model} filter={filter} onFilter={setFilter} /></TabsContent>
-            {hasMedia && <TabsContent value="media"><MediaTab investigation={investigation} model={model} /></TabsContent>}
+            {hasMedia && <TabsContent value="media"><MediaTab investigation={investigation} model={model} onOpen={setViewer} /></TabsContent>}
             {finished && results.brief && <TabsContent value="brief"><BriefTab results={results} model={model} /></TabsContent>}
           </Tabs>
         )}
+        {hasMedia && <MediaLightbox items={model.viewer} index={viewer} onIndexChange={setViewer} onClose={() => setViewer(null)} />}
         {!results && !finished && <p className="text-sm text-muted">{t("case.waiting")}</p>}
       </WorkspacePage>
     </WorkspaceShell>
