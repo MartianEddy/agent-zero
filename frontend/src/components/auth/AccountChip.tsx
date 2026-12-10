@@ -48,7 +48,7 @@ export function AccountCard({ next }: { next: string }) {
 }
 
 /** Sign-in or account link for headers. Renders nothing while sign-in is off. */
-export function AccountLink({ tone = "light", className }: { tone?: "light" | "dark"; className?: string }) {
+export function AccountLink({ tone = "light", className, plain = false }: { tone?: "light" | "dark"; className?: string; plain?: boolean }) {
   const { t } = useI18n();
   const status = useAuthStatus();
   if (status === "loading" || status === "off") return null;
@@ -58,11 +58,11 @@ export function AccountLink({ tone = "light", className }: { tone?: "light" | "d
       href={signedIn ? "/account" : "/login"}
       className={cn(
         "inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-small font-medium transition-colors",
-        tone === "dark" ? "text-white/80 hover:bg-white/10 hover:text-white" : "text-ink-soft hover:bg-subtle",
+        tone === "dark" ? (plain ? "text-white/60 hover:bg-white/10 hover:text-white" : "text-white/80 hover:bg-white/10 hover:text-white") : "text-ink-soft hover:bg-subtle",
         className,
       )}
     >
-      {signedIn ? <UserRound className="size-4" aria-hidden /> : <LogIn className="size-4" aria-hidden />}
+      {!plain && (signedIn ? <UserRound className="size-4" aria-hidden /> : <LogIn className="size-4" aria-hidden />)}
       {signedIn ? t("auth.account") : t("auth.signin")}
     </Link>
   );

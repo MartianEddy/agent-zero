@@ -18,12 +18,17 @@ export const LEARN_NAV: readonly NavItem[] = [
   { label: "FAQ", labelKey: "nav.faq", href: "/faq", icon: CircleHelp, match: (path) => path === "/faq" },
 ];
 
-/** Public header: the same learn links plus teams. Account and the Check a claim button sit beside them. */
-export const PUBLIC_NAV: readonly { label: string; labelKey: string; href: string; match: (path: string) => boolean }[] = [
-  ...LEARN_NAV.slice(0, 3),
+type PublicLink = { label: string; labelKey: string; href: string; match: (path: string) => boolean };
+
+/** Public header: three links only, so the row stays quiet. The rest live in the menu and footer. */
+export const PUBLIC_NAV: readonly PublicLink[] = [
+  LEARN_NAV[0],
+  LEARN_NAV[1],
   { label: "For teams", labelKey: "nav.teams", href: "/newsrooms", match: (path) => path === "/newsrooms" },
-  LEARN_NAV[3],
 ];
+
+/** In the mobile menu and footer, not the desktop header. */
+export const PUBLIC_MORE: readonly PublicLink[] = [LEARN_NAV[2], LEARN_NAV[3]];
 
 /** Footer and menu extras. */
 export const COMPANY_LINKS = [

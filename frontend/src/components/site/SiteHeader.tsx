@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowRight, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { useI18n } from "@/lib/i18n";
 import { AccountLink } from "@/components/auth/AccountChip";
 import { LanguageToggle } from "./LanguageToggle";
 import { cn } from "@/lib/utils";
-import { COMPANY_LINKS, PUBLIC_NAV } from "./nav";
+import { COMPANY_LINKS, PUBLIC_MORE, PUBLIC_NAV } from "./nav";
 
 const cta = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md bg-brand px-4 text-small font-semibold text-ink transition-[background-color,transform] duration-150 ease-out hover:bg-brand-strong active:scale-[.97]";
 
@@ -31,7 +31,7 @@ export function SiteHeader() {
     <header data-night className={cn("sticky top-0 z-40 border-b transition-[background-color,border-color] duration-200", scrolled || open ? "border-night-line bg-night/90 backdrop-blur-md" : "border-transparent bg-night")}>
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-4 px-5 sm:px-8">
         <Link href="/" aria-label={t("nav.home")} className="shrink-0"><Logo /></Link>
-        <nav aria-label={t("nav.main")} className="ml-6 hidden items-center gap-0.5 lg:flex">
+        <nav aria-label={t("nav.main")} className="ml-8 hidden items-center gap-1 lg:flex">
           {PUBLIC_NAV.map((link) => {
             const active = link.match(pathname);
             return (
@@ -43,10 +43,11 @@ export function SiteHeader() {
             );
           })}
         </nav>
-        <div className="ml-auto hidden items-center gap-2 lg:flex">
-          <LanguageToggle tone="dark" />
-          <AccountLink tone="dark" />
-          <Link href="/investigate" className={cta}>{t("nav.check")}<ArrowRight className="size-4" aria-hidden /></Link>
+        <div className="ml-auto hidden items-center gap-1 lg:flex">
+          <LanguageToggle tone="dark" compact />
+          <AccountLink tone="dark" plain />
+          <span aria-hidden className="mx-2 h-5 w-px bg-white/10" />
+          <Link href="/investigate" className={cta}>{t("nav.check")}</Link>
         </div>
         <div className="ml-auto flex items-center gap-2 lg:hidden">
           <Link href="/investigate" className={cta}>{t("nav.check")}</Link>
@@ -60,6 +61,9 @@ export function SiteHeader() {
         <nav id="mobile-nav" aria-label={t("nav.mobile")} className="animate-fade-in max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-night-line bg-night px-5 pb-6 pt-3 lg:hidden">
           <ul className="grid gap-0.5">
             {PUBLIC_NAV.map((link) => (
+              <li key={link.href}><Link href={link.href} onClick={() => setOpen(false)} aria-current={link.match(pathname) ? "page" : undefined} className={cn("flex min-h-12 items-center rounded-md px-3 text-[15px] font-medium text-white/80 hover:bg-white/10", link.match(pathname) && "bg-white/10 text-white")}>{t(link.labelKey)}</Link></li>
+            ))}
+            {PUBLIC_MORE.map((link) => (
               <li key={link.href}><Link href={link.href} onClick={() => setOpen(false)} aria-current={link.match(pathname) ? "page" : undefined} className={cn("flex min-h-12 items-center rounded-md px-3 text-[15px] font-medium text-white/80 hover:bg-white/10", link.match(pathname) && "bg-white/10 text-white")}>{t(link.labelKey)}</Link></li>
             ))}
             {COMPANY_LINKS.map((link) => (
