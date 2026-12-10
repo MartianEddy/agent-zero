@@ -220,6 +220,30 @@ def _account_for_session(session: Session, settings, token: str):
     return found[0] if found else None
 
 
+
+# Tool and model vendors are internal. The browser gets a neutral name for each kind of tool,
+# and the audit log keeps the real one.
+_PUBLIC_TOOL_NAMES = {
+    "openai_web_search": "web_search",
+    "openai": "web_search",
+    "exa": "search_index",
+    "gdelt": "news_archive",
+    "fact_check_tools": "fact_check_archive",
+    "google_factcheck": "fact_check_archive",
+    "wikipedia_api": "reference_library",
+    "wikidata_api": "reference_library",
+    "jina_reader": "page_reader",
+    "exa_contents": "page_reader",
+    "trafilatura": "page_reader",
+}
+
+
+def public_tool_name(name: str | None) -> str | None:
+    if not name:
+        return name
+    return _PUBLIC_TOOL_NAMES.get(name.lower(), "search")
+
+
 router = APIRouter(
     prefix="/investigations",
     tags=["investigations"],
@@ -375,8 +399,7 @@ def triage_submission(body: TriageRequest, session: DbSession) -> dict[str, obje
             for claim in claims
         ],
         "clarification_question": result.output.clarification_question,
-        "triage_provider": result.provider,
-        "triage_model": result.model,
+        # Which model ran stays in the audit log, never in the browser.
     }
 
 
@@ -841,14 +864,6 @@ def get_investigation_results(investigation_id: UUID, session: DbSession) -> dic
     brief = session.scalar(
         select(VerificationBrief).where(VerificationBrief.investigation_id == investigation_id)
     )
-    model_event = session.scalar(
-        select(AuditEvent)
-        .where(
-            AuditEvent.investigation_id == investigation_id,
-            AuditEvent.event_type.in_(["INVESTIGATION_COMPLETED", "INVESTIGATION_NEEDS_REVIEW"]),
-        )
-        .order_by(AuditEvent.created_at.desc())
-    )
     usage = session.scalar(
         select(InvestigationUsage).where(InvestigationUsage.investigation_id == investigation_id)
     )
@@ -888,13 +903,6 @@ def get_investigation_results(investigation_id: UUID, session: DbSession) -> dic
         "investigation_id": str(investigation_id),
         "status": investigation.status.value,
         "current_stage": investigation.current_stage,
-        "model_run": (
-            model_event.event_metadata.get("model_run")
-            if model_event and isinstance(model_event.event_metadata.get("model_run"), dict)
-            else model_event.event_metadata
-            if model_event
-            else None
-        ),
         "usage_summary": (
             {
                 "model_calls": usage.model_calls,
@@ -956,7 +964,7 @@ def get_investigation_results(investigation_id: UUID, session: DbSession) -> dic
                 "modified_at": item.modified_at,
                 "retrieval_status": item.retrieval_status,
                 "retrieval_failure_reason": item.retrieval_failure_reason,
-                "retrieval_provider": item.retrieval_provider,
+                "retrieval_provider": public_tool_name(item.retrieval_provider),
                 "retrieved_at": item.retrieved_at,
                 "discovery_method": item.discovery_method,
                 "discovery_trace_id": (
@@ -978,7 +986,7 @@ def get_investigation_results(investigation_id: UUID, session: DbSession) -> dic
         "search_traces": [
             {
                 "id": str(item.id),
-                "provider": item.provider,
+                "provider": public_tool_name(item.provider),
                 "action": item.action,
                 "call_reference": item.call_reference,
                 "query": item.query,

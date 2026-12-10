@@ -315,7 +315,7 @@ PAGES_PER_SITE_PER_ROUND = 2
 # One slow site must never use the whole case's time. A page that has not answered in this
 # long is given up on, and the next one is tried.
 PAGE_READ_SECONDS = 20.0
-# Pages are fetched in parallel, so eight pages take about as long as the slowest two.
+# Pages are fetched in parallel (SOURCE_READ_PARALLELISM, at most this many).
 PREFETCH_WORKERS = 4
 PREFETCH_BATCH_SECONDS = 40.0
 
@@ -369,7 +369,10 @@ def _prefetch_pages(
 
     from app.modules.sources.retrieval import SourceRetrievalError
 
-    pool = ThreadPoolExecutor(max_workers=PREFETCH_WORKERS)
+    workers = max(1, min(int(getattr(settings, "source_read_parallelism", 2)), PREFETCH_WORKERS))
+    if workers == 1:
+        return {}  # one at a time: the loop below reads each page itself
+    pool = ThreadPoolExecutor(max_workers=workers)
     futures = [pool.submit(fetch, item) for item in todo]
     # The whole batch is bounded, not just each page: three readers per page could otherwise
     # add up to more than the case has left.

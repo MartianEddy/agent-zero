@@ -74,6 +74,8 @@ class Settings(BaseSettings):
     max_search_results_per_query: int = 5
     max_sources_per_investigation: int = 14
     max_retrieved_sources: int = 8
+    # Pages read at the same time. Each read holds a page in memory; 2 fits a 512 MB worker.
+    source_read_parallelism: int = 2
     # Acquisition is bounded separately from the evidence/model context budgets.
     max_retrieved_document_chars: int = 60_000
     max_matching_regions_per_claim: int = 4

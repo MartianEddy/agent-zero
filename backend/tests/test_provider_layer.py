@@ -246,7 +246,9 @@ def test_pages_are_fetched_in_parallel_and_a_slow_batch_is_cut_off():
 
     from app.modules.investigations.orchestrator import search_stage
 
-    settings = NS(source_reader_provider="trafilatura", max_retrieved_sources=8)
+    settings = NS(
+        source_reader_provider="trafilatura", max_retrieved_sources=8, source_read_parallelism=4
+    )
     sources = [NS(id=i, url=f"https://s{i}.example/", retrieval_status="CANDIDATE",
                   discovery_trace_id=None) for i in range(4)]
 
