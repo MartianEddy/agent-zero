@@ -7,10 +7,15 @@ import re
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.modules.investigations.image_safety import (
+    ACCEPTED_NORMALIZATION_VERSIONS,
+    NORMALIZATION_VERSION,
+    image_dimensions,
+)
 from app.modules.investigations.investigator import (
     VisualAnalysis,
 )
-from app.modules.investigations.media.analyzers import analyze_image_assets
+from app.modules.investigations.media.analyzers import analyze_image_assets, fingerprint_keyframe
 from app.modules.investigations.models import (
     Claim,
     ClaimEvidence,
@@ -19,6 +24,99 @@ from app.modules.investigations.models import (
     MediaAsset,
 )
 from app.modules.investigations.orchestrator import common, ports, search_stage
+
+
+def _dimension_metadata(data: bytes) -> dict[str, object]:
+    size = image_dimensions(data)
+    return {"width": size[0], "height": size[1]} if size else {}
+
+
+_CODEC_LABELS = {"h264": "H.264", "hevc": "H.265", "vp8": "VP8", "vp9": "VP9", "av1": "AV1"}
+
+
+def _join_seconds(values: list[int]) -> str:
+    text = [str(value) for value in values]
+    return text[0] if len(text) == 1 else ", ".join(text[:-1]) + " and " + text[-1]
+
+
+def _media_sentence(asset: MediaAsset, details: dict[str, object]) -> str:
+    """Plain-language description of what was inspected; raw tool output stays in metadata_json."""
+    if asset.media_type != "VIDEO":
+        return (
+            "Uploaded image. A copy with its hidden file details removed was prepared for "
+            "analysis, and the original file was kept unchanged."
+        )
+    streams = details.get("streams") if isinstance(details.get("streams"), list) else []
+    video = next(
+        (s for s in streams if isinstance(s, dict) and s.get("codec_type") == "video"), {}
+    )
+    try:
+        seconds = round(float(details.get("format", {}).get("duration", 0)))  # type: ignore[union-attr]
+    except (TypeError, ValueError, AttributeError):
+        seconds = 0
+    parts = ["Video"]
+    if seconds > 0:
+        parts.append(f"{seconds} seconds")
+    if video.get("width") and video.get("height"):
+        parts.append(f"{video['width']}x{video['height']}")
+    codec = str(video.get("codec_name") or "").lower()
+    if codec:
+        parts.append(_CODEC_LABELS.get(codec, codec.upper()))
+    sentence = ", ".join(parts) + "."
+    stamps = details.get("keyframe_timestamps")
+    if isinstance(stamps, list) and stamps:
+        whole = [round(float(value)) for value in stamps]
+        count = len(whole)
+        sentence = sentence[:-1] + (
+            f"; {count} frame{'s were' if count != 1 else ' was'} taken at "
+            f"{_join_seconds(whole)} second{'s' if count != 1 else ''}."
+        )
+    return sentence
+
+
+def _add_keyframe(
+    session: Session,
+    investigation: Investigation,
+    parent: MediaAsset,
+    index: int,
+    key: str,
+    mime: str,
+    frame: bytes,
+    details: dict[str, object],
+) -> tuple[MediaAsset, bytes]:
+    version = f"video-keyframe-v1-{index}"
+    existing = session.scalar(
+        select(MediaAsset).where(
+            MediaAsset.parent_asset_id == parent.id,
+            MediaAsset.artifact_type == "VIDEO_KEYFRAME",
+            MediaAsset.transformation_version == version,
+        )
+    )
+    if existing is not None:
+        return existing, frame
+    stamps = details.get("keyframe_timestamps")
+    stamp = stamps[index] if isinstance(stamps, list) and index < len(stamps) else None
+    row = MediaAsset(
+        investigation_id=investigation.id,
+        parent_asset_id=parent.id,
+        asset_role="DERIVED",
+        artifact_type="VIDEO_KEYFRAME",
+        transformation_version=version,
+        transformation_metadata={"operation": "extract_keyframe", "tool": "ffmpeg"},
+        storage_key=key,
+        media_type="IMAGE",
+        mime_type=mime,
+        size_bytes=len(frame),
+        sha256=hashlib.sha256(frame).hexdigest(),
+        metadata_json={
+            "frame_index": index,
+            "timestamp_seconds": stamp,
+            **_dimension_metadata(frame),
+        },
+    )
+    session.add(row)
+    session.flush()
+    return row, frame
 
 
 def _load_or_inspect_media(
@@ -34,11 +132,14 @@ def _load_or_inspect_media(
         derived_asset = None
         if asset.media_type == "IMAGE":
             derived_asset = session.scalar(
-                select(MediaAsset).where(
+                select(MediaAsset)
+                .where(
                     MediaAsset.parent_asset_id == asset.id,
                     MediaAsset.artifact_type == "NORMALIZED_IMAGE",
-                    MediaAsset.transformation_version == "image-normalization-v1",
+                    MediaAsset.transformation_version.in_(ACCEPTED_NORMALIZATION_VERSIONS),
                 )
+                .order_by(MediaAsset.created_at.desc())
+                .limit(1)
             )
         if isinstance(cached, list):
             for key in cached:
@@ -65,6 +166,7 @@ def _load_or_inspect_media(
                 mime_type=asset.mime_type,
             )
             keys: list[str] = []
+            keyframes: list[tuple[MediaAsset, bytes]] = []
             if derived_asset is not None:
                 extracted_frames = [
                     (derived_asset.mime_type, common._get_media_object(derived_asset.storage_key))
@@ -74,7 +176,7 @@ def _load_or_inspect_media(
                 key = (
                     derived_asset.storage_key
                     if derived_asset is not None
-                    else f"private-derived/{asset.id}/normalized-image-v1.{ext}"
+                    else f"private-derived/{asset.id}/normalized-image-v2.{ext}"
                     if asset.media_type == "IMAGE"
                     else f"private-derived/{investigation.id}/{asset.id}/{index}.{ext}"
                 )
@@ -89,19 +191,26 @@ def _load_or_inspect_media(
                         parent_asset_id=asset.id,
                         asset_role="DERIVED",
                         artifact_type="NORMALIZED_IMAGE",
-                        transformation_version="image-normalization-v1",
+                        transformation_version=NORMALIZATION_VERSION,
                         transformation_metadata=extracted_metadata.get("normalization", {}),
                         storage_key=key,
                         media_type="IMAGE",
                         mime_type=mime,
                         size_bytes=len(frame),
                         sha256=hashlib.sha256(frame).hexdigest(),
-                        metadata_json={},
+                        metadata_json=_dimension_metadata(frame),
                     )
                     session.add(child)
                     session.flush()
                     derived_asset = child
                 keys.append(key)
+                if asset.media_type == "VIDEO":
+                    keyframes.append(
+                        _add_keyframe(
+                            session, investigation, asset, index, key, mime, frame,
+                            extracted_metadata,
+                        )
+                    )
                 if len(images) < settings.max_images_to_model:
                     images.append((mime, frame))
             metadata.update(extracted_metadata)
@@ -117,10 +226,7 @@ def _load_or_inspect_media(
                     Evidence(
                         investigation_id=investigation.id,
                         media_asset_id=asset.id,
-                        content=(
-                            f"Uploaded {asset.media_type.lower()} media; SHA-256 {asset.sha256}; "
-                            f"metadata: {json.dumps(extracted_metadata, sort_keys=True)}"
-                        ),
+                        content=_media_sentence(asset, extracted_metadata),
                         method="MEDIA_METADATA",
                         limitations=(
                             "File metadata does not establish whether the recorded event "
@@ -131,6 +237,14 @@ def _load_or_inspect_media(
             for limitation in limitations:
                 ports.add_limitation(session, investigation.id, limitation)
             session.commit()
+            for keyframe, keyframe_bytes in keyframes:
+                fingerprint_keyframe(
+                    session,
+                    investigation_id=investigation.id,
+                    keyframe=keyframe,
+                    loader=lambda payload=keyframe_bytes: payload,
+                )
+            keyframes.clear()
             if derived_asset is not None and asset.media_type == "IMAGE":
                 normalized_data = (
                     frame
@@ -274,35 +388,20 @@ def _persist_visual_observations(
     else:
         # Bounded frames are normalized JPEGs extracted locally by inspect_media.
         visual_frames = images[:4]
-    claim = session.scalar(
-        select(Claim).where(Claim.investigation_id == investigation.id).order_by(Claim.created_at)
+    claim_rows = list(
+        session.scalars(
+            select(Claim)
+            .where(Claim.investigation_id == investigation.id)
+            .order_by(Claim.created_at)
+        )
     )
-    if claim is None:
+    if not claim_rows:
         return
-    claim_text = claim.text.casefold()
-    visual_cues = (
-        "shows",
-        "depicts",
-        "visible",
-        "sign",
-        "banner",
-        "text",
-        "logo",
-        "scene",
-        "weather",
-        "landmark",
-        "reads",
-        "says",
-        "screenshot",
-        "what is in",
-        "what appears in",
-    )
-    if not any(cue in claim_text for cue in visual_cues):
-        return
+    claim_text = "\n".join(f"{n}. {row.text}" for n, row in enumerate(claim_rows, 1))[:2000]
     try:
         result = gateway.analyze_visual_content(
             images=visual_frames,
-            claim_text=claim.text,
+            claim_text=claim_text,
             session=session,
             investigation_id=investigation.id,
         )
@@ -337,6 +436,8 @@ def _persist_visual_observations(
                 }
             )
     if not observations:
+        common._audit(session, investigation.id, "MEDIA_VISUAL_ANALYSIS_EMPTY", {})
+        session.commit()
         return
     evidence = Evidence(
         investigation_id=investigation.id,

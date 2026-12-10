@@ -32,6 +32,7 @@ from app.domain.investigation import Channel, InputType
 from app.modules.investigations.image_safety import ImageValidationError, validate_image
 from app.modules.investigations.investigator import ModelGateway, ModelInvocationFailed
 from app.modules.investigations.media.provenance import public_provenance_summary
+from app.modules.investigations.media.summary import build_media_summary, media_assets_payload
 from app.modules.investigations.models import (
     AuditEvent,
     Claim,
@@ -782,26 +783,64 @@ def get_investigation_media_preview(investigation_id: UUID, session: DbSession) 
     if original is None:
         raise HTTPException(status_code=404, detail="Image preview not found")
     derivative = session.scalar(
-        select(MediaAsset).where(
+        select(MediaAsset)
+        .where(
             MediaAsset.investigation_id == investigation_id,
             MediaAsset.parent_asset_id == original.id,
             MediaAsset.artifact_type == "NORMALIZED_IMAGE",
         )
+        .order_by(MediaAsset.created_at.desc())
+        .limit(1)
     )
     if derivative is None:
         raise HTTPException(status_code=404, detail="Image preview is not ready")
+    return _private_media_response(derivative, "Image preview is unavailable")
+
+
+_MEDIA_HEADERS = {
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; img-src 'self'; sandbox",
+    "Content-Disposition": "inline",
+}
+
+
+def _private_media_response(asset: MediaAsset, unavailable: str) -> Response:
     try:
-        content = get_private_object(key=derivative.storage_key)
+        content = get_private_object(key=asset.storage_key)
     except Exception as exc:
-        raise HTTPException(status_code=503, detail="Image preview is unavailable") from exc
+        raise HTTPException(status_code=503, detail=unavailable) from exc
     return Response(
-        content=content,
-        media_type=derivative.mime_type,
-        headers={
-            "Cache-Control": "private, no-store",
-            "X-Content-Type-Options": "nosniff",
-        },
+        content=content, media_type=asset.mime_type, headers=dict(_MEDIA_HEADERS)
     )
+
+
+@router.get("/{investigation_id}/media/frames/{index}")
+def get_investigation_video_frame(
+    investigation_id: UUID, index: int, session: DbSession
+) -> Response:
+    """Serve one extracted video keyframe (JPEG) of this case only."""
+    investigation = InvestigationService(session).get(
+        investigation_id=investigation_id,
+        owner_id=current_owner_id(),
+        also_visible=readable_by_web_user(),
+    )
+    if investigation is None:
+        raise HTTPException(status_code=404, detail="Investigation not found")
+    frame = None
+    if index >= 0:
+        for candidate in session.scalars(
+            select(MediaAsset).where(
+                MediaAsset.investigation_id == investigation_id,
+                MediaAsset.artifact_type == "VIDEO_KEYFRAME",
+            )
+        ):
+            if (candidate.metadata_json or {}).get("frame_index") == index:
+                frame = candidate
+                break
+    if frame is None:
+        raise HTTPException(status_code=404, detail="Video frame not found")
+    return _private_media_response(frame, "Video frame is unavailable")
 
 
 @router.get("/{investigation_id}/results")
@@ -926,18 +965,8 @@ def get_investigation_results(investigation_id: UUID, session: DbSession) -> dic
                 or usage.model_calls < get_settings().max_model_calls_per_investigation
             )
         ),
-        "media_assets": [
-            {
-                "id": str(item.id),
-                "media_type": item.media_type,
-                "mime_type": item.mime_type,
-                "size_bytes": item.size_bytes,
-                "role": item.asset_role,
-                "artifact_type": item.artifact_type,
-                "parent_asset_id": str(item.parent_asset_id) if item.parent_asset_id else None,
-            }
-            for item in media_assets
-        ],
+        "media_assets": media_assets_payload(session, media_assets),
+        "media_summary": build_media_summary(session, investigation, media_assets),
         "claims": [
             {
                 "id": str(item.id),

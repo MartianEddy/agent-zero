@@ -7,7 +7,11 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from app.modules.investigations.image_safety import ImageValidationError, normalize_image
+from app.modules.investigations.image_safety import (
+    ImageValidationError,
+    image_dimensions,
+    normalize_image,
+)
 
 
 def inspect_media(
@@ -17,6 +21,9 @@ def inspect_media(
     if media_type == "IMAGE":
         try:
             image, details = normalize_image(data)
+            size = image_dimensions(image)
+            if size:
+                details["width"], details["height"] = size
             limitations.append(
                 "The normalized analysis copy has metadata stripped; separate metadata and "
                 "C2PA analyzers report what they could establish."
@@ -73,6 +80,7 @@ def inspect_media(
             return metadata, [], ["Video duration is unavailable; keyframes were not extracted."]
 
         frames: list[tuple[str, bytes]] = []
+        timestamps: list[float] = []
         for ratio in (0.15, 0.4, 0.65, 0.9):
             timestamp = max(0.0, min(duration - 0.1, duration * ratio))
             try:
@@ -101,6 +109,7 @@ def inspect_media(
                 )
                 if frame.stdout:
                     frames.append(("image/jpeg", frame.stdout))
+                    timestamps.append(round(timestamp, 3))
             except subprocess.SubprocessError:
                 limitations.append(
                     f"Could not extract the video frame near {timestamp:.1f} seconds."
@@ -109,4 +118,5 @@ def inspect_media(
             limitations.append("No video keyframes could be extracted.")
         limitations.append("The video audio track was not transcribed or analyzed in this pass.")
         metadata["keyframe_count"] = len(frames)
+        metadata["keyframe_timestamps"] = timestamps
         return metadata, frames, limitations

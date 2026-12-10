@@ -431,6 +431,15 @@ def public_provenance_summary(observation: dict[str, object]) -> dict[str, objec
         "validation_state": observation.get("validation_state"),
         "signature_state": observation.get("signature_state"),
         "signer_identity_available": bool(observation.get("signer_identity")),
+        # The software that wrote the credentials, only when they validated, so an unverified
+        # manifest cannot put a trusted-looking name on screen. The signer's certificate name
+        # stays private: it can be a person.
+        "generator": (
+            (observation.get("generator") or {}).get("name")
+            if isinstance(observation.get("generator"), dict)
+            and observation.get("state") == "VALID"
+            else None
+        ),
         "actions": observation.get("actions", [])[:MAX_ACTIONS],
         "ai_disclosures": observation.get("ai_disclosures", [])[:MAX_ACTIONS],
         "ingredient_count": observation.get("ingredient_count", 0),

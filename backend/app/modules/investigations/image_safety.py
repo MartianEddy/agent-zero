@@ -11,6 +11,11 @@ SUPPORTED_FORMATS = {
 }
 
 
+NORMALIZATION_VERSION = "image-normalization-v2"
+ACCEPTED_NORMALIZATION_VERSIONS = ("image-normalization-v1", NORMALIZATION_VERSION)
+MAX_NORMALIZED_LONG_SIDE = 2048
+
+
 class ImageValidationError(ValueError):
     def __init__(self, code: str, message: str):
         super().__init__(message)
@@ -97,7 +102,8 @@ def normalize_image(data: bytes) -> tuple[bytes, dict[str, object]]:
         "-map_metadata",
         "-1",
         "-vf",
-        "scale=iw:ih",
+        f"scale='min({MAX_NORMALIZED_LONG_SIDE},iw)':'min({MAX_NORMALIZED_LONG_SIDE},ih)'"
+        ":force_original_aspect_ratio=decrease",
         "-f",
         "image2pipe",
         "-vcodec",
@@ -122,10 +128,35 @@ def normalize_image(data: bytes) -> tuple[bytes, dict[str, object]]:
         "tool": "ffmpeg",
         "tool_version": tool_version,
         "output_format": "PNG",
+        "max_long_side": MAX_NORMALIZED_LONG_SIDE,
         "orientation": "FFmpeg autorotation applied when orientation metadata exists",
         "alpha": "preserved by PNG encoding when supported",
         "color": "FFmpeg decoder default conversion",
         "metadata": "not copied",
+        "downscaled_to_fit": True,
         "upscaled": False,
         "cropped": False,
     }
+
+
+def image_dimensions(data: bytes) -> tuple[int, int] | None:
+    """Read width and height from a PNG header or JPEG frame header without decoding."""
+    if data.startswith(b"\x89PNG\r\n\x1a\n") and len(data) >= 24:
+        return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+    if data.startswith(b"\xff\xd8"):
+        cursor = 2
+        while cursor + 9 <= len(data):
+            if data[cursor] != 0xFF:
+                cursor += 1
+                continue
+            marker = data[cursor + 1]
+            if marker == 0xFF:
+                cursor += 1
+                continue
+            if 0xC0 <= marker <= 0xCF and marker not in {0xC4, 0xC8, 0xCC}:
+                return (
+                    int.from_bytes(data[cursor + 7 : cursor + 9], "big"),
+                    int.from_bytes(data[cursor + 5 : cursor + 7], "big"),
+                )
+            cursor += 2 + int.from_bytes(data[cursor + 2 : cursor + 4], "big")
+    return None

@@ -116,6 +116,7 @@ def _run_analyzer(
     version: str,
     config: str,
     observation_factory: Callable[[], dict[str, object]],
+    record_evidence: bool = True,
 ) -> None:
     cache_key, config_digest = _cache_key(asset, analyzer_id, version, config)
     run = session.scalar(
@@ -154,7 +155,11 @@ def _run_analyzer(
             if error_code in {"METADATA_EXTRACTION_FAILED", "PERCEPTUAL_HASH_FAILED"}
             else "ANALYZER_FAILED"
         )
-        limitation = f"{analyzer_id} analysis failed; no observation was produced."
+        limitation = {
+            METADATA_ID: "The file details could not be read.",
+            PHASH_ID: "The image fingerprint could not be calculated.",
+            C2PA_ID: "The Content Credentials check could not be completed.",
+        }.get(analyzer_id, "Part of the media check could not be completed.")
         run.limitations = [limitation]
         session.commit()
         add_limitation(session, investigation_id, limitation)
@@ -170,7 +175,9 @@ def _run_analyzer(
     existing_evidence = session.scalar(
         select(Evidence).where(Evidence.media_analysis_run_id == run.id)
     )
-    if existing_evidence is None:
+    if not record_evidence:
+        pass
+    elif existing_evidence is None:
         session.add(
             Evidence(
                 investigation_id=investigation_id,
@@ -273,4 +280,33 @@ def analyze_image_assets(
         version=C2PA_VERSION,
         config=c2pa_config,
         observation_factory=c2pa_observations,
+    )
+
+
+def fingerprint_keyframe(
+    session: Session,
+    *,
+    investigation_id: UUID,
+    keyframe: MediaAsset,
+    loader: Callable[[], bytes],
+) -> None:
+    """Record a pHash run for one video keyframe (no user-facing Evidence row)."""
+
+    def observations() -> dict[str, object]:
+        return {
+            "algorithm": "pHash DCT",
+            "algorithm_version": PHASH_VERSION,
+            "analyzed_asset_id": str(keyframe.id),
+            "hash": perceptual_hash(loader()),
+        }
+
+    _run_analyzer(
+        session,
+        investigation_id=investigation_id,
+        asset=keyframe,
+        analyzer_id=PHASH_ID,
+        version=PHASH_VERSION,
+        config=PHASH_CONFIG,
+        observation_factory=observations,
+        record_evidence=False,
     )
