@@ -346,3 +346,13 @@ def test_pdf_names_no_model_vendor(world):
         p.extract_text() for p in PdfReader(io.BytesIO(render_report_pdf(report))).pages
     ).lower()
     assert "gpt" not in text and "openai" not in text
+
+
+def test_case_results_api_names_no_tool_or_model_vendor():
+    from app.modules.investigations.routes import public_tool_name
+
+    for internal in ("openai_web_search", "exa", "jina_reader", "exa_contents", "gdelt"):
+        public = public_tool_name(internal)
+        assert "openai" not in public and "exa" not in public and "jina" not in public
+    assert public_tool_name("some_new_vendor") == "search"
+    assert public_tool_name(None) is None
